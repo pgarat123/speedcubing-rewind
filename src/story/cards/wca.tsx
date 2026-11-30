@@ -148,7 +148,7 @@ export function RouteCard({ card, chrome }: Props<'route'>) {
         </p>
       </Reveal>
 
-      <Reveal step={3} className="relative mt-10 flex flex-col gap-[26px]">
+      <Reveal step={3} className={`relative flex flex-col ${stops.length > shown.length ? 'mt-7 gap-[20px]' : 'mt-10 gap-[26px]'}`}>
         <div aria-hidden="true" className="absolute top-3 bottom-3 left-2.5 border-l-2 border-dashed border-[rgba(246,244,238,.55)]" />
         {card.home && <StopRow color="#F6F4EE" city={card.home.label.split(',')[0]!} when={t('cards.route.home')} />}
         {shown.map((st, i) => {
@@ -158,6 +158,11 @@ export function RouteCard({ card, chrome }: Props<'route'>) {
           return <StopRow key={st.key} color={STOP_COLORS[i % STOP_COLORS.length]!} city={city} when={when} />;
         })}
       </Reveal>
+      {stops.length > shown.length && (
+        <Reveal step={4}>
+          <p className="mt-4 mb-4 ml-[38px] text-[15px] font-bold text-[#DCE4FF]">{t('cards.route.more', { count: stops.length - shown.length })}</p>
+        </Reveal>
+      )}
 
       <Spacer />
       {!single && <p className="m-0 text-[13px] leading-[1.45] text-[#DCE4FF]">{s.travelFromHome ? t('cards.route.footHome') : t('cards.route.footChain')}</p>}

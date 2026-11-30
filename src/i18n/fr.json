@@ -25,7 +25,9 @@
     "devTitle": "Mode dev : charger un WCA ID public sans connexion",
     "devPlaceholder": "Ex. 2016GARA01",
     "devLoad": "Charger",
-    "noClientId": "La connexion WCA n'est pas configurée (VITE_WCA_CLIENT_ID manquant)."
+    "noClientId": "La connexion WCA n'est pas configurée (VITE_WCA_CLIENT_ID manquant).",
+    "continueAs": "Continuer en tant que {{name}}",
+    "continueConnected": "Continuer avec mon compte WCA"
   },
   "depot": {
     "connected": "Connecté à la WCA",
@@ -128,7 +130,9 @@
       "stopMany": "{{months}} · {{count}} compétitions",
       "farthest": "ta plus loin",
       "footHome": "Distance à vol d'oiseau, aller et retour depuis ta ville.",
-      "footChain": "Distance à vol d'oiseau, d'une compétition à la suivante."
+      "footChain": "Distance à vol d'oiseau, d'une compétition à la suivante.",
+      "more_one": "+ {{count}} autre ville",
+      "more_other": "+ {{count}} autres villes"
     },
     "events": {
       "eyebrow": "TES ÉPREUVES",

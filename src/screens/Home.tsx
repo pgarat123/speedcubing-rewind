@@ -10,7 +10,7 @@ const mini = 'absolute flex h-[266px] w-[150px] flex-col justify-end gap-1.5 rou
 
 export default function Home() {
   const { t } = useTranslation();
-  const { go, wca, loadWcaId } = useApp();
+  const { go, wca, loadWcaId, disconnectWca } = useApp();
   const [devId, setDevId] = useState('');
 
   return (
@@ -45,6 +45,12 @@ export default function Home() {
       <div className="grow" />
 
       <div className="flex flex-col gap-2.5">
+        {wca.status !== 'off' ? (
+          <button type="button" className={primaryButton} onClick={() => go('depot')}>
+            {wca.status === 'ready' ? t('home.continueAs', { name: wca.data.person.person.name.split(' ')[0] }) : t('home.continueConnected')}
+            <ArrowRight />
+          </button>
+        ) : (
         <button
           type="button"
           className={primaryButton}
@@ -55,11 +61,18 @@ export default function Home() {
           {t('home.login')}
           <ArrowRight />
         </button>
-        <button type="button" className={secondaryButton} onClick={() => go('depot')}>
-          {t('home.noWca')}
-        </button>
+        )}
+        {wca.status === 'off' ? (
+          <button type="button" className={secondaryButton} onClick={() => go('depot')}>
+            {t('home.noWca')}
+          </button>
+        ) : (
+          <button type="button" className={secondaryButton} onClick={disconnectWca}>
+            {t('depot.disconnect')}
+          </button>
+        )}
       </div>
-      {!WCA_CLIENT_ID && <p className="mt-3 text-center text-xs text-[#FFB066]">{t('home.noClientId')}</p>}
+      {!WCA_CLIENT_ID && wca.status === 'off' && <p className="mt-3 text-center text-xs text-[#FFB066]">{t('home.noClientId')}</p>}
 
       {import.meta.env.DEV && (
         <form

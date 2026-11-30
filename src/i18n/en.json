@@ -25,7 +25,9 @@
     "devTitle": "Dev mode: load a public WCA ID without signing in",
     "devPlaceholder": "e.g. 2016GARA01",
     "devLoad": "Load",
-    "noClientId": "WCA sign-in is not configured (VITE_WCA_CLIENT_ID is missing)."
+    "noClientId": "WCA sign-in is not configured (VITE_WCA_CLIENT_ID is missing).",
+    "continueAs": "Continue as {{name}}",
+    "continueConnected": "Continue with my WCA account"
   },
   "depot": {
     "connected": "Connected to the WCA",
@@ -128,7 +130,9 @@
       "stopMany": "{{months}} · {{count}} competitions",
       "farthest": "your farthest",
       "footHome": "As the crow flies, round trips from your city.",
-      "footChain": "As the crow flies, from one competition to the next."
+      "footChain": "As the crow flies, from one competition to the next.",
+      "more_one": "+ {{count}} more city",
+      "more_other": "+ {{count}} more cities"
     },
     "events": {
       "eyebrow": "YOUR EVENTS",
