@@ -1,0 +1,256 @@
+import { Trans, useTranslation } from 'react-i18next';
+import type { TimeGroup } from '../../lib/stats/training';
+import { useApp } from '../../state/app';
+import type { CardSpec } from '../build';
+import { CardFrame, cleanName, Eyebrow, Hero, Reveal, Spacer, THEMES, type ChromeProps } from '../CardFrame';
+import { useFmt } from '../fmt';
+
+type Props<K extends CardSpec['id']> = { card: Extract<CardSpec, { id: K }>; chrome: ChromeProps };
+
+const SPLIT_COLORS = ['#FF8A1F', '#FFD23F', '#F6F4EE', '#2457E6', '#21C16B'];
+const REST_COLOR = '#4A4A54';
+
+/** Paire la plus parlante : un groupe avec moins de solves mais plus de temps qu'un autre. */
+function contrastPair(groups: readonly TimeGroup[]): [TimeGroup, TimeGroup] | null {
+  const events = groups.filter((g) => g.kind === 'event');
+  let best: [TimeGroup, TimeGroup] | null = null;
+  let ratio = 1.5;
+  for (const a of events) {
+    for (const b of events) {
+      if (a.chronoMs > b.chronoMs && a.solves < b.solves && b.solves / a.solves > ratio) {
+        ratio = b.solves / a.solves;
+        best = [a, b];
+      }
+    }
+  }
+  return best;
+}
+
+export function TrainingCard({ card, chrome }: Props<'training'>) {
+  const { t } = useTranslation();
+  const f = useFmt();
+  const tr = card.training;
+  const top = tr.groups.slice(0, 5);
+  const rest = tr.groups.slice(5);
+  const restShare = rest.reduce((s, g) => s + g.share, 0);
+  const restSolves = rest.reduce((s, g) => s + g.solves, 0);
+  const pair = contrastPair(tr.groups);
+  const label = (g: TimeGroup) => (g.kind === 'event' ? g.label : cleanName(g.label));
+  const segments = [
+    ...top.map((g, i) => ({ key: g.key, color: SPLIT_COLORS[i]!, share: g.share, name: label(g), detail: g.kind === 'drill' ? t('cards.training.drillSolves', { count: g.solves }) : t('sessions.solves', { count: g.solves }) })),
+    ...(rest.length ? [{ key: 'rest', color: REST_COLOR, share: restShare, name: t('cards.training.rest'), detail: t('sessions.solves', { count: restSolves }) }] : []),
+  ];
+
+  return (
+    <CardFrame theme={THEMES.inkTime} chrome={chrome}>
+      <Eyebrow>{t('cards.training.eyebrow')}</Eyebrow>
+      <Reveal step={1} className="mt-2.5">
+        <Hero size={116} style={{ color: '#FF8A1F' }}>{f.duration(tr.practiceMs)}</Hero>
+      </Reveal>
+      <Reveal step={2}>
+        <p className="mt-4 text-[21px] leading-[1.2] font-bold">{t('cards.training.sub', { chrono: f.duration(tr.chronoMs.total) })}</p>
+      </Reveal>
+
+      <Reveal step={3}>
+        <p className="mt-[30px] mb-2.5 text-xs font-bold tracking-[0.1em] text-quiet">{t('cards.training.split')}</p>
+        <div role="img" aria-label={segments.map((s) => `${s.name} ${f.pct(s.share)}`).join(', ')} className="flex gap-[3px]">
+          {segments.map((s) => (
+            <div key={s.key} className="h-14 rounded-[9px]" style={{ flex: Math.max(s.share, 0.015), background: s.color }} />
+          ))}
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3">
+          {segments.map((s) => (
+            <div key={s.key} className="flex min-w-0 items-center gap-2.5">
+              <i className="size-3.5 shrink-0 rounded" style={{ background: s.color }} />
+              <div className="min-w-0">
+                <b className="block truncate text-sm font-bold">
+                  {s.name} · {f.pct(s.share)}
+                </b>
+                <span className="block text-xs text-quiet">{s.detail}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </Reveal>
+
+      <Spacer />
+      <Reveal step={4}>
+        <p className="m-0 rounded-[14px] bg-graphite px-4 py-3.5 text-base leading-[1.35] font-semibold">
+          {pair
+            ? t('cards.training.compare', { a: f.int(pair[0].solves), ea: pair[0].label, b: f.int(pair[1].solves), eb: pair[1].label })
+            : t('cards.training.favorite', { label: label(tr.groups[0]!), pct: f.pct(tr.groups[0]!.share) })}
+        </p>
+        <p className="mt-2.5 mb-0 text-[11px] leading-[1.4] text-quiet">{t('cards.training.foot')}</p>
+      </Reveal>
+    </CardFrame>
+  );
+}
+
+export function InviteCard({ chrome }: Props<'invite'>) {
+  const { t } = useTranslation();
+  const { go } = useApp();
+  return (
+    <CardFrame theme={THEMES.inkTime} chrome={chrome}>
+      <Eyebrow>{t('cards.invite.eyebrow')}</Eyebrow>
+      <Reveal step={1}>
+        <p className="mt-4 text-[60px] leading-[.92] font-black tracking-[-0.03em] [font-stretch:125%]">{t('cards.invite.title')}</p>
+      </Reveal>
+      <Reveal step={2}>
+        <p className="mt-5 text-[20px] leading-[1.3] font-semibold">{t('cards.invite.text')}</p>
+      </Reveal>
+      <Spacer />
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          go('depot');
+        }}
+        className="flex h-14 cursor-pointer items-center justify-center rounded-[14px] bg-time text-[17px] font-extrabold text-ink"
+      >
+        {t('cards.invite.button')}
+      </button>
+    </CardFrame>
+  );
+}
+
+const HEAT = ['#1E1E24', '#143C28', '#18683E', '#1D9455', '#21C16B'];
+
+export function WhenCard({ card, chrome }: Props<'when'>) {
+  const { t } = useTranslation();
+  const f = useFmt();
+  const a = card.training.activity;
+  const period = a.dominantPeriod ?? 'evening';
+  // "22 h - minuit" quand c'est l'essentiel de la nuit, comme sur la maquette.
+  const useLate = period === 'night' && a.lateEveningShare >= a.periodShare.night * 0.6;
+  const share = useLate ? a.lateEveningShare : a.periodShare[period];
+  const range = useLate ? 'late' : period;
+  const max = Math.max(1, ...a.heatmap.flat());
+  const level = (v: number) => (v === 0 ? 0 : Math.min(4, Math.ceil((v / max) * 4)));
+  const fav = a.favoriteWeekday ?? 0;
+
+  return (
+    <CardFrame theme={THEMES.inkHabit} chrome={chrome}>
+      <Eyebrow>{t('cards.when.eyebrow')}</Eyebrow>
+      <Reveal step={1}>
+        <h2 className="mt-3 text-[60px] leading-[.92] font-black tracking-[-0.03em] [font-stretch:125%]">{t(`cards.when.${period}`)}</h2>
+      </Reveal>
+      <Reveal step={2}>
+        <p className="mt-[18px] text-[22px] leading-[1.2] font-bold">
+          <Trans i18nKey="cards.when.share" values={{ pct: f.pct(share), range: t(`cards.when.range.${range}`) }} components={[<span className="text-habit" key="0" />]} />
+        </p>
+      </Reveal>
+
+      <Reveal step={3} className="mt-9 flex flex-col gap-[3px]">
+        <div role="img" aria-label={t('cards.when.aria')} className="flex flex-col gap-[3px]">
+          {a.heatmap.map((row, d) => (
+            <div key={d} className="flex items-center gap-1.5">
+              <span className="w-4 text-[11px] leading-[13px] font-bold text-quiet uppercase">{f.weekdayShort(d)}</span>
+              <div className="grid flex-1 grid-cols-24 gap-[2px]">
+                {row.map((v, h) => (
+                  <div key={h} className="h-[13px] rounded-[3px]" style={{ background: HEAT[level(v)] }} />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="mt-1.5 flex gap-1.5">
+          <span className="w-4" />
+          <div className="relative h-3 flex-1 text-[11px] text-quiet">
+            {[0, 6, 12, 18, 22].map((h) => (
+              <span key={h} className={`absolute whitespace-nowrap ${h === 22 && period === 'night' ? 'font-extrabold text-habit' : ''}`} style={{ left: `${(h / 24) * 100}%` }}>
+                {f.locale.startsWith('fr') ? `${h} h` : `${h === 0 ? 12 : h > 12 ? h - 12 : h}${h < 12 ? 'am' : 'pm'}`}
+              </span>
+            ))}
+          </div>
+        </div>
+      </Reveal>
+
+      <Reveal step={3} className="mt-[18px] flex items-center gap-1 text-[11px] text-quiet">
+        <span className="mr-1">{t('cards.when.less')}</span>
+        {HEAT.map((c) => (
+          <span key={c} className="size-[13px] rounded-[3px]" style={{ background: c }} />
+        ))}
+        <span className="ml-1">{t('cards.when.more')}</span>
+      </Reveal>
+
+      <Spacer />
+      <Reveal step={4}>
+        <p className="m-0 rounded-[14px] bg-graphite px-[18px] py-4 text-[17px] leading-[1.35] font-semibold">
+          {t('cards.when.favorite', { day: f.weekday(fav), count: f.int(a.perWeekday[fav] ?? 0) })}
+        </p>
+      </Reveal>
+    </CardFrame>
+  );
+}
+
+export function ProgressCard({ card, chrome }: Props<'progress'>) {
+  const { t } = useTranslation();
+  const f = useFmt();
+  const e = card.stats;
+  const n = e.ao100 ? 100 : e.ao12 ? 12 : 5;
+  const bestAvg = n === 100 ? e.ao100 : n === 12 ? e.ao12 : e.ao5;
+  const months = e.monthlyMean.map((v, m) => ({ m, v })).filter((x): x is { m: number; v: number } => x.v !== null);
+  const first = months[0];
+  const last = months[months.length - 1];
+  const vals = months.map((x) => x.v);
+  // Mois le plus rapide, mis en avant quand la fin d'année est plus lente que le début.
+  const bestMonth = months.reduce<(typeof months)[number] | undefined>((b, x) => (!b || x.v < b.v ? x : b), undefined);
+  const lo = Math.min(...vals);
+  const hi = Math.max(...vals);
+  // Plus haut = plus rapide : on inverse l'axe des temps.
+  const y = (v: number) => (hi === lo ? 40 : 8 + ((v - lo) / (hi - lo)) * 64);
+  const x = (m: number) => 8 + (m / 11) * 333;
+
+  const pbs: [string, number | null][] = [
+    [t('common.single'), e.single],
+    ['ao5', e.ao5],
+    ['ao12', e.ao12],
+    ['ao100', e.ao100],
+  ];
+
+  return (
+    <CardFrame theme={THEMES.habit} chrome={chrome}>
+      <Eyebrow>{t('cards.progress.eyebrow')}</Eyebrow>
+      <Reveal step={1} className="mt-3">
+        <Hero size={104} mono>{f.time(bestAvg)}</Hero>
+      </Reveal>
+      <Reveal step={2}>
+        <p className="mt-3 text-[24px] leading-[1.15] font-extrabold [font-stretch:110%]">{t('cards.progress.best', { n, event: f.event(e.event) })}</p>
+      </Reveal>
+
+      <Reveal step={3} className="mt-6">
+        <p className="mb-2 text-xs font-bold tracking-[0.1em] text-[#0E3B21]">{t('cards.progress.bests')}</p>
+        <div className="grid grid-cols-4 gap-2">
+          {pbs.map(([k, v]) => (
+            <div key={k} className="rounded-xl bg-ink px-2.5 py-2.5 text-paper">
+              <div className="text-[11px] font-bold text-quiet">{k}</div>
+              <div className="mt-0.5 font-mono text-[17px] font-bold">{v === null ? '–' : f.time(v)}</div>
+            </div>
+          ))}
+        </div>
+      </Reveal>
+
+      {months.length >= 2 && (
+        <Reveal step={4} className="mt-6">
+          <p className="mb-2 text-xs font-bold tracking-[0.1em] text-[#0E3B21]">{t('cards.progress.monthly')}</p>
+          <svg viewBox="0 0 349 80" width="349" height="80" aria-hidden="true">
+            <polyline fill="none" stroke="#0F0F12" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" points={months.map((p) => `${x(p.m)},${y(p.v)}`).join(' ')} />
+            {months.map((p) => (
+              <circle key={p.m} cx={x(p.m)} cy={y(p.v)} r={p === first || p === last ? 6 : 3.5} fill={p === last ? '#F6F4EE' : '#0F0F12'} stroke="#0F0F12" strokeWidth="2" />
+            ))}
+          </svg>
+        </Reveal>
+      )}
+      <Spacer />
+      {first && last && first !== last && (
+        <Reveal step={5}>
+          <p className="m-0 rounded-[14px] bg-ink px-4 py-3.5 text-base leading-[1.35] font-semibold text-paper">
+            {last.v < first.v
+              ? t('cards.progress.delta', { from: f.time(first.v), m1: f.month(first.m), to: f.time(last.v), m2: f.month(last.m) })
+              : t('cards.progress.bestMonth', { month: f.month(bestMonth!.m), time: f.time(bestMonth!.v) })}
+          </p>
+        </Reveal>
+      )}
+    </CardFrame>
+  );
+}

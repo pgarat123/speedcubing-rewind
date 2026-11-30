@@ -1,0 +1,227 @@
+import { useRef, useState, type DragEvent } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
+import { YEAR } from '../config';
+import { useApp, type Place } from '../state/app';
+import { Check, Upload } from '../ui/icons';
+import { field, primaryButton, ScreenFrame, StepHeader } from '../ui/parts';
+import { useFmt } from '../story/fmt';
+
+export default function Depot() {
+  const { t } = useTranslation();
+  const { go, wca, timer, loadFile, firstName, setFirstName, disconnectWca } = useApp();
+  const withWca = wca.status !== 'off';
+  const wcaReady = wca.status === 'ready';
+  const yearSolves = timer.status === 'ready' ? timer.summaries.reduce((s, x) => s + x.yearSolves, 0) : 0;
+  const canContinue = timer.status === 'ready' && yearSolves > 0 && wca.status !== 'loading';
+
+  return (
+    <ScreenFrame>
+      <StepHeader n={withWca ? 2 : 1} total={withWca ? 3 : 2} onBack={() => go('home')} />
+
+      {withWca && <WcaChip onDisconnect={disconnectWca} />}
+
+      <h1 className="mt-[18px] text-[34px] leading-none font-black tracking-[-0.02em] [font-stretch:120%]">{t('depot.title')}</h1>
+      <p className="mt-3 text-[15px] leading-[1.45] text-[#D6D5DC]">{withWca ? t('depot.leadWca') : t('depot.leadNoWca')}</p>
+
+      <DropZone onFile={loadFile} />
+      <FileStatus />
+
+      <details className="mt-3.5 rounded-[14px] bg-[#18181D] px-4 pt-1 pb-3.5" open={timer.status === 'none'}>
+        <summary className="flex min-h-11 cursor-pointer items-center text-[15px] font-bold">{t('depot.helpTitle')}</summary>
+        <ol className="m-0 flex list-decimal flex-col gap-1.5 pl-5 text-sm leading-[1.4] text-[#D6D5DC]">
+          <li>{t('depot.help1')}</li>
+          <li>
+            <Trans i18nKey="depot.help2" components={{ b: <b className="text-paper" /> }} />
+          </li>
+          <li>{t('depot.help3')}</li>
+        </ol>
+      </details>
+
+      {withWca ? (
+        <CityField />
+      ) : (
+        <div className="mt-3.5 flex flex-col gap-2">
+          <label htmlFor="prenom" className="text-sm font-bold">
+            {t('depot.firstName')} <span className="font-medium text-quiet">{t('depot.optional')}</span>
+          </label>
+          <input id="prenom" className={field} type="text" autoComplete="given-name" maxLength={30} placeholder={t('depot.firstNamePlaceholder')} value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+        </div>
+      )}
+
+      <div className="min-h-6 grow" />
+      <button type="button" className={primaryButton} disabled={!canContinue} onClick={() => go('sessions')}>
+        {t('depot.continue')}
+      </button>
+      {wcaReady && (
+        <button type="button" onClick={() => go('story')} className="mt-1.5 flex h-11 cursor-pointer items-center justify-center text-[15px] font-semibold text-quiet hover:text-paper">
+          {t('depot.skip')}
+        </button>
+      )}
+    </ScreenFrame>
+  );
+}
+
+function WcaChip({ onDisconnect }: { onDisconnect: () => void }) {
+  const { t } = useTranslation();
+  const { wca } = useApp();
+  if (wca.status === 'loading') {
+    const p = wca.progress;
+    return (
+      <p role="status" className="mt-[22px] self-start rounded-full bg-graphite px-3 py-[7px] text-[13px] font-bold text-quiet">
+        {p && p[1] > 0 ? t('depot.loadingComps', { done: p[0], total: p[1] }) : t('depot.loadingProfile')}
+      </p>
+    );
+  }
+  if (wca.status === 'ready') {
+    const name = wca.data.person.person.name;
+    return (
+      <div className="mt-[22px] flex items-center gap-2 self-start rounded-full bg-[#143C28] py-[7px] pr-3 pl-2 text-[13px] font-bold text-[#7BE3A8]">
+        <Check />
+        {wca.me ? t('depot.connected') : t('depot.connectedAs', { name })}
+      </div>
+    );
+  }
+  const message = wca.status === 'no_wca_id' ? t('depot.noWcaId') : wca.status === 'error' ? t('depot.wcaError') : '';
+  return (
+    <div role="alert" className="mt-[22px] rounded-xl bg-[#3D1410] px-3.5 py-2.5 text-[13px] leading-[1.4] text-[#FFB4A8]">
+      {message}{' '}
+      <button type="button" className="cursor-pointer font-bold underline" onClick={onDisconnect}>
+        {t('depot.disconnect')}
+      </button>
+    </div>
+  );
+}
+
+function DropZone({ onFile }: { onFile: (f: File) => void }) {
+  const { t } = useTranslation();
+  const [over, setOver] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const onDrop = (e: DragEvent) => {
+    e.preventDefault();
+    setOver(false);
+    const f = e.dataTransfer.files[0];
+    if (f) onFile(f);
+  };
+  return (
+    <label
+      onDragOver={(e) => {
+        e.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={onDrop}
+      className={`mt-5 flex h-[136px] cursor-pointer flex-col items-center justify-center gap-2.5 rounded-[18px] border-2 border-dashed text-center transition focus-within:border-record ${
+        over ? 'border-record bg-[#22221A]' : 'border-[#4A4A54] bg-[#16161B] hover:border-quiet'
+      }`}
+    >
+      <input
+        ref={input}
+        type="file"
+        accept=".txt,.json,text/plain,application/json"
+        className="sr-only"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) onFile(f);
+          e.target.value = '';
+        }}
+      />
+      <span aria-hidden="true" className="flex size-12 items-center justify-center rounded-xl bg-record text-ink">
+        <Upload />
+      </span>
+      <span className="text-[17px] font-extrabold">{t('depot.drop')}</span>
+      <span className="text-[13px] text-quiet">{t('depot.dropHint')}</span>
+    </label>
+  );
+}
+
+function FileStatus() {
+  const { t } = useTranslation();
+  const f = useFmt();
+  const { timer } = useApp();
+  if (timer.status === 'none') return null;
+  if (timer.status === 'parsing') {
+    return <p role="status" className="mt-2.5 text-sm text-quiet">{t('depot.parsing', { name: timer.fileName })}</p>;
+  }
+  if (timer.status === 'error') {
+    return <p role="alert" className="mt-2.5 text-sm text-[#FFB4A8]">{t(`depot.errors.${timer.code}`)}</p>;
+  }
+  const count = timer.summaries.reduce((s, x) => s + x.yearSolves, 0);
+  return (
+    <p role="status" className={`mt-2.5 flex items-center gap-2 text-sm font-semibold ${count ? 'text-[#7BE3A8]' : 'text-[#FFB066]'}`}>
+      {count > 0 && <Check />}
+      <span className="min-w-0 truncate">
+        {timer.fileName} · {count ? t('depot.fileReady', { count, n: f.int(count), year: YEAR }) : t('depot.fileNoYear', { year: YEAR })}
+      </span>
+    </p>
+  );
+}
+
+/** Ville facultative, géocodée avec l'API Open-Meteo (gratuite, sans clé, CORS ouvert). */
+function CityField() {
+  const { t, i18n } = useTranslation();
+  const { home, setHome } = useApp();
+  const [query, setQuery] = useState(home?.label.split(',')[0] ?? '');
+  const [status, setStatus] = useState<'idle' | 'searching' | 'found' | 'not_found'>(home ? 'found' : 'idle');
+  const last = useRef('');
+
+  async function lookup() {
+    const q = query.trim();
+    if (q === last.current) return;
+    last.current = q;
+    if (!q) {
+      setHome(null);
+      setStatus('idle');
+      return;
+    }
+    setStatus('searching');
+    try {
+      const url = new URL('https://geocoding-api.open-meteo.com/v1/search');
+      url.search = new URLSearchParams({ name: q, count: '1', language: i18n.language, format: 'json' }).toString();
+      const res = await fetch(url);
+      const data = (await res.json()) as { results?: { name: string; country?: string; admin1?: string; latitude: number; longitude: number }[] };
+      const r = data.results?.[0];
+      if (!r) {
+        setHome(null);
+        setStatus('not_found');
+        return;
+      }
+      const place: Place = { label: [r.name, r.country].filter(Boolean).join(', '), lat: r.latitude, lon: r.longitude };
+      setHome(place);
+      setStatus('found');
+    } catch {
+      setHome(null);
+      setStatus('not_found');
+    }
+  }
+
+  const hint =
+    status === 'searching' ? t('depot.citySearching') : status === 'found' && home ? t('depot.cityFound', { label: home.label }) : status === 'not_found' ? t('depot.cityNotFound') : t('depot.cityHint');
+
+  return (
+    <div className="mt-3.5 flex flex-col gap-2">
+      <label htmlFor="ville" className="text-sm font-bold">
+        {t('depot.city')} <span className="font-medium text-quiet">{t('depot.optional')}</span>
+      </label>
+      <input
+        id="ville"
+        className={field}
+        type="text"
+        autoComplete="address-level2"
+        placeholder={t('depot.cityPlaceholder')}
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        onBlur={() => void lookup()}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            void lookup();
+          }
+        }}
+        aria-describedby="ville-hint"
+      />
+      <span id="ville-hint" aria-live="polite" className={`text-xs ${status === 'found' ? 'text-[#7BE3A8]' : status === 'not_found' ? 'text-[#FFB066]' : 'text-quiet'}`}>
+        {hint}
+      </span>
+    </div>
+  );
+}

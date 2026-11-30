@@ -1,0 +1,415 @@
+import { useTranslation } from 'react-i18next';
+import { YEAR } from '../../config';
+import { haversineKm, type PrBroken } from '../../lib/wca/season';
+import type { WcaCompetition } from '../../lib/wca/types';
+import type { CardSpec } from '../build';
+import { CardFrame, Eyebrow, Hero, Reveal, Spacer, THEMES, type ChromeProps } from '../CardFrame';
+import { useFmt, type Fmt } from '../fmt';
+import { ChevronRight } from '../../ui/icons';
+
+/** "Urnieta, Gipuzkoa" → "Urnieta" : la WCA ajoute parfois la région au nom de ville. */
+export function cityName(city: string): string {
+  return city.split(',')[0]!.trim();
+}
+
+type Props<K extends CardSpec['id']> = { card: Extract<CardSpec, { id: K }>; chrome: ChromeProps };
+
+const STICKERS = ['#FFD23F', '#2457E6', '#F6F4EE', '#FF4D3D', '#21C16B', '#FF8A1F', '#2457E6', '#26262D', '#FFD23F'];
+
+export function IntroCard({ card, chrome }: Props<'intro'>) {
+  const { t } = useTranslation();
+  const sources = card.hasWca && card.hasTimer ? 'both' : card.hasWca ? 'wca' : 'timer';
+  return (
+    <CardFrame theme={THEMES.ink} chrome={chrome}>
+      <Reveal className="mt-7 grid w-[240px] origin-top-left -rotate-7 grid-cols-3 gap-2">
+        {STICKERS.map((c, i) => (
+          <div key={i} className="h-[74px] rounded-2xl" style={{ background: c }} />
+        ))}
+      </Reveal>
+      <Spacer />
+      <div className="flex flex-col gap-4">
+        <Reveal step={1}>
+          <Hero size={124}>{YEAR}</Hero>
+        </Reveal>
+        <Reveal step={2}>
+          <p className="m-0 text-[30px] leading-[1.12] font-bold [font-stretch:105%]">
+            {card.name ? t('cards.intro.titleName', { name: card.name }) : t('cards.intro.titleAnon')}
+          </p>
+        </Reveal>
+        <Reveal step={3}>
+          <p className="m-0 text-[15px] leading-[1.45] text-quiet">{t(`cards.intro.${sources}`)}</p>
+        </Reveal>
+      </div>
+      <Reveal step={4} className="mt-7 flex items-center gap-2 text-[13px] font-semibold text-quiet">
+        <span>{t('story.tapToAdvance')}</span>
+        <ChevronRight />
+      </Reveal>
+    </CardFrame>
+  );
+}
+
+export function CompetitionsCard({ card, chrome }: Props<'competitions'>) {
+  const { t } = useTranslation();
+  const f = useFmt();
+  const comps = card.season.competitions.map((v) => v.competition);
+  const n = comps.length;
+  const first = comps[0]!;
+  const last = comps[n - 1]!;
+  return (
+    <CardFrame theme={THEMES.inkComp} chrome={chrome}>
+      <Eyebrow>{t('cards.competitions.eyebrow')}</Eyebrow>
+      <Reveal step={1} className={n < 10 ? 'mt-1 flex items-end gap-4' : 'mt-1'}>
+        <Hero size={200} style={{ color: '#FF4D3D' }}>{n}</Hero>
+        <p className={`text-[28px] leading-[1.05] font-extrabold [font-stretch:110%] ${n < 10 ? 'mb-3.5 whitespace-pre-line' : 'mt-3'}`}>
+          {t('cards.competitions.label', { count: n, year: YEAR })}
+        </p>
+      </Reveal>
+      <Reveal step={2}>
+        <p className="mt-4 text-[22px] leading-[1.2] font-bold">{t('cards.competitions.days', { count: card.season.competitionDays })}</p>
+      </Reveal>
+      <Spacer />
+      <div className="flex flex-col gap-2.5">
+        {(n === 1 ? [['only', first] as const] : ([['first', first], ['last', last]] as const)).map(([k, c], i) => (
+          <Reveal key={k} step={3 + i}>
+            <div className="rounded-2xl bg-graphite px-4 py-3.5">
+              <div className="text-xs font-extrabold tracking-[0.12em] text-comp">{t(`cards.competitions.${k}`).toUpperCase()}</div>
+              <div className="mt-1 text-lg leading-tight font-bold">{c.name}</div>
+              <div className="mt-0.5 text-sm text-quiet">
+                {cityName(c.city)} · {f.date(c.start_date)}
+              </div>
+            </div>
+          </Reveal>
+        ))}
+      </div>
+    </CardFrame>
+  );
+}
+
+interface Stop {
+  key: string;
+  city: string;
+  country: string;
+  months: number[];
+  count: number;
+  lat: number;
+  lon: number;
+}
+
+function stopsOf(comps: readonly WcaCompetition[]): Stop[] {
+  const map = new Map<string, Stop>();
+  for (const c of comps) {
+    const key = `${c.city}|${c.country_iso2}`;
+    const s = map.get(key) ?? { key, city: cityName(c.city), country: c.country_iso2, months: [], count: 0, lat: c.latitude_degrees, lon: c.longitude_degrees };
+    s.count++;
+    const m = Number(c.start_date.slice(5, 7)) - 1;
+    if (!s.months.includes(m)) s.months.push(m);
+    map.set(key, s);
+  }
+  return [...map.values()];
+}
+
+const STOP_COLORS = ['#FFD23F', '#FF8A1F', '#21C16B', '#FF4D3D', '#0F0F12'];
+
+export function RouteCard({ card, chrome }: Props<'route'>) {
+  const { t, i18n } = useTranslation();
+  const f = useFmt();
+  const s = card.season;
+  const comps = s.competitions.map((v) => v.competition);
+  const stops = stopsOf(comps);
+  const regions = new Intl.DisplayNames([i18n.language], { type: 'region' });
+  const mainCountry = mostCommon(comps.map((c) => c.country_iso2));
+  const ref = card.home ?? stops[0]!;
+  const farthest = stops.length > (card.home ? 0 : 1) ? stops.reduce((a, b) => (dist(ref, b) > dist(ref, a) ? b : a)) : null;
+  const single = comps.length === 1 && !card.home;
+  const shown = stops.slice(0, card.home ? 4 : 5);
+
+  return (
+    <CardFrame theme={THEMES.travel} chrome={chrome}>
+      <Eyebrow>{t('cards.route.eyebrow')}</Eyebrow>
+      <Reveal step={1} className="mt-3.5">
+        {single ? (
+          <Hero size={76}>{cityName(comps[0]!.city)}</Hero>
+        ) : (
+          <Hero size={76}>
+            {f.int(s.travelKm)}
+            <span className="text-[36px] tracking-normal"> {t('common.km')}</span>
+          </Hero>
+        )}
+      </Reveal>
+      <Reveal step={2}>
+        <p className="mt-4 text-[22px] leading-[1.2] font-bold">
+          {single
+            ? t('cards.route.single', { city: cityName(comps[0]!.city) })
+            : t('cards.route.summary', {
+                cities: t('cards.route.cities', { count: stops.length }),
+                countries: t('cards.route.countries', { count: s.countries.length }),
+                comps: t('cards.route.comps', { count: comps.length }),
+              })}
+        </p>
+      </Reveal>
+
+      <Reveal step={3} className="relative mt-10 flex flex-col gap-[26px]">
+        <div aria-hidden="true" className="absolute top-3 bottom-3 left-2.5 border-l-2 border-dashed border-[rgba(246,244,238,.55)]" />
+        {card.home && <StopRow color="#F6F4EE" city={card.home.label.split(',')[0]!} when={t('cards.route.home')} />}
+        {shown.map((st, i) => {
+          const months = f.list(st.months.map((m) => f.month(m)));
+          const when = [st.count > 1 ? t('cards.route.stopMany', { months, count: st.count }) : months, st === farthest ? t('cards.route.farthest') : null].filter(Boolean).join(' · ');
+          const city = st.country !== mainCountry ? `${st.city}, ${regions.of(st.country) ?? st.country}` : st.city;
+          return <StopRow key={st.key} color={STOP_COLORS[i % STOP_COLORS.length]!} city={city} when={when} />;
+        })}
+      </Reveal>
+
+      <Spacer />
+      {!single && <p className="m-0 text-[13px] leading-[1.45] text-[#DCE4FF]">{s.travelFromHome ? t('cards.route.footHome') : t('cards.route.footChain')}</p>}
+    </CardFrame>
+  );
+}
+
+function StopRow({ color, city, when }: { color: string; city: string; when: string }) {
+  return (
+    <div className="relative flex items-center gap-4">
+      <div className="size-[22px] shrink-0 rounded-md shadow-[0_0_0_4px_#2457E6]" style={{ background: color }} />
+      <div className="min-w-0">
+        <div className="truncate text-xl font-extrabold [font-stretch:110%]">{city}</div>
+        <div className="text-sm text-[#DCE4FF]">{when}</div>
+      </div>
+    </div>
+  );
+}
+
+const dist = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => haversineKm(a, b);
+
+function mostCommon(xs: string[]): string {
+  const c = new Map<string, number>();
+  for (const x of xs) c.set(x, (c.get(x) ?? 0) + 1);
+  return [...c.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '';
+}
+
+export function EventsCard({ card, chrome }: Props<'events'>) {
+  const { t } = useTranslation();
+  const f = useFmt();
+  const s = card.season;
+  const events = s.events.slice(0, 6);
+  const max = Math.max(...events.map((e) => e.attempts));
+  return (
+    <CardFrame theme={THEMES.paper} chrome={chrome}>
+      <Eyebrow>{t('cards.events.eyebrow')}</Eyebrow>
+      <Reveal step={1} className="mt-2.5">
+        <Hero size={140}>{f.int(s.officialSolves)}</Hero>
+      </Reveal>
+      <Reveal step={2}>
+        <p className="mt-3 text-[26px] leading-[1.1] font-extrabold [font-stretch:110%]">{t('cards.events.label')}</p>
+        <p className="mt-2 text-[17px] leading-[1.35] font-semibold">
+          {t('cards.events.sub', { count: s.events.length, top: f.event(s.events[0]!.event) })}
+        </p>
+      </Reveal>
+      <Spacer />
+      <Reveal step={3} className="flex flex-col gap-3">
+        {events.map((e) => (
+          <div key={e.event} className="grid grid-cols-[74px_minmax(0,1fr)_auto] items-center gap-3">
+            <span className="text-[15px] font-bold">{f.event(e.event)}</span>
+            <div className="h-[18px] rounded-md bg-[rgba(15,15,18,.08)]">
+              <div className="h-full rounded-md bg-comp" style={{ width: `${Math.max(6, (e.attempts / max) * 100)}%` }} />
+            </div>
+            <span className="w-9 text-right font-mono text-[15px] font-bold">{e.attempts}</span>
+          </div>
+        ))}
+      </Reveal>
+    </CardFrame>
+  );
+}
+
+function prDelta(f: Fmt, p: PrBroken): string {
+  if (p.previous === null || p.event === '333mbf') return '';
+  return `−${f.wca(p.event, p.previous - p.value, p.kind)}`;
+}
+
+/** PR mis en avant : les plus grosses améliorations relatives, puis les premiers résultats. */
+function featuredPrs(prs: readonly PrBroken[]): PrBroken[] {
+  const improved = prs.filter((p) => p.previous !== null).sort((a, b) => (b.previous! - b.value) / b.previous! - (a.previous! - a.value) / a.previous!);
+  const firsts = prs.filter((p) => p.previous === null);
+  return [...improved, ...firsts].slice(0, 4);
+}
+
+export function RecordsCard({ card, chrome }: Props<'records'>) {
+  const { t } = useTranslation();
+  const f = useFmt();
+  const theme = THEMES.record;
+  const prs = card.season.prs;
+  const n = prs.length;
+
+  if (n === 0) {
+    const top = card.season.events[0]?.event;
+    const best = top ? Math.min(...card.wca.results.filter((r) => r.event_id === top && r.best > 0 && card.season.competitions.some((c) => c.competition.id === r.competition_id)).map((r) => r.best)) : null;
+    return (
+      <CardFrame theme={THEMES.record} chrome={chrome}>
+        <Eyebrow>{t('cards.records.eyebrow')}</Eyebrow>
+        <Reveal step={1}>
+          <p className="mt-4 text-[44px] leading-[.98] font-black tracking-[-0.03em] [font-stretch:120%]">{t('cards.records.noneTitle')}</p>
+        </Reveal>
+        {top && best && Number.isFinite(best) && (
+          <Reveal step={2}>
+            <p className="mt-5 text-[22px] leading-[1.25] font-bold">
+              {t('cards.records.noneBest', { time: f.wca(top, best, 'single'), event: f.event(top), kind: t('common.single') })}
+            </p>
+          </Reveal>
+        )}
+        <Spacer />
+      </CardFrame>
+    );
+  }
+
+  const featured = featuredPrs(prs);
+  return (
+    <CardFrame theme={THEMES.record} chrome={chrome}>
+      <Eyebrow>{t('cards.records.eyebrow')}</Eyebrow>
+      <Reveal step={1} className={n < 10 ? 'mt-1 flex items-end gap-4' : 'mt-1'}>
+        <Hero size={n < 10 ? 200 : 150}>{n}</Hero>
+        <p className={`text-[28px] leading-[1.05] font-extrabold [font-stretch:110%] ${n < 10 ? 'mb-3.5 whitespace-pre-line' : 'mt-2'}`}>
+          {t('cards.records.label', { count: n, year: YEAR }).replace('\n', n < 10 ? '\n' : ' ')}
+        </p>
+      </Reveal>
+      <Reveal step={2} className={`${n < 10 ? 'mt-6' : 'mt-4'} flex flex-col`}>
+        {featured.map((p, i) => (
+          <div
+            key={`${p.event}-${p.kind}-${p.competitionId}-${p.roundTypeId}`}
+            className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-3 border-t-[1.5px] border-[rgba(15,15,18,.85)] py-[13px]"
+            style={i === featured.length - 1 ? { borderBottom: '1.5px solid rgba(15,15,18,.85)' } : undefined}
+          >
+            <div className="text-base font-bold">
+              {f.event(p.event)}
+              <small className="mt-0.5 block text-xs font-semibold" style={{ color: theme.quiet }}>{t(`common.${p.kind}`)}</small>
+            </div>
+            <div className="font-mono text-[15px] font-medium" style={{ color: theme.quiet }}>
+              {p.previous !== null && <>{f.wca(p.event, p.previous, p.kind)} → </>}
+              <b className="font-bold text-ink">{f.wca(p.event, p.value, p.kind)}</b>
+            </div>
+            <div className="rounded-md bg-ink px-[7px] py-[3px] font-mono text-[13px] font-bold text-record">{prDelta(f, p) || t('cards.records.first')}</div>
+          </div>
+        ))}
+      </Reveal>
+      <Spacer />
+      {n > featured.length && <p className="m-0 text-sm font-bold">{t('cards.records.more', { count: n - featured.length })}</p>}
+    </CardFrame>
+  );
+}
+
+export function HighlightCard({ card, chrome }: Props<'highlight'>) {
+  const { t } = useTranslation();
+  const f = useFmt();
+  const h = card.season.highlight!;
+  const comp = card.wca.competitions.get(h.competitionId);
+  const event = f.event(h.event);
+
+  let big: string;
+  let line: string;
+  let sub: string;
+  if (h.type === 'record') {
+    big = h.record!;
+    line = t('cards.highlight.record', { record: h.record, event });
+    sub = t('cards.highlight.recordSub');
+  } else if (h.type === 'podium' || h.type === 'final') {
+    big = f.ordinal(h.pos!);
+    line = t(`cards.highlight.${h.type}`, { event });
+    sub = t(h.type === 'podium' && h.pos === 1 ? 'cards.highlight.winSub' : `cards.highlight.${h.type}Sub`);
+  } else {
+    const p = h.pr!;
+    big = prDelta(f, p) || f.wca(p.event, p.value, p.kind);
+    line = t('cards.highlight.pr', { event, kind: t(`common.${p.kind}`) });
+    sub = p.previous !== null ? t('cards.highlight.prSub', { from: f.wca(p.event, p.previous, p.kind), to: f.wca(p.event, p.value, p.kind) }) : '';
+  }
+
+  return (
+    <CardFrame theme={THEMES.comp} chrome={chrome}>
+      <Eyebrow>{t('cards.highlight.eyebrow')}</Eyebrow>
+      <Reveal step={1} className="mt-2">
+        <Hero size={190} mono={h.type === 'pr'}>{big}</Hero>
+      </Reveal>
+      <Reveal step={2}>
+        <p className="mt-5 text-[30px] leading-[1.08] font-extrabold [font-stretch:110%]">{line}</p>
+        {sub && <p className="mt-3 text-[17px] leading-[1.35] font-semibold">{sub}</p>}
+      </Reveal>
+      <Spacer />
+      {comp && (
+        <Reveal step={3}>
+          <div className="rounded-2xl bg-ink px-4 py-3.5 text-paper">
+            <div className="text-lg leading-tight font-bold">{comp.name}</div>
+            <div className="mt-0.5 text-sm text-quiet">
+              {cityName(comp.city)} · {f.date(comp.start_date)}
+            </div>
+          </div>
+        </Reveal>
+      )}
+    </CardFrame>
+  );
+}
+
+/** "21 %", ou "0,4 %" sous 1 % pour ne pas afficher "top 0 %". */
+function sharePct(f: Fmt, share: number): string {
+  if (share >= 0.01) return f.pct(Math.ceil(share * 100) / 100);
+  return new Intl.NumberFormat(f.locale, { style: 'percent', maximumFractionDigits: 1, minimumFractionDigits: 1 }).format(Math.ceil(share * 1000) / 1000);
+}
+
+export function JumpCard({ card, chrome }: Props<'jump'>) {
+  const { t } = useTranslation();
+  const f = useFmt();
+  const [best, ...rest] = card.jumps;
+  const j = best!;
+  const event = f.event(j.pr.event);
+  const kind = t(`common.${j.pr.kind}`);
+  const others = rest.filter((x) => x.from !== null && x.gain > 0).slice(0, 3);
+  // Barre de 0 (meilleur) à 100 % : on montre d'où on part et où on arrive.
+  const pos = (share: number) => `${Math.min(100, Math.max(0, share * 100))}%`;
+
+  return (
+    <CardFrame theme={THEMES.ink} chrome={chrome}>
+      <Eyebrow>
+        <span className="text-record">{t('cards.jump.eyebrow')}</span>
+      </Eyebrow>
+      <Reveal step={1} className="mt-2.5">
+        <Hero size={104} style={{ color: '#FFD23F' }}>{t('cards.jump.top', { pct: sharePct(f, j.to) })}</Hero>
+      </Reveal>
+      <Reveal step={2}>
+        <p className="mt-4 text-[22px] leading-[1.2] font-bold">
+          {j.from === null
+            ? t('cards.jump.first', { event, kind, to: sharePct(f, j.to) })
+            : t('cards.jump.line', { event, kind, from: sharePct(f, j.from), to: sharePct(f, j.to) })}
+        </p>
+      </Reveal>
+
+      <Reveal step={3} className="mt-8">
+        <div className="relative h-[18px] rounded-md bg-graphite">
+          {j.from !== null && (
+            <div className="absolute inset-y-0 rounded-md bg-[rgba(255,210,63,.35)]" style={{ left: pos(j.to), width: `calc(${pos(j.from)} - ${pos(j.to)})` }} />
+          )}
+          <div className="absolute -top-1.5 h-[30px] w-1.5 -translate-x-1/2 rounded-sm bg-record" style={{ left: pos(j.to) }} />
+          {j.from !== null && <div className="absolute -top-1 h-[26px] w-1 -translate-x-1/2 rounded-sm bg-quiet" style={{ left: pos(j.from) }} />}
+        </div>
+        <div className="mt-2 flex justify-between text-[11px] text-quiet">
+          <span>top 0 %</span>
+          <span>{t('cards.jump.world')}</span>
+          <span>100 %</span>
+        </div>
+      </Reveal>
+
+      {others.length > 0 && (
+        <Reveal step={4} className="mt-7">
+          <p className="mb-1 text-xs font-bold tracking-[0.1em] text-quiet">{t('cards.jump.others')}</p>
+          {others.map((o) => (
+            <div key={`${o.pr.event}-${o.pr.kind}-${o.pr.competitionId}-${o.pr.roundTypeId}`} className="flex items-baseline justify-between border-b border-graphite py-2.5 text-[15px]">
+              <span className="font-bold">
+                {f.event(o.pr.event)} <span className="font-medium text-quiet">{t(`common.${o.pr.kind}`)}</span>
+              </span>
+              <span className="font-mono text-sm">
+                <span className="text-quiet">{sharePct(f, o.from!)} → </span>
+                <b className="text-record">{sharePct(f, o.to)}</b>
+              </span>
+            </div>
+          ))}
+        </Reveal>
+      )}
+      <Spacer />
+      <p className="m-0 text-[11px] leading-[1.4] text-quiet">{t('cards.jump.foot')}</p>
+    </CardFrame>
+  );
+}

@@ -1,0 +1,150 @@
+import { motion } from 'motion/react';
+import { createContext, useContext, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { YEAR } from '../config';
+import { Close } from '../ui/icons';
+
+export const CARD_W = 405;
+export const CARD_H = 720;
+
+export interface Theme {
+  bg: string;
+  fg: string;
+  /** Couleur d'accent (eyebrow, chiffres). */
+  accent: string;
+  /** Texte secondaire. */
+  quiet: string;
+}
+
+export const THEMES = {
+  ink: { bg: '#0F0F12', fg: '#F6F4EE', accent: '#F6F4EE', quiet: '#A8A8B3' },
+  inkComp: { bg: '#0F0F12', fg: '#F6F4EE', accent: '#FF4D3D', quiet: '#A8A8B3' },
+  inkTime: { bg: '#0F0F12', fg: '#F6F4EE', accent: '#FF8A1F', quiet: '#A8A8B3' },
+  inkHabit: { bg: '#0F0F12', fg: '#F6F4EE', accent: '#21C16B', quiet: '#A8A8B3' },
+  travel: { bg: '#2457E6', fg: '#F6F4EE', accent: '#F6F4EE', quiet: '#DCE4FF' },
+  record: { bg: '#FFD23F', fg: '#0F0F12', accent: '#0F0F12', quiet: '#4A4232' },
+  comp: { bg: '#FF4D3D', fg: '#0F0F12', accent: '#0F0F12', quiet: '#3D1410' },
+  habit: { bg: '#21C16B', fg: '#0F0F12', accent: '#0F0F12', quiet: '#0E3B21' },
+  paper: { bg: '#F6F4EE', fg: '#0F0F12', accent: '#FF4D3D', quiet: '#5A5A64' },
+} satisfies Record<string, Theme>;
+
+const ThemeCtx = createContext<Theme>(THEMES.ink);
+export const useTheme = () => useContext(ThemeCtx);
+
+export interface ChromeProps {
+  index: number;
+  total: number;
+  paused: boolean;
+  /** Durée d'affichage avant passage automatique, null pour ne pas avancer seul. */
+  durationMs: number | null;
+  onDone: () => void;
+  onClose: () => void;
+}
+
+/** Carte 9:16 de 405 × 720 px avec la barre de progression, le logo texte et le bouton fermer. */
+export function CardFrame({ theme, chrome, children, cardRef }: { theme: Theme; chrome: ChromeProps; children: ReactNode; cardRef?: React.Ref<HTMLDivElement> }) {
+  const { t } = useTranslation();
+  const dark = theme.fg === '#0F0F12';
+  const segOff = dark ? 'rgba(15,15,18,.22)' : 'rgba(246,244,238,.28)';
+  return (
+    <ThemeCtx.Provider value={theme}>
+      <div
+        ref={cardRef}
+        className="relative flex flex-col overflow-hidden px-7 pt-[76px] pb-7"
+        style={{ width: CARD_W, height: CARD_H, background: theme.bg, color: theme.fg }}
+      >
+        <div className="absolute inset-x-0 top-0 flex flex-col gap-3 px-4 pt-3.5">
+          <div className="flex gap-[3px]" data-export-ignore="true" role="progressbar" aria-valuemin={1} aria-valuemax={chrome.total} aria-valuenow={chrome.index + 1} aria-label={t('story.progress', { n: chrome.index + 1, total: chrome.total })}>
+            {Array.from({ length: chrome.total }, (_, i) => (
+              <div key={i} className="h-[3px] flex-1 overflow-hidden rounded-sm" style={{ background: i < chrome.index ? theme.fg : segOff }}>
+                {i === chrome.index && (
+                  <div
+                    key={`${chrome.index}`}
+                    className={`h-full w-full ${chrome.durationMs ? 'seg-fill' : ''} ${chrome.paused ? 'paused' : ''}`}
+                    style={{ background: theme.fg, '--seg-duration': `${chrome.durationMs ?? 0}ms` } as CSSProperties}
+                    onAnimationEnd={chrome.onDone}
+                  />
+                )}
+              </div>
+            ))}
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-extrabold tracking-[0.16em] [font-stretch:115%]">SPEEDCUBING REWIND {YEAR}</span>
+            <button
+              type="button"
+              data-export-ignore="true"
+              aria-label={t('common.closeStory')}
+              onClick={(e) => {
+                e.stopPropagation();
+                chrome.onClose();
+              }}
+              className="-my-3 -mr-3 flex size-11 cursor-pointer items-center justify-center"
+            >
+              <Close />
+            </button>
+          </div>
+        </div>
+        {children}
+      </div>
+    </ThemeCtx.Provider>
+  );
+}
+
+/** Apparition en fondu montant, décalée selon `step`. */
+export function Reveal({ step = 0, children, className, style }: { step?: number; children: ReactNode; className?: string; style?: CSSProperties }) {
+  return (
+    <motion.div
+      className={className}
+      style={style}
+      initial={{ opacity: 0, y: 18 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5, delay: 0.12 + step * 0.12, ease: [0.2, 0.8, 0.2, 1] }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+export function Eyebrow({ children }: { children: ReactNode }) {
+  const theme = useTheme();
+  return (
+    <Reveal>
+      <p className="mt-5 text-[13px] font-extrabold tracking-[0.14em]" style={{ color: theme.accent }}>
+        {children}
+      </p>
+    </Reveal>
+  );
+}
+
+/**
+ * Chiffre héros en Archivo Expanded Black, réduit automatiquement s'il
+ * dépasse la largeur de la carte (12 345 km, 1:07.84...).
+ */
+export function Hero({ children, size, className = '', style, mono = false }: { children: ReactNode; size: number; className?: string; style?: CSSProperties; mono?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.fontSize = `${size}px`;
+    const avail = el.parentElement?.clientWidth ?? el.clientWidth;
+    if (el.scrollWidth > avail) el.style.fontSize = `${Math.floor((size * avail) / el.scrollWidth)}px`;
+  });
+  return (
+    <div
+      ref={ref}
+      className={`w-max max-w-none leading-[.86] font-black whitespace-nowrap ${mono ? 'font-mono tracking-[-0.04em]' : 'tracking-[-0.04em] [font-stretch:125%]'} ${className}`}
+      style={{ fontSize: size, ...style }}
+    >
+      {children}
+    </div>
+  );
+}
+
+export function Spacer() {
+  return <div className="grow" />;
+}
+
+/** Retire les emojis et symboles en tête des noms de sessions csTimer ("🧩 2x2 cll" → "2x2 cll"). */
+export function cleanName(name: string): string {
+  return name.replace(/^[\p{Extended_Pictographic}\p{Regional_Indicator}\u{1F3FB}-\u{1F3FF}\uFE0F\u200D\s]+/u, '').trim() || name;
+}

@@ -19,3 +19,11 @@
 html, body, #root { height: 100%; }
 body { margin: 0; background: var(--color-ink); color: var(--color-paper); font-family: var(--font-sans); }
 .hero { font-weight: 900; font-stretch: 125%; letter-spacing: -0.03em; line-height: 0.9; white-space: nowrap; }
+
+/* Remplissage du segment de la carte en cours ; la fin de l'animation fait avancer la story. */
+@keyframes seg-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.seg-fill { transform-origin: left; animation: seg-fill var(--seg-duration, 8s) linear forwards; }
+.seg-fill.paused { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .seg-fill { animation-duration: 0.01s; animation-delay: var(--seg-duration, 8s); }
+}

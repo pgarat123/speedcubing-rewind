@@ -1,9 +1,266 @@
 {
+  "common": {
+    "app": "SPEEDCUBING REWIND",
+    "back": "Back",
+    "step": "Step {{n}} of {{total}}",
+    "closeStory": "Close the story",
+    "language": "Language",
+    "hours": "{{h}}h",
+    "hoursMinutes": "{{h}}h {{m}}m",
+    "minutes": "{{m}} min",
+    "km": "km",
+    "single": "single",
+    "average": "average",
+    "mean": "avg."
+  },
   "home": {
     "title": "Your {{year}} in speedcubing.",
     "lead": "Your WCA competitions and csTimer sessions, told as a story you can share.",
     "login": "Sign in with the WCA",
     "noWca": "Continue without a WCA account",
-    "privacy": "Your csTimer export never leaves your browser."
+    "privacy": "Your csTimer export never leaves your browser.",
+    "miniKm": "km on the road",
+    "miniPractice": "of practice",
+    "miniPrs": "PRs broken",
+    "devTitle": "Dev mode: load a public WCA ID without signing in",
+    "devPlaceholder": "e.g. 2016GARA01",
+    "devLoad": "Load",
+    "noClientId": "WCA sign-in is not configured (VITE_WCA_CLIENT_ID is missing)."
+  },
+  "depot": {
+    "connected": "Connected to the WCA",
+    "connectedAs": "Connected as {{name}}",
+    "loadingProfile": "Connecting to the WCA…",
+    "loadingComps": "Loading your competitions… {{done}}/{{total}}",
+    "noWcaId": "Your WCA account has no WCA ID yet, so your story will use csTimer only.",
+    "wcaError": "We couldn't load your WCA results.",
+    "disconnect": "Disconnect",
+    "title": "Add your year of practice.",
+    "leadWca": "Your csTimer export unlocks 4 more cards, including home vs competition.",
+    "leadNoWca": "Drop your csTimer export to see how you practiced this year.",
+    "drop": "Drop your csTimer export",
+    "dropHint": "or tap to pick a .txt file",
+    "parsing": "Reading {{name}}…",
+    "fileReady_one": "{{n}} solve in {{year}}",
+    "fileReady_other": "{{n}} solves in {{year}}",
+    "fileNoYear": "No solve in {{year}} in this export.",
+    "changeFile": "Change file",
+    "errors": {
+      "not_json": "This file isn't a csTimer export (it's not JSON).",
+      "not_cstimer": "This file doesn't look like a csTimer export.",
+      "empty": "This export has no solves.",
+      "read_failed": "We couldn't read this file."
+    },
+    "helpTitle": "Where do I find my export?",
+    "help1": "Open csTimer on the device you time with.",
+    "help2": "Tap <b>Export</b>, then <b>Export to file</b>.",
+    "help3": "Drop the downloaded .txt file here.",
+    "city": "Your city",
+    "firstName": "Your first name",
+    "optional": "(optional)",
+    "cityPlaceholder": "e.g. Lyon",
+    "firstNamePlaceholder": "e.g. Alex",
+    "cityHint": "Only used to count your km for the On the road card.",
+    "citySearching": "Searching…",
+    "cityFound": "Found: {{label}}",
+    "cityNotFound": "City not found, km will be counted between competitions.",
+    "continue": "Continue",
+    "skip": "Skip, see my WCA-only story"
+  },
+  "sessions": {
+    "title": "What's in your sessions?",
+    "lead_one": "{{count}} session has solves in {{year}}. We made a guess, fix what's wrong.",
+    "lead_other": "{{count}} sessions have solves in {{year}}. We made a guess, fix what's wrong.",
+    "review": "TO CHECK",
+    "events": "EVENTS",
+    "drills": "DRILLS",
+    "ignored": "IGNORED",
+    "solves_one": "{{count}} solve",
+    "solves_other": "{{count}} solves",
+    "warn": {
+      "too_fast_for_event": "{{event}} scramble but a {{mean}} average: filed as a drill.",
+      "name_suggests_drill": "The name sounds like a drill: filed as a drill.",
+      "unknown_scramble": "Unknown scramble type: filed as a drill."
+    },
+    "drill": "Drill",
+    "ignore": "Ignore",
+    "chipAria": "Type of session {{name}}: {{type}}. Change",
+    "cta": "See my story",
+    "noneInYear": "No session has solves in {{year}}."
+  },
+  "story": {
+    "tapToAdvance": "Tap the screen to continue",
+    "previous": "Previous card",
+    "next": "Next card",
+    "pause": "Pause",
+    "play": "Play",
+    "progress": "Card {{n}} of {{total}}"
+  },
+  "cards": {
+    "intro": {
+      "titleName": "{{name}}, here's your year in speedcubing.",
+      "titleAnon": "Here's your year in speedcubing.",
+      "both": "Your WCA competitions and csTimer sessions, from January 1 to today.",
+      "wca": "Your WCA competitions, from January 1 to today.",
+      "timer": "Your csTimer sessions, from January 1 to today."
+    },
+    "competitions": {
+      "eyebrow": "YOUR COMPETITIONS",
+      "label_one": "competition in {{year}}.",
+      "label_other": "competitions in {{year}}.",
+      "days_one": "{{count}} day on site.",
+      "days_other": "{{count}} days on site.",
+      "first": "First",
+      "last": "Last",
+      "only": "Your competition"
+    },
+    "route": {
+      "eyebrow": "ON THE ROAD",
+      "cities_one": "{{count}} city",
+      "cities_other": "{{count}} cities",
+      "countries_one": "{{count}} country",
+      "countries_other": "{{count}} countries",
+      "comps_one": "{{count}} competition",
+      "comps_other": "{{count}} competitions",
+      "summary": "{{cities}}, {{countries}}, {{comps}}.",
+      "single": "One competition, in {{city}}.",
+      "home": "your city · start",
+      "stopMany": "{{months}} · {{count}} competitions",
+      "farthest": "your farthest",
+      "footHome": "As the crow flies, round trips from your city.",
+      "footChain": "As the crow flies, from one competition to the next."
+    },
+    "events": {
+      "eyebrow": "YOUR EVENTS",
+      "label": "official solves.",
+      "sub_one": "{{count}} event this year.",
+      "sub_other": "{{count}} events, and {{top}} is your most played.",
+      "dnf": "{{pct}} DNF"
+    },
+    "records": {
+      "eyebrow": "RECORDS BROKEN",
+      "label_one": "PR broken\nin {{year}}.",
+      "label_other": "PRs broken\nin {{year}}.",
+      "noneTitle": "No PR this year, but…",
+      "noneBest": "your best result: {{time}} in {{event}} {{kind}}.",
+      "first": "first",
+      "more_one": "And {{count}} more PR this year.",
+      "more_other": "And {{count}} more PRs this year."
+    },
+    "highlight": {
+      "eyebrow": "YOUR BIG MOMENT",
+      "record": "{{record}} in {{event}}.",
+      "podium": "in the {{event}} final.",
+      "final": "in the {{event}} final.",
+      "pr": "Your biggest PR: {{event}} {{kind}}.",
+      "recordSub": "A regional record. That stays on your WCA profile forever.",
+      "podiumSub": "On the podium. Not bad at all.",
+      "finalSub": "You made the final.",
+      "prSub": "From {{from}} to {{to}}.",
+      "winSub": "The win. Nothing to add."
+    },
+    "training": {
+      "eyebrow": "YOUR TRAINING STATS",
+      "sub": "of practice*, including {{chrono}} purely solving.",
+      "split": "SHARE OF TIMED SOLVING",
+      "drillSolves_one": "{{count}} drill solve",
+      "drillSolves_other": "{{count}} drill solves",
+      "rest": "The rest",
+      "compare": "{{a}} solves of {{ea}} took longer than your {{b}} solves of {{eb}}.",
+      "favorite": "{{label}} takes {{pct}} of your timed solving.",
+      "foot": "* Practice: time between two solves less than 5 min apart, scrambling and inspection included."
+    },
+    "invite": {
+      "eyebrow": "YOUR TRAINING",
+      "title": "And at home?",
+      "text": "Drop your csTimer export to unlock your practice time, your habits and home vs competition.",
+      "button": "Add my export"
+    },
+    "when": {
+      "eyebrow": "WHEN YOU CUBE",
+      "night": "Night owl.",
+      "morning": "Early bird.",
+      "afternoon": "Afternoon cuber.",
+      "evening": "Evening cuber.",
+      "share": "<0>{{pct}}</0> of your solves {{range}}.",
+      "range": {
+        "late": "between 10 pm and midnight",
+        "night": "between 10 pm and 5 am",
+        "morning": "between 5 am and noon",
+        "afternoon": "between noon and 6 pm",
+        "evening": "between 6 pm and 10 pm"
+      },
+      "less": "less",
+      "more": "more",
+      "favorite": "Your favorite day: {{day}}, with {{count}} solves.",
+      "aria": "Heatmap of solves by weekday and hour"
+    },
+    "progress": {
+      "eyebrow": "YOUR PROGRESS AT HOME",
+      "best": "best ao{{n}} in {{event}}.",
+      "bests": "YOUR PBs",
+      "monthly": "MONTHLY MEAN",
+      "delta": "From {{from}} in {{m1}} to {{to}} in {{m2}}.",
+      "bestMonth": "Your best month: {{month}}, with a {{time}} mean."
+    },
+    "homeVsComp": {
+      "eyebrow": "HOME VS COMPETITION",
+      "slower": "Under pressure, you lose {{delta}} s per average in {{event}}.",
+      "faster": "Under pressure, you gain {{delta}} s per average in {{event}}. Rare.",
+      "home": "At home",
+      "comp": "In competition",
+      "gap": "your biggest gap",
+      "composure": "your best composure",
+      "foot": "Home: your mean over the 30 days before each competition."
+    },
+    "recap": {
+      "eyebrow": "{{name}} · YOUR YEAR {{year}}",
+      "eyebrowAnon": "YOUR YEAR {{year}}",
+      "profile": {
+        "grinder_night": "Night grinder.",
+        "grinder_morning": "Morning grinder.",
+        "grinder_afternoon": "Afternoon grinder.",
+        "grinder_evening": "Evening grinder.",
+        "regular_night": "Night owl.",
+        "regular_morning": "Early bird.",
+        "regular_afternoon": "Afternoon solver.",
+        "regular_evening": "Evening solver.",
+        "casual": "Easygoing cuber.",
+        "competitor": "Competitor at heart."
+      },
+      "tiles": {
+        "competitions_one": "competition",
+        "competitions_other": "competitions",
+        "prs_one": "PR broken",
+        "prs_other": "PRs broken",
+        "practice": "of practice",
+        "solves_one": "solve",
+        "solves_other": "solves",
+        "single": "single {{event}}",
+        "average": "best ao{{n}}",
+        "activeDays_one": "active day",
+        "activeDays_other": "active days",
+        "streak": "streak",
+        "streakValue": "{{count}}d",
+        "longest": "your longest event",
+        "countries_one": "country",
+        "countries_other": "countries",
+        "officialSolves": "official solves"
+      },
+      "share": "Share",
+      "image": "Image",
+      "shareText": "My {{year}} in speedcubing",
+      "replay": "Watch again",
+      "exporting": "Creating the image…"
+    },
+    "jump": {
+      "eyebrow": "BIGGEST LEAP",
+      "top": "top {{pct}}",
+      "line": "{{event}} {{kind}}: from the top {{from}} to the top {{to}} worldwide.",
+      "first": "Your first {{event}} {{kind}}: straight into the top {{to}} worldwide.",
+      "world": "of all ranked competitors",
+      "others": "YOUR OTHER LEAPS",
+      "foot": "Current world ranking of each event. Gaining 2 s in 2x2 counts more than 10 s in 5x5."
+    }
   }
 }

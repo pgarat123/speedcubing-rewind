@@ -33,8 +33,9 @@ export function createWcaClient({ token, fetchImpl = fetch, concurrency = 4 }: W
       headers.Authorization = `Bearer ${token}`;
     }
     const res = await fetchImpl(`${API}${path}`, { headers });
-    if (res.status === 429 && attempt < 3) {
-      await sleep(1000 * 2 ** attempt);
+    if (res.status === 429 && attempt < 4) {
+      const retryAfter = Number(res.headers.get('Retry-After'));
+      await sleep(Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 1500 * 2 ** attempt);
       return get<T>(path, auth, attempt + 1);
     }
     if (!res.ok) throw new WcaApiError(res.status, `WCA ${path} : HTTP ${res.status}`);
@@ -44,7 +45,7 @@ export function createWcaClient({ token, fetchImpl = fetch, concurrency = 4 }: W
   function competition(id: string): Promise<WcaCompetition> {
     let p = compCache.get(id);
     if (!p) {
-      p = get<WcaCompetition>(`/competitions/${encodeURIComponent(id)}`);
+      p = withSessionCache(`wca.comp.${id}`, () => get<WcaCompetition>(`/competitions/${encodeURIComponent(id)}`));
       p.catch(() => compCache.delete(id));
       compCache.set(id, p);
     }
@@ -74,6 +75,23 @@ export async function mapLimit<T, R>(items: readonly T[], limit: number, fn: (it
   }
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
   return out;
+}
+
+/** Garde une réponse publique en sessionStorage (absent ou plein : on s'en passe). */
+async function withSessionCache<T>(key: string, load: () => Promise<T>): Promise<T> {
+  try {
+    const hit = globalThis.sessionStorage?.getItem(key);
+    if (hit) return JSON.parse(hit) as T;
+  } catch {
+    /* stockage indisponible */
+  }
+  const value = await load();
+  try {
+    globalThis.sessionStorage?.setItem(key, JSON.stringify(value));
+  } catch {
+    /* quota dépassé : tant pis */
+  }
+  return value;
 }
 
 function sleep(ms: number) {
