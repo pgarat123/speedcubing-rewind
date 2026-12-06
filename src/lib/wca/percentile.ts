@@ -3,14 +3,14 @@ import type { PrBroken } from './season';
 /**
  * Position d'un temps dans le classement mondial actuel d'une épreuve, en
  * "top X %". Table générée par scripts/build_data.py depuis l'export WCA :
- * q[i] est le meilleur résultat atteint par les (i + 1) / quantiles premiers.
- * Permet de comparer les progrès entre épreuves : gagner 2 s en 2x2 pèse
- * plus que 10 s en 5x5.
+ * q[i] est le temps du compétiteur situé à la part shares[i] du classement.
+ * Les parts vont de 0,01 % à 100 %, de plus en plus fines vers le sommet.
  */
 
 export interface PercentileTable {
   export_date: string;
-  quantiles: number;
+  /** Parts du classement, croissantes, de 0,0001 à 1. */
+  shares: number[];
   events: Record<string, Partial<Record<'single' | 'average', { n: number; q: number[] }>>>;
 }
 
@@ -19,7 +19,7 @@ export function topShare(table: PercentileTable, event: string, kind: 'single' |
   const t = table.events[event]?.[kind];
   if (!t || value <= 0) return null;
   const q = t.q;
-  // Nombre de quantiles dont le temps est <= value (recherche dichotomique).
+  // Nombre de points dont le temps est <= value (recherche dichotomique).
   let lo = 0;
   let hi = q.length;
   while (lo < hi) {
@@ -27,7 +27,9 @@ export function topShare(table: PercentileTable, event: string, kind: 'single' |
     if (q[mid]! <= value) lo = mid + 1;
     else hi = mid;
   }
-  return Math.max(1, lo) / q.length;
+  // Mieux que le premier point : au moins aussi haut que la plus petite part connue.
+  if (lo === 0) return Math.max(1 / t.n, table.shares[0]! / 2);
+  return table.shares[lo - 1]!;
 }
 
 export interface PercentileJump {
@@ -35,7 +37,12 @@ export interface PercentileJump {
   /** Part avant le PR, null pour un premier résultat. */
   from: number | null;
   to: number;
-  /** Points de pourcentage gagnés (0 pour un premier résultat). */
+  /**
+   * Part des compétiteurs qui étaient devant et qu'on a dépassés :
+   * (avant - après) / avant. Du top 80 % au top 40 % comme du top 0,2 % au
+   * top 0,1 %, c'est 0,5 : la progression pèse pareil quel que soit le niveau.
+   * 0 pour un premier résultat.
+   */
   gain: number;
 }
 
@@ -47,7 +54,7 @@ export function percentileJumps(table: PercentileTable, prs: readonly PrBroken[]
     const to = topShare(table, pr.event, pr.kind, pr.value);
     if (to === null) continue;
     const from = pr.previous === null ? null : topShare(table, pr.event, pr.kind, pr.previous);
-    out.push({ pr, from, to, gain: from === null ? 0 : from - to });
+    out.push({ pr, from, to, gain: from === null || from <= to ? 0 : (from - to) / from });
   }
   // Les améliorations d'abord, puis les premiers résultats du meilleur au moins bon.
   return out.sort((a, b) => b.gain - a.gain || a.to - b.to);

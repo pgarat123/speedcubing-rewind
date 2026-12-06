@@ -1,4 +1,4 @@
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { YEAR } from '../../config';
 import { haversineKm, isMultiLocation, type PrBroken } from '../../lib/wca/season';
 import type { WcaCompetition } from '../../lib/wca/types';
@@ -370,7 +370,12 @@ export function HighlightCard({ card, chrome }: Props<'highlight'>) {
 /** "21 %", ou "0,4 %" sous 1 % pour ne pas afficher "top 0 %". */
 function sharePct(f: Fmt, share: number): string {
   if (share >= 0.01) return f.pct(Math.ceil(share * 100) / 100);
-  return new Intl.NumberFormat(f.locale, { style: 'percent', maximumFractionDigits: 1, minimumFractionDigits: 1 }).format(Math.ceil(share * 1000) / 1000);
+  // Sous 1 % : une décimale, deux sous 0,1 %, pour que le sommet du classement reste lisible.
+  const digits = share >= 0.001 ? 1 : 2;
+  const step = 10 ** (digits + 2);
+  const rounded = Math.ceil(share * step) / step;
+  if (rounded >= 0.01) return f.pct(rounded);
+  return new Intl.NumberFormat(f.locale, { style: 'percent', maximumFractionDigits: digits, minimumFractionDigits: digits }).format(rounded);
 }
 
 export function JumpCard({ card, chrome }: Props<'jump'>) {
@@ -381,8 +386,6 @@ export function JumpCard({ card, chrome }: Props<'jump'>) {
   const event = f.event(j.pr.event);
   const kind = t(`common.${j.pr.kind}`);
   const others = rest.filter((x) => x.from !== null && x.gain > 0).slice(0, 3);
-  // Barre de 0 (meilleur) à 100 % : on montre d'où on part et où on arrive.
-  const pos = (share: number) => `${Math.min(100, Math.max(0, share * 100))}%`;
 
   return (
     <CardFrame theme={THEMES.ink} chrome={chrome}>
@@ -400,20 +403,17 @@ export function JumpCard({ card, chrome }: Props<'jump'>) {
         </p>
       </Reveal>
 
-      <Reveal step={3} className="mt-8">
-        <div className="relative h-[18px] rounded-md bg-graphite">
-          {j.from !== null && (
-            <div className="absolute inset-y-0 rounded-md bg-[rgba(255,210,63,.35)]" style={{ left: pos(j.to), width: `calc(${pos(j.from)} - ${pos(j.to)})` }} />
-          )}
-          <div className="absolute -top-1.5 h-[30px] w-1.5 -translate-x-1/2 rounded-sm bg-record" style={{ left: pos(j.to) }} />
-          {j.from !== null && <div className="absolute -top-1 h-[26px] w-1 -translate-x-1/2 rounded-sm bg-quiet" style={{ left: pos(j.from) }} />}
-        </div>
-        <div className="mt-2 flex justify-between text-[11px] text-quiet">
-          <span>top 0 %</span>
-          <span>{t('cards.jump.world')}</span>
-          <span>100 %</span>
-        </div>
-      </Reveal>
+      {j.from !== null && (
+        <Reveal step={3} className="mt-7">
+          {/* Toute la barre = les compétiteurs qui étaient devant toi ; la partie jaune = ceux que tu as dépassés. */}
+          <div className="h-[18px] overflow-hidden rounded-md bg-graphite">
+            <div className="h-full rounded-md bg-record" style={{ width: `${Math.max(2, j.gain * 100)}%` }} />
+          </div>
+          <p className="mt-3 text-[17px] leading-[1.35] font-semibold">
+            <Trans i18nKey="cards.jump.passed" values={{ pct: f.pct(j.gain) }} components={[<b className="text-record" key="0" />]} />
+          </p>
+        </Reveal>
+      )}
 
       {others.length > 0 && (
         <Reveal step={4} className="mt-7">
@@ -423,9 +423,12 @@ export function JumpCard({ card, chrome }: Props<'jump'>) {
               <span className="font-bold">
                 {f.event(o.pr.event)} <span className="font-medium text-quiet">{t(`common.${o.pr.kind}`)}</span>
               </span>
-              <span className="font-mono text-sm">
-                <span className="text-quiet">{sharePct(f, o.from!)} → </span>
-                <b className="text-record">{sharePct(f, o.to)}</b>
+              <span className="flex items-baseline gap-2.5 font-mono text-sm">
+                <span>
+                  <span className="text-quiet">{sharePct(f, o.from!)} → </span>
+                  {sharePct(f, o.to)}
+                </span>
+                <b className="w-11 text-right text-record">{f.pct(o.gain)}</b>
               </span>
             </div>
           ))}

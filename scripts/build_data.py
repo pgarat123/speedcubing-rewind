@@ -6,8 +6,9 @@
   pays, coordonnées). Évite un appel API par compétition, l'API WCA limitant
   fortement le débit.
 - public/data/percentiles.json : pour chaque épreuve et type (single, moyenne),
-  les meilleurs temps aux quantiles 0,1 %, 0,2 %... 100 % des compétiteurs
-  classés. Sert à mesurer un PR en "top X % mondial" (cartes 5 et 6).
+  le temps atteint à chaque part du classement mondial ("shares"). Les parts
+  sont espacées de façon géométrique, de 0,01 % à 100 % : très fines au
+  sommet, pour que la progression d'un world class reste visible.
 
 À relancer avant chaque déploiement : l'export WCA est mis à jour chaque jour.
 """
@@ -20,7 +21,10 @@ sys.path.insert(0, os.path.dirname(__file__))
 from wca_export import open_export, read_tsv  # noqa: E402
 
 OUT = Path(__file__).resolve().parent.parent / "public" / "data"
-QUANTILES = 1000
+import math
+
+# Parts du classement : 700 points géométriques de 0,01 % à 100 % (écart relatif ~1,3 %).
+SHARES = [10 ** (-4 + 4 * i / 699) for i in range(700)]
 
 
 def build_competitions(z, year: int, iso2: dict[str, str]) -> list:
@@ -49,8 +53,8 @@ def build_percentiles(z) -> dict:
         for event, values in per_event.items():
             values.sort()
             n = len(values)
-            # q[i] = meilleur temps atteint par les (i+1)/QUANTILES premiers classés.
-            q = [values[min(n - 1, max(0, round((i + 1) * n / QUANTILES) - 1))] for i in range(QUANTILES)]
+            # q[i] = temps du compétiteur classé au rang ceil(SHARES[i] * n).
+            q = [values[min(n - 1, max(1, math.ceil(sh * n)) - 1)] for sh in SHARES]
             out.setdefault(event, {})[kind] = {"n": n, "q": q}
     return out
 
@@ -68,7 +72,7 @@ def main():
     print(f"{len(comps)} compétitions {year}")
 
     pct = build_percentiles(z)
-    (OUT / "percentiles.json").write_text(json.dumps({"export_date": export_date, "quantiles": QUANTILES, "events": pct}, separators=(",", ":")))
+    (OUT / "percentiles.json").write_text(json.dumps({"export_date": export_date, "shares": [float(f"{x:.6g}") for x in SHARES], "events": pct}, separators=(",", ":")))
     print("percentiles :", {e: v.get("single", {}).get("n") for e, v in pct.items()})
 
 

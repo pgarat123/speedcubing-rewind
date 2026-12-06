@@ -97,7 +97,7 @@ describe('moment fort : plusieurs victoires', () => {
   ];
   const table: PercentileTable = {
     export_date: '',
-    quantiles: 4,
+    shares: [0.25, 0.5, 0.75, 1],
     events: { pyram: { average: { n: 4, q: [300, 450, 600, 900] } }, '222': { average: { n: 4, q: [200, 300, 400, 500] } } },
   };
 

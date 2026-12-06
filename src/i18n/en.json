@@ -287,9 +287,9 @@
       "top": "top {{pct}}",
       "line": "{{event}} {{kind}}: from the top {{from}} to the top {{to}} worldwide.",
       "first": "Your first {{event}} {{kind}}: straight into the top {{to}} worldwide.",
-      "world": "of all ranked competitors",
-      "others": "YOUR OTHER LEAPS",
-      "foot": "Current world ranking of each event. Gaining 2 s in 2x2 counts more than 10 s in 5x5."
+      "others": "YOUR OTHER LEAPS · SHARE PASSED",
+      "foot": "We count the share of competitors ahead of you in the current world ranking that you passed. Going from the top 0.2% to the top 0.1% counts as much as from the top 80% to the top 40%.",
+      "passed": "You passed <0>{{pct}}</0> of the competitors who were ahead of you."
     }
   }
 }

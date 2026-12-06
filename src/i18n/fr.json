@@ -287,9 +287,9 @@
       "top": "top {{pct}}",
       "line": "{{event}}, {{kind}} : du top {{from}} au top {{to}} mondial.",
       "first": "Ton premier PR en {{event}} ({{kind}}) : direct dans le top {{to}} mondial.",
-      "world": "des compétiteurs classés",
-      "others": "TES AUTRES BONDS",
-      "foot": "Classement mondial actuel de chaque épreuve. Gagner 2 s en 2x2 compte plus que 10 s en 5x5."
+      "others": "TES AUTRES BONDS · PART DÉPASSÉE",
+      "foot": "On compte la part des compétiteurs devant toi au classement mondial actuel que tu as dépassés. Passer du top 0,2 % au top 0,1 % vaut autant que du top 80 % au top 40 %.",
+      "passed": "Tu as dépassé <0>{{pct}}</0> des compétiteurs qui étaient devant toi."
     }
   }
 }

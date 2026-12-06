@@ -2,31 +2,41 @@ import { describe, expect, it } from 'vitest';
 import { percentileJumps, topShare, type PercentileTable } from '../src/lib/wca/percentile';
 import type { PrBroken } from '../src/lib/wca/season';
 
-// 10 quantiles : 10 % des classés font 1000 ou mieux, 20 % font 1100 ou mieux...
+// Parts 0,1 %, 0,2 %, 1 %, 10 %, 40 %, 80 %, 100 % du classement.
+const shares = [0.001, 0.002, 0.01, 0.1, 0.4, 0.8, 1];
 const table: PercentileTable = {
   export_date: '',
-  quantiles: 10,
+  shares,
   events: {
-    '333': { average: { n: 1000, q: [1000, 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800, 1900] } },
-    '555': { average: { n: 100, q: [5000, 5200, 5400, 5600, 5800, 6000, 6200, 6400, 6600, 6800] } },
+    '555': { average: { n: 40000, q: [4800, 5000, 5600, 7000, 9000, 12000, 30000] } },
+    '222': { average: { n: 190000, q: [150, 170, 220, 380, 1000, 1800, 6000] } },
   },
 };
 const pr = (event: string, previous: number | null, value: number): PrBroken => ({ event, kind: 'average', competitionId: 'C', roundTypeId: 'f', previous, value });
 
 describe('percentiles', () => {
-  it('situe un temps dans le classement mondial', () => {
-    expect(topShare(table, '333', 'average', 1250)).toBeCloseTo(0.3);
-    expect(topShare(table, '333', 'average', 1200)).toBeCloseTo(0.3);
-    expect(topShare(table, '333', 'average', 500)).toBeCloseTo(0.1);
-    expect(topShare(table, '333', 'average', 9999)).toBe(1);
-    expect(topShare(table, '333', 'single', 1000)).toBeNull();
+  it('situe un temps dans le classement mondial, finement au sommet', () => {
+    expect(topShare(table, '555', 'average', 5000)).toBe(0.002);
+    expect(topShare(table, '555', 'average', 4900)).toBe(0.001);
+    expect(topShare(table, '555', 'average', 4000)).toBeLessThan(0.001);
+    expect(topShare(table, '222', 'average', 1000)).toBe(0.4);
+    expect(topShare(table, '222', 'average', 99999)).toBe(1);
+    expect(topShare(table, '555', 'single', 5000)).toBeNull();
   });
 
-  it('classe les PR par bond de percentile, pas par secondes gagnées', () => {
-    // 3x3 : 1.00 s gagnée, de top 70 % à top 20 %. 5x5 : 6 s gagnées, de top 100 % à top 60 %.
-    const jumps = percentileJumps(table, [pr('555', 7400, 6000), pr('333', 1650, 1150), pr('333', null, 1950)]);
-    expect(jumps.map((j) => j.pr.event)).toEqual(['333', '555', '333']);
-    expect(jumps[0]!.gain).toBeCloseTo(0.5);
+  it('pèse pareil un world class et un débutant qui dépassent la moitié des gens devant eux', () => {
+    // 5x5 world class : 50.00 → 48.00, du top 0,2 % au top 0,1 %.
+    // 2x2 débutant : 18.00 → 10.00, du top 80 % au top 40 %.
+    const [a, b] = percentileJumps(table, [pr('222', 1800, 1000), pr('555', 5000, 4800)]);
+    expect(a!.gain).toBeCloseTo(0.5);
+    expect(b!.gain).toBeCloseTo(0.5);
+  });
+
+  it('classe les PR par part dépassée, premiers résultats en dernier', () => {
+    const jumps = percentileJumps(table, [pr('222', 1800, 1000), pr('555', 7000, 5000), pr('222', null, 380)]);
+    // 5x5 : du top 10 % au top 0,2 % = 98 % dépassés.
+    expect(jumps.map((j) => j.pr.event)).toEqual(['555', '222', '222']);
+    expect(jumps[0]!.gain).toBeCloseTo(0.98);
     expect(jumps[2]!.from).toBeNull();
   });
 });
