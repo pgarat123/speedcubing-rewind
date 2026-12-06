@@ -30,7 +30,10 @@ export function parseTimestamp(v: unknown): number | null {
   if (typeof v !== 'string' || !v.trim()) return null;
   const t = v.trim();
   if (/^\d+(\.\d+)?$/.test(t)) return parseTimestamp(Number(t));
-  const d = Date.parse(t);
+  // "2025-07-05 21:33:49 +0000" (CubeTime) : pas de l'ISO, on le remet en forme.
+  const m = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)\s*(?:([+-]\d{2}):?(\d{2})|(Z|UTC|GMT))?$/i.exec(t);
+  const iso = m ? `${m[1]}T${m[2]}${m[3] ? `${m[3]}:${m[4]}` : m[5] ? 'Z' : ''}` : t;
+  const d = Date.parse(iso);
   return Number.isNaN(d) ? null : d;
 }
 
@@ -149,7 +152,11 @@ const COLS = {
  * CSV avec une ligne d'en-tête : colonnes reconnues par leur nom.
  * Il faut au moins un temps et une date par solve.
  */
-export function parseGenericCsv(rows: string[][]): TimerExport {
+/**
+ * CSV avec une ligne d'en-tête. Sans colonne de session, la session prend le
+ * nom du fichier (CubeTime exporte un fichier par session : "CubeTime - Daily.csv").
+ */
+export function parseGenericCsv(rows: string[][], fileName?: string): TimerExport {
   const h = rows[0] ?? [];
   const find = (re: RegExp, except: number[] = []) => h.findIndex((c, i) => !except.includes(i) && re.test(c));
   const iT = find(COLS.time);
@@ -176,11 +183,19 @@ export function parseGenericCsv(rows: string[][]): TimerExport {
     const solve: Solve = { rawMs: parsed, penalty, timestamp: ts };
     if (iS >= 0 && r[iS]) solve.scramble = r[iS];
     if (iCom >= 0 && r[iCom]) solve.comment = r[iCom];
-    const session = (iSes >= 0 && r[iSes]) || 'Sessions';
+    const session = (iSes >= 0 && r[iSes]) || sessionFromFileName(fileName) || 'Sessions';
     out.push({ session, scrambleType: normalizeEvent(session), solve });
   }
   if (!out.length) throw new TimerParseError('empty', "L'export ne contient aucun solve lisible.");
-  return buildExport('csv', out);
+  const cubeTime = h.join(',').toLowerCase() === 'time,comment,scramble,date';
+  return buildExport(cubeTime ? 'cubetime' : 'csv', out);
+}
+
+/** "CubeTime - Daily.csv" → "Daily". */
+export function sessionFromFileName(fileName?: string): string | null {
+  if (!fileName) return null;
+  const base = fileName.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '').replace(/^cubetime\s*-\s*/i, '').trim();
+  return base || null;
 }
 
 /** "3x3", "2x2x2", "Pyraminx" → id d'épreuve WCA si reconnu, sinon '333' par défaut. */

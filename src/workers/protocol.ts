@@ -1,9 +1,10 @@
 import type { SessionGuess } from '../lib/timer/classify';
 import type { TimerParseErrorCode } from '../lib/timer/cstimer';
+import type { MergedImport, NamedText } from '../lib/timer/import';
 import type { TimerExport } from '../lib/timer/types';
 
 export interface ParseRequest {
-  text: string;
+  files: NamedText[];
   year: number;
 }
 
@@ -16,11 +17,11 @@ export interface SessionSummary {
 }
 
 export type ParseResponse =
-  | { ok: true; data: TimerExport; summaries: SessionSummary[] }
-  | { ok: false; code: TimerParseErrorCode };
+  | { ok: true; data: TimerExport; summaries: SessionSummary[]; files: string[]; failed: MergedImport['failed'] }
+  | { ok: false; code: TimerParseErrorCode; failed: MergedImport['failed'] };
 
-/** Lit et analyse un export dans un Web Worker. */
-export function parseInWorker(text: string, year: number): Promise<ParseResponse> {
+/** Lit et analyse un ou plusieurs exports dans un Web Worker. */
+export function parseInWorker(files: NamedText[], year: number): Promise<ParseResponse> {
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL('./parse.worker.ts', import.meta.url), { type: 'module' });
     worker.onmessage = (e: MessageEvent<ParseResponse>) => {
@@ -31,6 +32,6 @@ export function parseInWorker(text: string, year: number): Promise<ParseResponse
       reject(new Error(e.message));
       worker.terminate();
     };
-    worker.postMessage({ text, year } satisfies ParseRequest);
+    worker.postMessage({ files, year } satisfies ParseRequest);
   });
 }

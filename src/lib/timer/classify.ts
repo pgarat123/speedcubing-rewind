@@ -21,7 +21,9 @@ export type ReviewReason =
   /** Scramble d'une épreuve, mais le nom évoque un drill. */
   | 'name_suggests_drill'
   /** Type de scramble inconnu. */
-  | 'unknown_scramble';
+  | 'unknown_scramble'
+  /** Rangée en épreuve, mais très rapide pour elle : peut-être un autre puzzle ou un drill. */
+  | 'fast_for_event';
 
 export interface SessionGuess extends SessionAssignment {
   needsReview: boolean;
@@ -96,6 +98,10 @@ export function guessSession(session: TimerSession): SessionGuess {
   }
   if (DRILL_NAME.test(name)) {
     return { ...base, kind: 'drill', scrambleEvent, needsReview: true, reason: 'name_suggests_drill' };
+  }
+  // Entre le seuil et 1,5 fois le seuil : plausible pour un très bon cubeur, mais à faire confirmer.
+  if (medianMs !== null && medianMs < info.plausibleMedianMs * 1.5) {
+    return { ...base, kind: 'event', event: scrambleEvent, scrambleEvent, needsReview: true, reason: 'fast_for_event' };
   }
   return { ...base, kind: 'event', event: scrambleEvent, scrambleEvent, needsReview: false };
 }

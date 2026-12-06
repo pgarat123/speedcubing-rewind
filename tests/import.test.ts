@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { guessSession } from '../src/lib/timer/classify';
 import { TimerParseError } from '../src/lib/timer/cstimer';
-import { parseTimerExport } from '../src/lib/timer/import';
-import { parseDuration, parseTimestamp } from '../src/lib/timer/others';
+import { parseTimerExport, parseTimerExports } from '../src/lib/timer/import';
+import { parseDuration, parseTimestamp, sessionFromFileName } from '../src/lib/timer/others';
 import { effectiveMs } from '../src/lib/timer/types';
 
 const ts = (iso: string) => Date.parse(iso);
@@ -103,6 +103,52 @@ describe('CSV générique (CubeTime et autres)', () => {
   });
 });
 
+describe('CubeTime', () => {
+  // Format réel : Time,Comment,Scramble,Date ; dates "2025-07-05 21:33:49 +0000" ; un fichier par session.
+  const csv = [
+    'Time,Comment,Scramble,Date',
+    '14.402554988861084,"",B U L B D2,2026-07-05 21:33:49 +0000',
+    '12.438215017318726,"",R\' F2 L2,2026-07-02 12:44:30 +0000',
+    '58.1,"","R-- D++ U\nR++ D-- U\'",2026-07-03 10:00:00 +0000',
+  ].join('\n');
+
+  it('lit les dates CubeTime et nomme la session d\'après le fichier', () => {
+    const data = parseTimerExport(csv, 'CubeTime - 1 juillet.csv');
+    expect(data.source).toBe('cubetime');
+    expect(data.sessions.map((s) => s.name)).toEqual(['1 juillet']);
+    const solves = data.sessions[0]!.solves;
+    expect(solves).toHaveLength(3);
+    expect(solves[0]!.timestamp).toBe(Date.parse('2026-07-02T12:44:30Z'));
+    expect(solves[0]!.rawMs).toBe(12438);
+    // Les lignes de scramble sont recollées avec une espace.
+    expect(solves[1]!.scramble).toBe("R-- D++ U R++ D-- U'");
+  });
+
+  it('recolle les scrambles Megaminx écrits sur plusieurs lignes sans guillemets', () => {
+    const mega = ['Time,Comment,Scramble,Date', '221.17,"",R-- D-- U\'', 'R++ D++ U', 'R-- D++ U,2026-11-16 07:32:55 +0000', '179.4,"",R++ D-- U,2026-11-16 07:40:00 +0000'].join('\n');
+    const s = parseTimerExport(mega, 'CubeTime - Mega lol.csv').sessions[0]!;
+    expect(s.scrambleType).toBe('minx');
+    expect(s.solves.map((x) => x.rawMs)).toEqual([221170, 179400]);
+    expect(s.solves[0]!.scramble).toBe("R-- D-- U' R++ D++ U R-- D++ U");
+  });
+
+  it('fusionne plusieurs fichiers et signale ceux qui sont illisibles', () => {
+    const merged = parseTimerExports([
+      { name: 'CubeTime - Daily.csv', text: csv },
+      { name: 'CubeTime - Mega lol.csv', text: csv },
+      { name: 'notes.txt', text: 'rien à voir' },
+    ]);
+    expect(merged.data.sessions.map((s) => [s.id, s.name])).toEqual([
+      ['CubeTime - Daily.csv#1', 'Daily'],
+      ['CubeTime - Mega lol.csv#1', 'Mega lol'],
+    ]);
+    expect(merged.data.sessions[1]!.scrambleType).toBe('minx');
+    expect(merged.ok).toHaveLength(2);
+    expect(merged.failed).toEqual([{ name: 'notes.txt', code: 'unknown_format' }]);
+    expect(() => parseTimerExports([{ name: 'a.txt', text: 'x' }])).toThrow(TimerParseError);
+  });
+});
+
 describe('utilitaires', () => {
   it('lit les durées et les dates', () => {
     expect(parseDuration('12.34')).toBe(12340);
@@ -114,5 +160,8 @@ describe('utilitaires', () => {
     expect(parseTimestamp(1782000000)).toBe(1782000000000);
     expect(parseTimestamp('1782000000000')).toBe(1782000000000);
     expect(parseTimestamp('pas une date')).toBeNull();
+    expect(parseTimestamp('2025-07-05 21:33:49 +0000')).toBe(Date.parse('2025-07-05T21:33:49Z'));
+    expect(parseTimestamp('2025-07-05 23:33:49 +0200')).toBe(Date.parse('2025-07-05T21:33:49Z'));
+    expect(sessionFromFileName('CubeTime - Reprise septembre.csv')).toBe('Reprise septembre');
   });
 });

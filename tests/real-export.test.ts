@@ -33,3 +33,21 @@ describe.skipIf(!file)('export réel', () => {
     expect(stats.totalSolves).toBeGreaterThan(0);
   });
 });
+
+// Vérification manuelle d'un dossier d'exports CubeTime (un CSV par session) :
+//   CUBETIME_DIR=~/chemin/vers/dossier npx vitest run real-export --silent=false
+const cubeDir = process.env.CUBETIME_DIR;
+describe.skipIf(!cubeDir)('dossier CubeTime réel', () => {
+  it('lit tous les fichiers', async () => {
+    const { readdirSync } = await import('node:fs');
+    const { parseTimerExports } = await import('../src/lib/timer/import');
+    const files = readdirSync(cubeDir!).filter((f) => f.endsWith('.csv')).map((name) => ({ name, text: readFileSync(`${cubeDir}/${name}`, 'utf8') }));
+    const { data, ok, failed } = parseTimerExports(files);
+    const guesses = data.sessions.map(guessSession);
+    const stats = computeTrainingStats(data, guesses, year);
+    console.log({ files: files.length, ok: ok.length, failed, sessions: data.sessions.length, solvesAll: data.sessions.reduce((n, s) => n + s.solves.length, 0) });
+    console.log(data.sessions.map((s, i) => `${s.name} (${s.scrambleType}) n=${s.solves.length} → ${guesses[i]!.kind}${guesses[i]!.event ? ' ' + guesses[i]!.event : ''}${guesses[i]!.needsReview ? ' [à vérifier]' : ''}`).join('\n'));
+    console.log({ year, total: stats.totalSolves, practiceH: (stats.practiceMs / 3.6e6).toFixed(1), sittings: stats.sittings, main: stats.mainEvent, single333: stats.events.find((e) => e.event === '333')?.single });
+    expect(ok.length).toBe(files.length);
+  });
+});

@@ -10,6 +10,7 @@ import { loadWcaData, type WcaData } from '../lib/wca/load';
 import { completeWcaLogin, logout, storedToken } from '../lib/wca/oauth';
 import type { WcaMe } from '../lib/wca/types';
 import type { MainEventChoice } from '../story/mainEvent';
+import type { NamedText } from '../lib/timer/import';
 import { parseInWorker, type SessionSummary } from '../workers/protocol';
 
 export type Screen = 'home' | 'depot' | 'sessions' | 'story';
@@ -23,9 +24,17 @@ export type WcaState =
 
 export type TimerState =
   | { status: 'none' }
-  | { status: 'parsing'; fileName: string }
-  | { status: 'ready'; fileName: string; data: TimerExport; summaries: SessionSummary[]; assignments: Record<string, SessionAssignment> }
-  | { status: 'error'; fileName: string; code: TimerParseErrorCode | 'read_failed' };
+  | { status: 'parsing'; fileNames: string[] }
+  | {
+      status: 'ready';
+      fileNames: string[];
+      /** Fichiers ignorés (format non reconnu...), les autres sont lus. */
+      failed: { name: string; code: TimerParseErrorCode }[];
+      data: TimerExport;
+      summaries: SessionSummary[];
+      assignments: Record<string, SessionAssignment>;
+    }
+  | { status: 'error'; fileNames: string[]; code: TimerParseErrorCode | 'read_failed' };
 
 export interface Place {
   label: string;
@@ -41,8 +50,9 @@ interface AppState {
   loadWcaId: (wcaId: string) => void;
   disconnectWca: () => void;
   timer: TimerState;
-  loadFile: (file: File) => void;
-  clearFile: () => void;
+  /** Ajoute des exports à ceux déjà chargés (même nom = remplacé). */
+  addFiles: (files: File[]) => void;
+  clearFiles: () => void;
   setAssignment: (a: SessionAssignment) => void;
   home: Place | null;
   setHome: (p: Place | null) => void;
@@ -127,8 +137,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (token) void connectWithToken(token);
   }, [connectWithToken]);
 
-  const loadFileRef = useRef<(f: File) => void>(() => undefined);
-
   const loadWcaId = useCallback((wcaId: string) => void loadFor(wcaId.trim().toUpperCase(), null), [loadFor]);
 
   const disconnectWca = useCallback(() => {
@@ -136,29 +144,41 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setWca({ status: 'off' });
   }, []);
 
-  const loadFile = useCallback((file: File) => {
-    setTimer({ status: 'parsing', fileName: file.name });
-    file
-      .text()
-      .then((text) => parseInWorker(text, YEAR))
+  // Textes bruts des exports chargés : on relit tout à chaque ajout pour fusionner les sessions.
+  const filesRef = useRef<NamedText[]>([]);
+  const assignmentsRef = useRef<Record<string, SessionAssignment>>({});
+
+  const addFiles = useCallback((files: File[]) => {
+    if (!files.length) return;
+    const names = [...new Set([...filesRef.current.map((f) => f.name), ...files.map((f) => f.name)])];
+    setTimer({ status: 'parsing', fileNames: names });
+    Promise.all(files.map(async (f) => ({ name: f.name, text: await f.text() })))
+      .then((added) => {
+        const merged = [...filesRef.current.filter((f) => !added.some((a) => a.name === f.name)), ...added];
+        filesRef.current = merged;
+        return parseInWorker(merged, YEAR);
+      })
       .then((res) => {
         if (!res.ok) {
-          setTimer({ status: 'error', fileName: file.name, code: res.code });
+          setTimer({ status: 'error', fileNames: names, code: res.code });
           return;
         }
+        // Les corrections déjà faites à l'écran Sessions sont gardées (ids stables par fichier).
         const assignments: Record<string, SessionAssignment> = {};
         for (const s of res.summaries) {
           const { sessionId, kind, event } = s.guess;
-          assignments[sessionId] = event ? { sessionId, kind, event } : { sessionId, kind };
+          assignments[sessionId] = assignmentsRef.current[sessionId] ?? (event ? { sessionId, kind, event } : { sessionId, kind });
         }
-        setTimer({ status: 'ready', fileName: file.name, data: res.data, summaries: res.summaries, assignments });
+        assignmentsRef.current = assignments;
+        setTimer({ status: 'ready', fileNames: res.files, failed: res.failed, data: res.data, summaries: res.summaries, assignments });
       })
-      .catch(() => setTimer({ status: 'error', fileName: file.name, code: 'read_failed' }));
+      .catch(() => setTimer({ status: 'error', fileNames: names, code: 'read_failed' }));
   }, []);
 
-  loadFileRef.current = loadFile;
+  const addFilesRef = useRef(addFiles);
+  addFilesRef.current = addFiles;
 
-  // Mode dev : ?devExport=/local/cstimer.txt charge un export sans le sélecteur de fichiers,
+  // Mode dev : ?devExport=/local/a.txt (répétable) charge des exports sans le sélecteur de fichiers,
   // ?devWcaId=XXXX charge un WCA ID public sans OAuth.
   useEffect(() => {
     if (!import.meta.env.DEV) return;
@@ -168,25 +188,28 @@ export function AppProvider({ children }: { children: ReactNode }) {
       void loadFor(devWcaId.toUpperCase(), null);
       setScreen('depot');
     }
-    const path = params.get('devExport');
-    if (!path?.startsWith('/local/')) return;
-    void fetch(path)
-      .then((r) => r.blob())
-      .then((b) => {
-        loadFileRef.current(new File([b], path.split('/').pop() ?? 'export.txt'));
-        setScreen('depot');
-      });
+    const paths = params.getAll('devExport').filter((p) => p.startsWith('/local/'));
+    if (!paths.length) return;
+    void Promise.all(paths.map((p) => fetch(p.split('/').map(encodeURIComponent).join('/')).then(async (r) => new File([await r.blob()], p.split('/').pop() ?? 'export.txt')))).then((files) => {
+      addFilesRef.current(files);
+      setScreen('depot');
+    });
   }, [loadFor]);
 
-  const clearFile = useCallback(() => setTimer({ status: 'none' }), []);
+  const clearFiles = useCallback(() => {
+    filesRef.current = [];
+    assignmentsRef.current = {};
+    setTimer({ status: 'none' });
+  }, []);
 
   const setAssignment = useCallback((a: SessionAssignment) => {
+    assignmentsRef.current = { ...assignmentsRef.current, [a.sessionId]: a };
     setTimer((t) => (t.status === 'ready' ? { ...t, assignments: { ...t.assignments, [a.sessionId]: a } } : t));
   }, []);
 
   const value = useMemo<AppState>(
-    () => ({ screen, go, wca, loadWcaId, disconnectWca, timer, loadFile, clearFile, setAssignment, home, setHome, firstName, setFirstName, mainEventChoice, setMainEventChoice }),
-    [screen, go, wca, loadWcaId, disconnectWca, timer, loadFile, clearFile, setAssignment, home, firstName, mainEventChoice],
+    () => ({ screen, go, wca, loadWcaId, disconnectWca, timer, addFiles, clearFiles, setAssignment, home, setHome, firstName, setFirstName, mainEventChoice, setMainEventChoice }),
+    [screen, go, wca, loadWcaId, disconnectWca, timer, addFiles, clearFiles, setAssignment, home, firstName, mainEventChoice],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

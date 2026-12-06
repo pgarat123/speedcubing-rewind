@@ -1,30 +1,30 @@
 /// <reference lib="webworker" />
-import { TimerParseError } from '../lib/timer/cstimer';
-import { parseTimerExport } from '../lib/timer/import';
 import { guessSession } from '../lib/timer/classify';
+import { TimerParseError } from '../lib/timer/cstimer';
+import { parseTimerExports } from '../lib/timer/import';
 import { effectiveMs } from '../lib/timer/types';
 import type { ParseRequest, ParseResponse, SessionSummary } from './protocol';
 
-// Le parsing d'un gros export (plusieurs Mo) se fait hors du fil principal.
+// Le parsing de gros exports (plusieurs Mo, ou des dizaines de fichiers) se fait hors du fil principal.
 self.onmessage = (e: MessageEvent<ParseRequest>) => {
-  const { text, year } = e.data;
+  const { files, year } = e.data;
   try {
-    const data = parseTimerExport(text);
+    const { data, ok, failed } = parseTimerExports(files);
     const summaries: SessionSummary[] = data.sessions.map((s) => {
       const inYear = s.solves.filter((x) => new Date(x.timestamp).getFullYear() === year);
-      const ok = inYear.map(effectiveMs).filter((t): t is number => t !== null);
+      const times = inYear.map(effectiveMs).filter((t): t is number => t !== null);
       return {
         guess: guessSession({ ...s, solves: inYear }),
         name: s.name,
         yearSolves: inYear.length,
-        yearMeanMs: ok.length ? ok.reduce((a, b) => a + b, 0) / ok.length : null,
+        yearMeanMs: times.length ? times.reduce((a, b) => a + b, 0) / times.length : null,
       };
     });
-    const res: ParseResponse = { ok: true, data, summaries };
+    const res: ParseResponse = { ok: true, data, summaries, files: ok, failed };
     self.postMessage(res);
   } catch (err) {
-    const code = err instanceof TimerParseError ? err.code : 'not_cstimer';
-    const res: ParseResponse = { ok: false, code };
+    const code = err instanceof TimerParseError ? err.code : 'unknown_format';
+    const res: ParseResponse = { ok: false, code, failed: files.map((f) => ({ name: f.name, code })) };
     self.postMessage(res);
   }
 };

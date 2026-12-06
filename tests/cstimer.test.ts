@@ -56,5 +56,7 @@ describe('guessSession', () => {
     expect(guessSession(mk('3BLD blind', 60000))).toMatchObject({ kind: 'event', event: '333bf' });
     expect(guessSession(mk('PLL time attack', 35000))).toMatchObject({ kind: 'drill', needsReview: true, reason: 'name_suggests_drill' });
     expect(guessSession({ ...mk('Bizarre', 5000), scrambleType: 'zzz' })).toMatchObject({ kind: 'drill', reason: 'unknown_scramble' });
+    // 5.56 s de médiane en 3x3 : gardé en épreuve, mais à confirmer.
+    expect(guessSession(mk('Mdr', 5560))).toMatchObject({ kind: 'event', event: '333', needsReview: true, reason: 'fast_for_event' });
   });
 });

@@ -41,7 +41,7 @@
     "leadWca": "Ton export de timer débloque 4 cartes de plus, dont maison vs compétition.",
     "leadNoWca": "Dépose l'export de ton timer pour voir comment tu t'es entraîné cette année.",
     "drop": "Dépose l'export de ton timer",
-    "dropHint": "csTimer, Twisty Timer, CubeDesk, CubeTime ou CSV",
+    "dropHint": "csTimer, Twisty Timer, CubeDesk, CubeTime ou CSV · plusieurs fichiers possibles",
     "parsing": "Lecture de {{name}}…",
     "fileReady_one": "{{n}} solve en {{year}}",
     "fileReady_other": "{{n}} solves en {{year}}",
@@ -74,12 +74,18 @@
     "twisty2": "Exporte la sauvegarde complète (backup).",
     "twisty3": "Dépose ici le fichier .txt ou .csv obtenu.",
     "other1": "Dans les réglages de ton timer, cherche l'option d'export (CSV ou JSON).",
-    "other2": "CubeDesk et CubeTime sont reconnus, ainsi que la plupart des CSV avec une colonne temps et une colonne date.",
+    "other2": "CubeTime exporte un fichier par session : dépose-les tous d'un coup. CubeDesk et la plupart des CSV avec une colonne temps et une colonne date sont aussi reconnus.",
     "other3": "Dépose ici le fichier exporté.",
     "otherTab": "Autres",
     "mainEvent": "Ton épreuve principale",
     "mainEventAuto": "Automatique ({{event}})",
-    "mainEventHint": "Mise en avant dans ton moment fort, tes PR, ta progression et le récap."
+    "mainEventHint": "Mise en avant dans ton moment fort, tes PR, ta progression et le récap.",
+    "dropMore": "Ajouter d'autres exports",
+    "files_one": "{{count}} fichier",
+    "files_other": "{{count}} fichiers",
+    "clearFiles": "Tout retirer",
+    "failed_one": "{{count}} fichier ignoré (format non reconnu) : {{names}}",
+    "failed_other": "{{count}} fichiers ignorés (format non reconnu) : {{names}}"
   },
   "sessions": {
     "title": "Qu'y a-t-il dans tes sessions ?",
@@ -94,7 +100,8 @@
     "warn": {
       "too_fast_for_event": "Scramble {{event}} mais {{mean}} de moyenne : rangé en drill.",
       "name_suggests_drill": "Le nom fait penser à un drill : rangé en drill.",
-      "unknown_scramble": "Type de scramble inconnu : rangé en drill."
+      "unknown_scramble": "Type de scramble inconnu : rangé en drill.",
+      "fast_for_event": "Très rapide pour du {{event}} ({{mean}} de moyenne) : vérifie que c'est bien cette épreuve."
     },
     "drill": "Drill",
     "ignore": "Ignorer",

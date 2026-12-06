@@ -10,7 +10,7 @@ import { useFmt } from '../story/fmt';
 
 export default function Depot() {
   const { t } = useTranslation();
-  const { go, wca, timer, loadFile, firstName, setFirstName, disconnectWca } = useApp();
+  const { go, wca, timer, addFiles, firstName, setFirstName, disconnectWca } = useApp();
   const withWca = wca.status !== 'off';
   const wcaReady = wca.status === 'ready';
   const yearSolves = timer.status === 'ready' ? timer.summaries.reduce((s, x) => s + x.yearSolves, 0) : 0;
@@ -25,7 +25,7 @@ export default function Depot() {
       <h1 className="mt-[18px] text-[34px] leading-none font-black tracking-[-0.02em] [font-stretch:120%]">{t('depot.title')}</h1>
       <p className="mt-3 text-[15px] leading-[1.45] text-[#D6D5DC]">{withWca ? t('depot.leadWca') : t('depot.leadNoWca')}</p>
 
-      <DropZone onFile={loadFile} />
+      <DropZone onFiles={addFiles} hasFiles={timer.status === 'ready' || timer.status === 'parsing'} />
       <FileStatus />
 
       <ExportHelp open={timer.status === 'none'} />
@@ -156,15 +156,15 @@ function WcaChip({ onDisconnect }: { onDisconnect: () => void }) {
   );
 }
 
-function DropZone({ onFile }: { onFile: (f: File) => void }) {
+/** Zone de dépôt : un ou plusieurs exports (CubeTime exporte un fichier par session). */
+function DropZone({ onFiles, hasFiles }: { onFiles: (f: File[]) => void; hasFiles: boolean }) {
   const { t } = useTranslation();
   const [over, setOver] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const onDrop = (e: DragEvent) => {
     e.preventDefault();
     setOver(false);
-    const f = e.dataTransfer.files[0];
-    if (f) onFile(f);
+    onFiles([...e.dataTransfer.files]);
   };
   return (
     <label
@@ -181,19 +181,19 @@ function DropZone({ onFile }: { onFile: (f: File) => void }) {
       <input
         ref={input}
         type="file"
+        multiple
         accept=".txt,.json,.csv,text/plain,text/csv,application/json"
         className="sr-only"
         onChange={(e) => {
-          const f = e.target.files?.[0];
-          if (f) onFile(f);
+          onFiles([...(e.target.files ?? [])]);
           e.target.value = '';
         }}
       />
       <span aria-hidden="true" className="flex size-12 items-center justify-center rounded-xl bg-record text-ink">
         <Upload />
       </span>
-      <span className="text-[17px] font-extrabold">{t('depot.drop')}</span>
-      <span className="text-[13px] text-quiet">{t('depot.dropHint')}</span>
+      <span className="text-[17px] font-extrabold">{hasFiles ? t('depot.dropMore') : t('depot.drop')}</span>
+      <span className="px-3 text-[13px] text-quiet">{t('depot.dropHint')}</span>
     </label>
   );
 }
@@ -201,22 +201,41 @@ function DropZone({ onFile }: { onFile: (f: File) => void }) {
 function FileStatus() {
   const { t } = useTranslation();
   const f = useFmt();
-  const { timer } = useApp();
+  const { timer, clearFiles } = useApp();
   if (timer.status === 'none') return null;
+  const label = (names: string[]) => (names.length === 1 ? names[0] : t('depot.files', { count: names.length }));
   if (timer.status === 'parsing') {
-    return <p role="status" className="mt-2.5 text-sm text-quiet">{t('depot.parsing', { name: timer.fileName })}</p>;
+    return <p role="status" className="mt-2.5 text-sm text-quiet">{t('depot.parsing', { name: label(timer.fileNames) })}</p>;
   }
+  const clear = (
+    <button type="button" onClick={clearFiles} className="ml-auto shrink-0 cursor-pointer text-[13px] font-bold text-quiet underline hover:text-paper">
+      {t('depot.clearFiles')}
+    </button>
+  );
   if (timer.status === 'error') {
-    return <p role="alert" className="mt-2.5 text-sm text-[#FFB4A8]">{t(`depot.errors.${timer.code}`)}</p>;
+    return (
+      <div role="alert" className="mt-2.5 flex items-start gap-3 text-sm text-[#FFB4A8]">
+        <span>{t(`depot.errors.${timer.code}`)}</span>
+        {clear}
+      </div>
+    );
   }
   const count = timer.summaries.reduce((s, x) => s + x.yearSolves, 0);
   return (
-    <p role="status" className={`mt-2.5 flex items-center gap-2 text-sm font-semibold ${count ? 'text-[#7BE3A8]' : 'text-[#FFB066]'}`}>
-      {count > 0 && <Check />}
-      <span className="min-w-0 truncate">
-        {timer.fileName} · {count ? t('depot.fileReady', { count, n: f.int(count), year: YEAR }) : t('depot.fileNoYear', { year: YEAR })}
-      </span>
-    </p>
+    <div className="mt-2.5 flex flex-col gap-1">
+      <div role="status" className={`flex items-center gap-2 text-sm font-semibold ${count ? 'text-[#7BE3A8]' : 'text-[#FFB066]'}`}>
+        {count > 0 && <Check />}
+        <span className="min-w-0 truncate">
+          {label(timer.fileNames)} · {count ? t('depot.fileReady', { count, n: f.int(count), year: YEAR }) : t('depot.fileNoYear', { year: YEAR })}
+        </span>
+        {clear}
+      </div>
+      {timer.failed.length > 0 && (
+        <p className="text-xs leading-[1.4] text-[#FFB066]">
+          {t('depot.failed', { count: timer.failed.length, names: timer.failed.map((x) => x.name).join(', ') })}
+        </p>
+      )}
+    </div>
   );
 }
 

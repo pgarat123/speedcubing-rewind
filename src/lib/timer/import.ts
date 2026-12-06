@@ -7,7 +7,7 @@ import type { TimerExport } from './types';
  * Point d'entrée de l'import : reconnaît le format du fichier
  * (csTimer, CubeDesk, Twisty Timer, CSV générique) et le convertit.
  */
-export function parseTimerExport(text: string): TimerExport {
+export function parseTimerExport(text: string, fileName?: string): TimerExport {
   const trimmed = text.trimStart().replace(/^﻿/, '');
   if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
     let data: unknown;
@@ -20,8 +20,67 @@ export function parseTimerExport(text: string): TimerExport {
     if (isCubeDesk(data)) return parseCubeDesk(data);
     throw new TimerParseError('unknown_format', 'Format JSON non reconnu.');
   }
-  const rows = csvRows(trimmed);
+  const rows = csvRows(repairCubeTime(trimmed));
   if (rows.length < 2) throw new TimerParseError('unknown_format', 'Format de fichier non reconnu.');
   if (isTwistyTimer(rows)) return parseTwistyTimer(rows);
-  return parseGenericCsv(rows);
+  return parseGenericCsv(rows, fileName);
+}
+
+const CUBETIME_HEADER = /^time,comment,scramble,date\r?\n/i;
+const ENDS_WITH_DATE = /,\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?: [+-]\d{4})?\s*$/;
+
+/**
+ * CubeTime écrit les scrambles sur plusieurs lignes (Megaminx) sans guillemets,
+ * ce qui casse le CSV : on recolle les lignes jusqu'à celle qui finit par la date.
+ */
+export function repairCubeTime(text: string): string {
+  if (!CUBETIME_HEADER.test(text)) return text;
+  const [header, ...lines] = text.split(/\r?\n/);
+  const out = [header];
+  let cur = '';
+  for (const line of lines) {
+    cur = cur ? `${cur} ${line.trim()}` : line;
+    if (ENDS_WITH_DATE.test(cur)) {
+      out.push(cur);
+      cur = '';
+    }
+  }
+  if (cur.trim()) out.push(cur);
+  return out.join('\n');
+}
+
+export interface NamedText {
+  name: string;
+  text: string;
+}
+
+export interface MergedImport {
+  data: TimerExport;
+  /** Fichiers lus, et ceux refusés avec la raison. */
+  ok: string[];
+  failed: { name: string; code: TimerParseError['code'] }[];
+}
+
+/**
+ * Lit plusieurs exports (un fichier par session chez CubeTime, ou csTimer +
+ * Twisty Timer...) et fusionne leurs sessions. Les ids de session sont
+ * préfixés par le nom du fichier pour rester stables d'un import à l'autre.
+ */
+export function parseTimerExports(files: readonly NamedText[]): MergedImport {
+  const sessions: TimerExport['sessions'] = [];
+  const ok: string[] = [];
+  const failed: MergedImport['failed'] = [];
+  let source: TimerExport['source'] | null = null;
+  for (const f of files) {
+    try {
+      const data = parseTimerExport(f.text, f.name);
+      source ??= data.source;
+      for (const s of data.sessions) sessions.push({ ...s, id: `${f.name}#${s.id}`, rank: sessions.length + 1 });
+      ok.push(f.name);
+    } catch (e) {
+      failed.push({ name: f.name, code: e instanceof TimerParseError ? e.code : 'unknown_format' });
+    }
+  }
+  if (!ok.length) throw new TimerParseError(failed[0]?.code ?? 'empty', 'Aucun fichier lisible.');
+  return { data: { source: source!, sessions }, ok, failed };
 }

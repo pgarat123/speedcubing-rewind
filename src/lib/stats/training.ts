@@ -8,6 +8,8 @@ import { bestAverage, bestSingle, meanOf, type Time } from './averages';
 export const PRACTICE_GAP_MS = 5 * 60_000;
 /** Un solve plus de 10 fois plus long que la médiane de sa session est un oubli de chrono. */
 const CEILING_FACTOR = 10;
+/** Un solve d'épreuve plus rapide que 35 % de la médiane de sa session est une erreur de chrono. */
+const RELATIVE_FLOOR = 0.35;
 
 export interface TimeGroup {
   /** Id d'épreuve pour les épreuves, id de session pour les drills. */
@@ -168,8 +170,13 @@ export function removeOutliers(
   solves: readonly Solve[],
   assignment: SessionAssignment,
 ): { kept: Solve[]; removed: number } {
-  const floor = assignment.kind === 'event' && assignment.event ? EVENTS[assignment.event].floorMs : DRILL_FLOOR_MS;
   const med = median(solves.map(effectiveMs).filter((t): t is number => t !== null));
+  // Épreuve : sous ~80 % du record du monde, ou bien plus rapide que le reste de la session
+  // (35 % de sa médiane), c'est une erreur de chrono.
+  const floor =
+    assignment.kind === 'event' && assignment.event
+      ? Math.max(EVENTS[assignment.event].floorMs, med === null ? 0 : med * RELATIVE_FLOOR)
+      : DRILL_FLOOR_MS;
   const ceiling = med === null ? Infinity : med * CEILING_FACTOR;
   const kept = solves.filter((s) => {
     const t = s.rawMs;

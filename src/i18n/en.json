@@ -41,7 +41,7 @@
     "leadWca": "Your timer export unlocks 4 more cards, including home vs competition.",
     "leadNoWca": "Drop your timer export to see how you practiced this year.",
     "drop": "Drop your timer export",
-    "dropHint": "csTimer, Twisty Timer, CubeDesk, CubeTime or CSV",
+    "dropHint": "csTimer, Twisty Timer, CubeDesk, CubeTime or CSV · several files allowed",
     "parsing": "Reading {{name}}…",
     "fileReady_one": "{{n}} solve in {{year}}",
     "fileReady_other": "{{n}} solves in {{year}}",
@@ -74,12 +74,18 @@
     "twisty2": "Export the full backup.",
     "twisty3": "Drop the .txt or .csv file here.",
     "other1": "In your timer's settings, look for the export option (CSV or JSON).",
-    "other2": "CubeDesk and CubeTime are recognized, as well as most CSV files with a time column and a date column.",
+    "other2": "CubeTime exports one file per session: drop them all at once. CubeDesk and most CSV files with a time column and a date column are recognized too.",
     "other3": "Drop the exported file here.",
     "otherTab": "Others",
     "mainEvent": "Your main event",
     "mainEventAuto": "Automatic ({{event}})",
-    "mainEventHint": "Featured in your big moment, your PRs, your progress and the recap."
+    "mainEventHint": "Featured in your big moment, your PRs, your progress and the recap.",
+    "dropMore": "Add more exports",
+    "files_one": "{{count}} file",
+    "files_other": "{{count}} files",
+    "clearFiles": "Remove all",
+    "failed_one": "{{count}} file skipped (format not recognized): {{names}}",
+    "failed_other": "{{count}} files skipped (format not recognized): {{names}}"
   },
   "sessions": {
     "title": "What's in your sessions?",
@@ -94,7 +100,8 @@
     "warn": {
       "too_fast_for_event": "{{event}} scramble but a {{mean}} average: filed as a drill.",
       "name_suggests_drill": "The name sounds like a drill: filed as a drill.",
-      "unknown_scramble": "Unknown scramble type: filed as a drill."
+      "unknown_scramble": "Unknown scramble type: filed as a drill.",
+      "fast_for_event": "Very fast for {{event}} ({{mean}} average): check it really is this event."
     },
     "drill": "Drill",
     "ignore": "Ignore",
