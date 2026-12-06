@@ -1,3 +1,4 @@
+import { topShare, type PercentileTable } from './percentile';
 import type { WcaCompetition, WcaResult } from './types';
 
 /**
@@ -40,6 +41,19 @@ export interface Highlight {
   /** Code du record (WR, ER, NR...) pour un record. */
   record?: string;
   pr?: PrBroken;
+  /**
+   * Nombre de résultats du même genre dans l'année : records, victoires
+   * (si 1er), podiums ou finales. Sert à "3 victoires, la plus belle : ...".
+   */
+  count: number;
+}
+
+export interface SeasonOptions {
+  home?: LatLon;
+  /** Épreuve principale : prioritaire pour départager le moment fort. */
+  mainEvent?: string;
+  /** Classement mondial : départage les résultats de même rang entre épreuves. */
+  percentiles?: PercentileTable | null;
 }
 
 export interface EventSeason {
@@ -73,8 +87,9 @@ export function computeSeason(
   results: readonly WcaResult[],
   competitions: ReadonlyMap<string, WcaCompetition>,
   year: number,
-  home?: LatLon,
+  options: SeasonOptions = {},
 ): Season {
+  const { home } = options;
   const sorted = sortResults(results, competitions);
   const inYear = (r: WcaResult) => competitions.get(r.competition_id)?.start_date.startsWith(`${year}-`) ?? false;
   const yearResults = sorted.filter(inYear);
@@ -116,7 +131,7 @@ export function computeSeason(
     events: eventList,
     officialSolves: eventList.reduce((s, e) => s + e.attempts, 0),
     prs,
-    highlight: pickHighlight(yearResults, prs),
+    highlight: pickHighlight(yearResults, prs, options),
   };
 }
 
@@ -156,20 +171,45 @@ export function findPrs(sorted: readonly WcaResult[]): PrBroken[] {
   return out;
 }
 
-/** Hiérarchie du moment fort : record > podium > finale > plus gros PR (en %). */
-export function pickHighlight(yearResults: readonly WcaResult[], prs: readonly PrBroken[]): Highlight | null {
-  const rec = yearResults.find((r) => r.regional_single_record || r.regional_average_record);
-  if (rec) {
-    return { type: 'record', event: rec.event_id, competitionId: rec.competition_id, record: (rec.regional_single_record ?? rec.regional_average_record)! };
-  }
+/** Rang des records régionaux : record du monde, puis continental, puis national. */
+function recordRank(code: string): number {
+  return code === 'WR' ? 0 : code === 'NR' ? 2 : 1;
+}
+
+/**
+ * Hiérarchie du moment fort : record > podium > finale > plus gros PR (en %).
+ * À rang égal (plusieurs victoires...), l'épreuve principale passe d'abord,
+ * puis le résultat le mieux classé au monde, puis le plus ancien.
+ */
+export function pickHighlight(yearResults: readonly WcaResult[], prs: readonly PrBroken[], options: Pick<SeasonOptions, 'mainEvent' | 'percentiles'> = {}): Highlight | null {
+  const { mainEvent, percentiles } = options;
+  const order = new Map(yearResults.map((r, i) => [r, i]));
+  const share = (r: WcaResult) => {
+    if (!percentiles) return 1;
+    const avg = r.average > 0 ? topShare(percentiles, r.event_id, 'average', r.average) : null;
+    return avg ?? (r.best > 0 ? topShare(percentiles, r.event_id, 'single', r.best) : null) ?? 1;
+  };
+  const tieBreak = (a: WcaResult, b: WcaResult) =>
+    Number(b.event_id === mainEvent) - Number(a.event_id === mainEvent) || share(a) - share(b) || order.get(a)! - order.get(b)!;
+
+  const records = yearResults.filter((r) => r.regional_single_record || r.regional_average_record);
+  const code = (r: WcaResult) => (r.regional_single_record ?? r.regional_average_record)!;
+  const rec = [...records].sort((a, b) => recordRank(code(a)) - recordRank(code(b)) || tieBreak(a, b))[0];
+  if (rec) return { type: 'record', event: rec.event_id, competitionId: rec.competition_id, record: code(rec), count: records.length };
+
   const finals = yearResults.filter((r) => FINAL_ROUNDS.has(r.round_type_id) && r.best > 0);
-  const podium = finals.filter((r) => r.pos <= 3).sort((a, b) => a.pos - b.pos)[0];
-  if (podium) return { type: 'podium', event: podium.event_id, competitionId: podium.competition_id, pos: podium.pos };
-  const final = [...finals].sort((a, b) => a.pos - b.pos)[0];
-  if (final) return { type: 'final', event: final.event_id, competitionId: final.competition_id, pos: final.pos };
+  const podiums = finals.filter((r) => r.pos <= 3);
+  const podium = [...podiums].sort((a, b) => a.pos - b.pos || tieBreak(a, b))[0];
+  if (podium) {
+    const count = podium.pos === 1 ? podiums.filter((r) => r.pos === 1).length : podiums.length;
+    return { type: 'podium', event: podium.event_id, competitionId: podium.competition_id, pos: podium.pos, count };
+  }
+  const final = [...finals].sort((a, b) => a.pos - b.pos || tieBreak(a, b))[0];
+  if (final) return { type: 'final', event: final.event_id, competitionId: final.competition_id, pos: final.pos, count: finals.length };
+
   const improved = prs.filter((p) => p.previous !== null);
-  const pr = [...improved].sort((a, b) => gain(b) - gain(a))[0] ?? prs[0];
-  return pr ? { type: 'pr', event: pr.event, competitionId: pr.competitionId, pr } : null;
+  const pr = [...improved].sort((a, b) => Number(b.event === mainEvent) - Number(a.event === mainEvent) || gain(b) - gain(a))[0] ?? prs[0];
+  return pr ? { type: 'pr', event: pr.event, competitionId: pr.competitionId, pr, count: prs.length } : null;
 }
 
 function gain(p: PrBroken): number {

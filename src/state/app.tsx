@@ -9,6 +9,7 @@ import { createWcaClient } from '../lib/wca/client';
 import { loadWcaData, type WcaData } from '../lib/wca/load';
 import { completeWcaLogin, logout, storedToken } from '../lib/wca/oauth';
 import type { WcaMe } from '../lib/wca/types';
+import type { MainEventChoice } from '../story/mainEvent';
 import { parseInWorker, type SessionSummary } from '../workers/protocol';
 
 export type Screen = 'home' | 'depot' | 'sessions' | 'story';
@@ -47,6 +48,8 @@ interface AppState {
   setHome: (p: Place | null) => void;
   firstName: string;
   setFirstName: (n: string) => void;
+  mainEventChoice: MainEventChoice;
+  setMainEventChoice: (c: MainEventChoice) => void;
 }
 
 const Ctx = createContext<AppState | null>(null);
@@ -63,6 +66,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [timer, setTimer] = useState<TimerState>({ status: 'none' });
   const [home, setHome] = useState<Place | null>(null);
   const [firstName, setFirstName] = useState('');
+  const [mainEventChoice, setMainEventChoice] = useState<MainEventChoice>('auto');
   const started = useRef(false);
 
   const go = useCallback((s: Screen) => {
@@ -181,8 +185,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<AppState>(
-    () => ({ screen, go, wca, loadWcaId, disconnectWca, timer, loadFile, clearFile, setAssignment, home, setHome, firstName, setFirstName }),
-    [screen, go, wca, loadWcaId, disconnectWca, timer, loadFile, clearFile, setAssignment, home, firstName],
+    () => ({ screen, go, wca, loadWcaId, disconnectWca, timer, loadFile, clearFile, setAssignment, home, setHome, firstName, setFirstName, mainEventChoice, setMainEventChoice }),
+    [screen, go, wca, loadWcaId, disconnectWca, timer, loadFile, clearFile, setAssignment, home, firstName, mainEventChoice],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

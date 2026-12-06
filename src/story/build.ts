@@ -17,6 +17,8 @@ export interface StoryInput {
   training: TrainingStats | null;
   cross: HomeVsComp | null;
   home: { label: string; lat: number; lon: number } | null;
+  /** Épreuve principale (choisie ou déduite) : met en avant ses résultats. */
+  mainEvent: EventId;
 }
 
 export type ProfileTier = 'grinder' | 'regular' | 'casual' | 'competitor';
@@ -34,7 +36,7 @@ export type CardSpec =
   | { id: 'competitions'; season: Season }
   | { id: 'route'; season: Season; home: StoryInput['home'] }
   | { id: 'events'; season: Season }
-  | { id: 'records'; season: Season; wca: WcaData }
+  | { id: 'records'; season: Season; wca: WcaData; mainEvent: EventId }
   | { id: 'jump'; jumps: PercentileJump[] }
   | { id: 'highlight'; season: Season; wca: WcaData }
   | { id: 'training'; training: TrainingStats }
@@ -57,7 +59,7 @@ export function buildStory(input: StoryInput): CardSpec[] {
     cards.push({ id: 'competitions', season });
     cards.push({ id: 'route', season, home: input.home });
     if (season.events.length) cards.push({ id: 'events', season });
-    cards.push({ id: 'records', season, wca });
+    cards.push({ id: 'records', season, wca, mainEvent: input.mainEvent });
     const jumps = wca.percentiles ? percentileJumps(wca.percentiles, season.prs) : [];
     if (jumps.length) cards.push({ id: 'jump', jumps });
     if (season.highlight) cards.push({ id: 'highlight', season, wca });
@@ -66,7 +68,7 @@ export function buildStory(input: StoryInput): CardSpec[] {
   if (hasTimer && training) {
     cards.push({ id: 'training', training });
     if (training.totalSolves >= MIN_SOLVES_FOR_WHEN) cards.push({ id: 'when', training });
-    const progress = progressEvent(training);
+    const progress = progressEvent(training, input.mainEvent);
     if (progress) cards.push({ id: 'progress', training, stats: progress });
   } else if (hasComps) {
     cards.push({ id: 'invite' });
@@ -74,20 +76,25 @@ export function buildStory(input: StoryInput): CardSpec[] {
 
   if (cross && wca && cross.comparisons.length > 0) cards.push({ id: 'homeVsComp', cross, wca });
 
-  cards.push({ id: 'recap', name: input.name, ...profile(training, season), tiles: recapTiles(training, season) });
+  cards.push({ id: 'recap', name: input.name, ...profile(training, season), tiles: recapTiles(training, season, input.mainEvent) });
   return cards;
 }
 
-/** Épreuve principale à la maison : la plus jouée en nombre de solves, s'il y en a assez. */
-export function progressEvent(training: TrainingStats): EventStats | null {
+/**
+ * Épreuve de la carte progression maison : l'épreuve principale si elle a
+ * assez de solves, sinon la plus jouée au timer.
+ */
+export function progressEvent(training: TrainingStats, mainEvent?: EventId): EventStats | null {
+  const main = training.events.find((e) => e.event === mainEvent);
+  if (main && main.solves >= MIN_SOLVES_FOR_PROGRESS) return main;
   const best = [...training.events].sort((a, b) => b.solves - a.solves)[0];
   return best && best.solves >= MIN_SOLVES_FOR_PROGRESS ? best : null;
 }
 
-/** Épreuve à comparer maison vs compétition : le 3x3 si possible. */
-export function crossEvent(training: TrainingStats | null): EventId {
-  if (!training) return '333';
-  return training.events.some((e) => e.event === '333') ? '333' : (progressEvent(training)?.event ?? '333');
+/** Épreuves à essayer pour maison vs compétition, dans l'ordre : la principale, puis le 3x3. */
+export function crossEvents(training: TrainingStats | null, mainEvent: EventId): EventId[] {
+  const fallback = training?.events.some((e) => e.event === '333') ? '333' : (training && progressEvent(training)?.event) || '333';
+  return [...new Set([mainEvent, fallback])];
 }
 
 function profile(training: TrainingStats | null, season: Season | null): { tier: ProfileTier; period: ProfilePeriod } {
@@ -97,7 +104,7 @@ function profile(training: TrainingStats | null, season: Season | null): { tier:
   return { tier, period: training.activity.dominantPeriod ?? 'none' };
 }
 
-function recapTiles(training: TrainingStats | null, season: Season | null): RecapTile[] {
+function recapTiles(training: TrainingStats | null, season: Season | null, mainEvent: EventId): RecapTile[] {
   const tiles: RecapTile[] = [];
   if (season && season.competitions.length) {
     tiles.push({ key: 'competitions', value: season.competitions.length });
@@ -106,7 +113,7 @@ function recapTiles(training: TrainingStats | null, season: Season | null): Reca
   if (training && training.totalSolves) {
     tiles.push({ key: 'practice', value: training.practiceMs });
     tiles.push({ key: 'solves', value: training.totalSolves });
-    const main = progressEvent(training) ?? training.events[0];
+    const main = training.events.find((e) => e.event === mainEvent && e.single !== null) ?? progressEvent(training) ?? training.events[0];
     if (main?.single) tiles.push({ key: 'single', value: main.single, event: main.event });
     const avgSize = main?.ao100 ? 100 : main?.ao12 ? 12 : main?.ao5 ? 5 : null;
     if (main && avgSize) tiles.push({ key: 'average', value: (avgSize === 100 ? main.ao100 : avgSize === 12 ? main.ao12 : main.ao5)!, event: main.event, avgSize });

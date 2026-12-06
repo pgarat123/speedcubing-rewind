@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { computeSeason, findPrs, haversineKm, sortResults } from '../src/lib/wca/season';
+import { computeSeason, findPrs, haversineKm, pickHighlight, sortResults } from '../src/lib/wca/season';
+import type { PercentileTable } from '../src/lib/wca/percentile';
 import { homeVsComp } from '../src/lib/stats/cross';
 import type { WcaCompetition, WcaResult } from '../src/lib/wca/types';
 import type { TaggedSolve } from '../src/lib/stats/training';
@@ -61,7 +62,7 @@ describe('saison WCA', () => {
 
   it('compte les allers-retours depuis la ville de l\'utilisateur', () => {
     const lyon = { lat: 45.76, lon: 4.84 };
-    const s = computeSeason(results, comps, 2026, lyon);
+    const s = computeSeason(results, comps, 2026, { home: lyon });
     const expected = 2 * haversineKm(lyon, { lat: 48.86, lon: 2.35 }) + 2 * haversineKm(lyon, { lat: 50.85, lon: 4.35 });
     expect(s.travelKm).toBe(Math.round(expected));
     expect(s.travelFromHome).toBe(true);
@@ -85,6 +86,34 @@ describe('saison WCA', () => {
   it('calcule une distance réaliste', () => {
     expect(haversineKm({ lat: 48.86, lon: 2.35 }, { lat: 45.76, lon: 4.84 })).toBeGreaterThan(385);
     expect(haversineKm({ lat: 48.86, lon: 2.35 }, { lat: 45.76, lon: 4.84 })).toBeLessThan(400);
+  });
+});
+
+describe('moment fort : plusieurs victoires', () => {
+  const wins = [
+    res('Paris2026', 'pyram', 'f', 400, 520, { pos: 1 }),
+    res('Brussels2026', '222', 'f', 250, 290, { pos: 1 }),
+    res('Brussels2026', '333', 'f', 1250, 1420, { pos: 2 }),
+  ];
+  const table: PercentileTable = {
+    export_date: '',
+    quantiles: 4,
+    events: { pyram: { average: { n: 4, q: [300, 450, 600, 900] } }, '222': { average: { n: 4, q: [200, 300, 400, 500] } } },
+  };
+
+  it('prend la plus ancienne sans autre critère, et compte les victoires', () => {
+    expect(pickHighlight(wins, [])).toMatchObject({ type: 'podium', event: 'pyram', pos: 1, count: 2 });
+  });
+
+  it('départage par le classement mondial du résultat', () => {
+    // Pyraminx 5.20 : top 50 %. 2x2 2.90 : top 25 %.
+    expect(pickHighlight(wins, [], { percentiles: table })).toMatchObject({ event: '222', count: 2 });
+  });
+
+  it('fait passer l\'épreuve principale en premier à rang égal', () => {
+    expect(pickHighlight(wins, [], { percentiles: table, mainEvent: 'pyram' })).toMatchObject({ event: 'pyram' });
+    // Mais une 2e place ne passe pas devant une victoire.
+    expect(pickHighlight(wins, [], { mainEvent: '333' })).toMatchObject({ pos: 1 });
   });
 });
 

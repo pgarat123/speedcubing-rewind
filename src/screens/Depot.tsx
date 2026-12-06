@@ -2,7 +2,9 @@ import { useRef, useState, type DragEvent } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { YEAR } from '../config';
 import { useApp, type Place } from '../state/app';
-import { Check, Upload } from '../ui/icons';
+import { Check, ChevronDown, Upload } from '../ui/icons';
+import { EVENT_IDS, EVENTS, type EventId } from '../lib/events';
+import { autoMainEvent } from '../story/mainEvent';
 import { field, primaryButton, ScreenFrame, StepHeader } from '../ui/parts';
 import { useFmt } from '../story/fmt';
 
@@ -39,6 +41,8 @@ export default function Depot() {
         </div>
       )}
 
+      <MainEventField />
+
       <div className="min-h-6 grow" />
       <button type="button" className={primaryButton} disabled={!canContinue} onClick={() => go('sessions')}>
         {t('depot.continue')}
@@ -49,6 +53,36 @@ export default function Depot() {
         </button>
       )}
     </ScreenFrame>
+  );
+}
+
+/** Épreuve principale : déduite des données, modifiable. Personnalise plusieurs cartes. */
+function MainEventField() {
+  const { t } = useTranslation();
+  const { wca, timer, mainEventChoice, setMainEventChoice } = useApp();
+  const auto = autoMainEvent(wca.status === 'ready' ? wca.data : null, timer.status === 'ready' ? timer : null, YEAR);
+  return (
+    <div className="mt-3.5 flex flex-col gap-2">
+      <label htmlFor="main-event" className="text-sm font-bold">
+        {t('depot.mainEvent')}
+      </label>
+      <div className="relative">
+        <select
+          id="main-event"
+          className={`${field} cursor-pointer appearance-none pr-10`}
+          value={mainEventChoice}
+          onChange={(e) => setMainEventChoice(e.target.value === 'auto' ? 'auto' : (e.target.value as EventId))}
+          aria-describedby="main-event-hint"
+        >
+          <option value="auto">{t('depot.mainEventAuto', { event: EVENTS[auto].short })}</option>
+          {EVENT_IDS.map((e) => (
+            <option key={e} value={e}>{EVENTS[e].short}</option>
+          ))}
+        </select>
+        <ChevronDown className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-quiet" />
+      </div>
+      <span id="main-event-hint" className="text-xs text-quiet">{t('depot.mainEventHint')}</span>
+    </div>
   );
 }
 

@@ -5,6 +5,7 @@ import type { WcaCompetition } from '../../lib/wca/types';
 import type { CardSpec } from '../build';
 import { CardFrame, Eyebrow, Hero, Reveal, ScrollList, Spacer, THEMES, type ChromeProps } from '../CardFrame';
 import { useFmt, type Fmt } from '../fmt';
+import { groupPrs } from '../prGroups';
 import { ChevronRight } from '../../ui/icons';
 
 /** "Urnieta, Gipuzkoa" → "Urnieta" : la WCA ajoute parfois la région au nom de ville. */
@@ -229,12 +230,6 @@ function prDelta(f: Fmt, p: PrBroken): string {
   return `−${f.wca(p.event, p.previous - p.value, p.kind)}`;
 }
 
-/** PR dans l'ordre d'affichage : les plus grosses améliorations relatives, puis les premiers résultats. */
-function featuredPrs(prs: readonly PrBroken[]): PrBroken[] {
-  const improved = prs.filter((p) => p.previous !== null).sort((a, b) => (b.previous! - b.value) / b.previous! - (a.previous! - a.value) / a.previous!);
-  const firsts = prs.filter((p) => p.previous === null);
-  return [...improved, ...firsts];
-}
 
 export function RecordsCard({ card, chrome }: Props<'records'>) {
   const { t } = useTranslation();
@@ -264,7 +259,7 @@ export function RecordsCard({ card, chrome }: Props<'records'>) {
     );
   }
 
-  const featured = featuredPrs(prs);
+  const groups = groupPrs(prs, card.mainEvent);
   return (
     <CardFrame theme={THEMES.record} chrome={chrome}>
       <Eyebrow>{t('cards.records.eyebrow')}</Eyebrow>
@@ -276,21 +271,33 @@ export function RecordsCard({ card, chrome }: Props<'records'>) {
       </Reveal>
       <Reveal step={2} className={`${n < 10 ? 'mt-6' : 'mt-4'} flex min-h-0 flex-1 flex-col`}>
         <ScrollList className="flex-1" fade="#FFD23F">
-          {featured.map((p, i) => (
-            <div
-              key={`${p.event}-${p.kind}-${p.competitionId}-${p.roundTypeId}`}
-              className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-3 border-t-[1.5px] border-[rgba(15,15,18,.85)] py-[13px]"
-              style={i === featured.length - 1 ? { borderBottom: '1.5px solid rgba(15,15,18,.85)' } : undefined}
-            >
-              <div className="text-base font-bold">
-                {f.event(p.event)}
-                <small className="mt-0.5 block text-xs font-semibold" style={{ color: theme.quiet }}>{t(`common.${p.kind}`)}</small>
+          {groups.map((g, gi) => (
+            <div key={g.event} className="border-t-[1.5px] border-[rgba(15,15,18,.85)] py-3" style={gi === groups.length - 1 ? { borderBottom: '1.5px solid rgba(15,15,18,.85)' } : undefined}>
+              <div className="flex items-baseline justify-between">
+                <span className="text-[17px] font-extrabold">{f.event(g.event)}</span>
+                <span className="text-xs font-bold" style={{ color: theme.quiet }}>{t('cards.records.groupCount', { count: g.count })}</span>
               </div>
-              <div className="font-mono text-[15px] font-medium" style={{ color: theme.quiet }}>
-                {p.previous !== null && <>{f.wca(p.event, p.previous, p.kind)} → </>}
-                <b className="font-bold text-ink">{f.wca(p.event, p.value, p.kind)}</b>
-              </div>
-              <div className="rounded-md bg-ink px-[7px] py-[3px] font-mono text-[13px] font-bold text-record">{prDelta(f, p) || t('cards.records.first')}</div>
+              {g.chains.map((c) => {
+                const last = c.steps[c.steps.length - 1]!;
+                const values = c.start === null ? c.steps : [c.start, ...c.steps];
+                // Gain depuis le PR d'avant l'année, ou depuis le premier résultat si l'épreuve est nouvelle.
+                const from = c.start ?? (c.steps.length > 1 ? c.steps[0]! : null);
+                const delta = from === null || g.event === '333mbf' ? '' : `−${f.wca(g.event, from - last, c.kind)}`;
+                return (
+                  <div key={c.kind} className="mt-1.5 grid grid-cols-[62px_minmax(0,1fr)_auto] items-start gap-2">
+                    <span className="pt-px text-xs font-semibold" style={{ color: theme.quiet }}>{t(`common.${c.kind}`)}</span>
+                    <span className="flex flex-wrap items-baseline gap-x-1 font-mono text-[14px] leading-[1.45]">
+                      {values.map((v, i) => (
+                        <span key={i} className="whitespace-nowrap">
+                          {i === values.length - 1 ? <b className="font-bold text-ink">{f.wca(g.event, v, c.kind)}</b> : <span style={{ color: theme.quiet }}>{f.wca(g.event, v, c.kind)}</span>}
+                          {i < values.length - 1 && <span style={{ color: theme.quiet }}> →</span>}
+                        </span>
+                      ))}
+                    </span>
+                    <span className="rounded-md bg-ink px-[7px] py-[3px] font-mono text-[12px] font-bold whitespace-nowrap text-record">{delta || t('cards.records.first')}</span>
+                  </div>
+                );
+              })}
             </div>
           ))}
         </ScrollList>
@@ -324,9 +331,20 @@ export function HighlightCard({ card, chrome }: Props<'highlight'>) {
     sub = p.previous !== null ? t('cards.highlight.prSub', { from: f.wca(p.event, p.previous, p.kind), to: f.wca(p.event, p.value, p.kind) }) : '';
   }
 
+  // "3 victoires cette année. La plus belle :" quand il y a plusieurs résultats du même genre.
+  const manyKey =
+    h.count > 1 && h.type !== 'pr'
+      ? `cards.highlight.many.${h.type === 'podium' ? (h.pos === 1 ? 'wins' : 'podiums') : h.type === 'record' ? 'records' : 'finals'}`
+      : null;
+
   return (
     <CardFrame theme={THEMES.comp} chrome={chrome}>
       <Eyebrow>{t('cards.highlight.eyebrow')}</Eyebrow>
+      {manyKey && (
+        <Reveal step={1}>
+          <p className="mt-2 text-[17px] leading-[1.3] font-bold">{t(manyKey, { count: h.count })}</p>
+        </Reveal>
+      )}
       <Reveal step={1} className="mt-2">
         <Hero size={190} mono={h.type === 'pr'}>{big}</Hero>
       </Reveal>

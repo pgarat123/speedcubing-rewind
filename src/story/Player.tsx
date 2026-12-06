@@ -29,6 +29,9 @@ export default function Player({ cards, onClose }: { cards: CardSpec[]; onClose:
   const total = cards.length;
   const next = useCallback(() => setIndex((i) => Math.min(i + 1, total - 1)), [total]);
   const prev = useCallback(() => setIndex((i) => Math.max(i - 1, 0)), []);
+  // Fin du minuteur d'une carte : n'avance que si cette carte est encore celle affichée
+  // (la carte qui sort pendant la transition finit parfois son animation).
+  const advanceFrom = useCallback((from: number) => setIndex((i) => (i === from ? Math.min(from + 1, total - 1) : i)), [total]);
 
   useEffect(() => {
     const onVis = () => setHidden(document.hidden);
@@ -70,7 +73,7 @@ export default function Player({ cards, onClose }: { cards: CardSpec[]; onClose:
     total,
     paused: held || hidden || scrolling,
     durationMs: isLast ? null : CARD_MS,
-    onDone: next,
+    onDone: () => advanceFrom(index),
     onClose,
   };
 

@@ -76,7 +76,10 @@
     "other1": "Dans les réglages de ton timer, cherche l'option d'export (CSV ou JSON).",
     "other2": "CubeDesk et CubeTime sont reconnus, ainsi que la plupart des CSV avec une colonne temps et une colonne date.",
     "other3": "Dépose ici le fichier exporté.",
-    "otherTab": "Autres"
+    "otherTab": "Autres",
+    "mainEvent": "Ton épreuve principale",
+    "mainEventAuto": "Automatique ({{event}})",
+    "mainEventHint": "Mise en avant dans ton moment fort, tes PR, ta progression et le récap."
   },
   "sessions": {
     "title": "Qu'y a-t-il dans tes sessions ?",
@@ -158,7 +161,9 @@
       "noneBest": "ton meilleur résultat : {{time}} en {{event}} ({{kind}}).",
       "first": "premier",
       "more_one": "Et {{count}} autre PR cette année.",
-      "more_other": "Et {{count}} autres PR cette année."
+      "more_other": "Et {{count}} autres PR cette année.",
+      "groupCount_one": "{{count}} PR",
+      "groupCount_other": "{{count}} PR"
     },
     "highlight": {
       "eyebrow": "TON MOMENT FORT",
@@ -170,7 +175,17 @@
       "podiumSub": "Sur le podium. Pas mal du tout.",
       "finalSub": "Tu as atteint la finale.",
       "prSub": "De {{from}} à {{to}}.",
-      "winSub": "La victoire. Rien à ajouter."
+      "winSub": "La victoire. Rien à ajouter.",
+      "many": {
+        "records_other": "{{count}} records cette année. Le plus fort :",
+        "records_one": "{{count}} record cette année :",
+        "wins_other": "{{count}} victoires cette année. La plus belle :",
+        "wins_one": "{{count}} victoire cette année :",
+        "podiums_other": "{{count}} podiums cette année. Le plus beau :",
+        "podiums_one": "{{count}} podium cette année :",
+        "finals_other": "{{count}} finales cette année. La meilleure :",
+        "finals_one": "{{count}} finale cette année :"
+      }
     },
     "training": {
       "eyebrow": "TES STATS D'ENTRAÎNEMENT",
