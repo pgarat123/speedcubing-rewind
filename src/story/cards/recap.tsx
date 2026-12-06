@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { YEAR } from '../../config';
 import { Download, Share } from '../../ui/icons';
 import type { CardSpec, RecapTile } from '../build';
-import { CARD_W, CardFrame, Eyebrow, Hero, Reveal, Spacer, THEMES, type ChromeProps } from '../CardFrame';
+import { CARD_W, CardFrame, Eyebrow, Hero, Reveal, ScrollList, Spacer, THEMES, type ChromeProps } from '../CardFrame';
 import { useFmt, type Fmt } from '../fmt';
 import { cityName } from './wca';
 
@@ -18,63 +18,56 @@ export function HomeVsCompCard({ card, chrome }: Props<'homeVsComp'>) {
   const delta = c.meanDeltaMs ?? 0;
   const home = c.homeMeanMs ?? 0;
   const comp = c.compMeanMs ?? 0;
-  const max = Math.max(home, comp) * 1.04;
-  const sign = delta >= 0 ? '+' : '−';
   const abs = f.time(Math.abs(delta));
-  const compLabel = (id: string) => {
+  // Moins de 5 centièmes d'écart : on parle d'égalité.
+  const verdict = Math.abs(delta) < 50 ? 'same' : delta > 0 ? 'slower' : 'faster';
+  const place = (id: string) => {
     const x = card.wca.competitions.get(id);
     return x ? `${cityName(x.city)}, ${f.monthOf(x.start_date)}` : id;
   };
-  const rows = [
-    c.biggestGap && { key: 'gap', cmp: c.biggestGap },
-    c.bestComposure && c.bestComposure !== c.biggestGap && { key: 'composure', cmp: c.bestComposure },
-  ].filter(Boolean) as { key: string; cmp: NonNullable<typeof c.biggestGap> }[];
 
   return (
     <CardFrame theme={THEMES.comp} chrome={chrome}>
-      <Eyebrow>{t('cards.homeVsComp.eyebrow')}</Eyebrow>
-      <Reveal step={1} className="mt-2.5">
-        <Hero size={96}>{`${sign}${abs}`}</Hero>
-      </Reveal>
-      <Reveal step={2}>
-        <p className="mt-4 text-[22px] leading-[1.2] font-bold">{t(delta >= 0 ? 'cards.homeVsComp.slower' : 'cards.homeVsComp.faster', { delta: abs, event: f.event(c.event) })}</p>
-      </Reveal>
-      <Reveal step={3} className="mt-7 flex flex-col gap-4">
+      <Eyebrow>{t('cards.homeVsComp.eyebrow', { event: f.event(c.event) })}</Eyebrow>
+      <Reveal step={1} className="mt-4 grid grid-cols-2 gap-2">
         {[
-          { k: 'home', v: home, color: '#F6F4EE' },
-          { k: 'comp', v: comp, color: '#0F0F12' },
+          { k: 'home', v: home, bg: '#F6F4EE' },
+          { k: 'comp', v: comp, bg: '#0F0F12' },
         ].map((b) => (
-          <div key={b.k} className="flex flex-col gap-2">
-            <div className="flex items-baseline justify-between">
-              <span className="text-sm font-bold">{t(`cards.homeVsComp.${b.k}`)}</span>
-              <b className="font-mono text-2xl font-bold">{f.time(b.v)}</b>
-            </div>
-            <div className="h-[18px] rounded-md bg-[rgba(15,15,18,.18)]">
-              <div className="h-full rounded-md" style={{ width: `${(b.v / max) * 100}%`, background: b.color }} />
-            </div>
+          <div key={b.k} className="rounded-2xl px-3.5 py-3" style={{ background: b.bg, color: b.bg === '#0F0F12' ? '#F6F4EE' : '#0F0F12' }}>
+            <div className="text-[13px] font-extrabold">{t(`cards.homeVsComp.${b.k}`)}</div>
+            <div className="mt-1 font-mono text-[34px] leading-none font-bold tracking-[-0.03em]">{f.time(b.v)}</div>
+            <div className="mt-1.5 text-[11px] leading-[1.3] font-semibold opacity-70">{t(`cards.homeVsComp.${b.k}Hint`)}</div>
           </div>
         ))}
       </Reveal>
-      {rows.length > 0 && (
-        <Reveal step={4} className="mt-[26px] flex flex-col">
-          {rows.map(({ key, cmp }, i) => (
-            <div
-              key={key}
-              className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3 border-t-[1.5px] border-[rgba(15,15,18,.8)] py-[11px] text-[15px] font-semibold"
-              style={i === rows.length - 1 ? { borderBottom: '1.5px solid rgba(15,15,18,.8)' } : undefined}
-            >
-              <div>
-                {compLabel(cmp.competitionId)}
-                <br />
-                <small className="text-xs font-semibold text-[#3D1410]">{t(`cards.homeVsComp.${key}`)}</small>
+      <Reveal step={2}>
+        <p className="mt-5 text-[22px] leading-[1.2] font-bold">{t(`cards.homeVsComp.${verdict}`, { delta: abs })}</p>
+      </Reveal>
+      <Reveal step={3} className="mt-5 flex min-h-0 flex-1 flex-col">
+        <p className="mb-1 text-xs font-bold tracking-[0.1em] text-[#3D1410]">{t('cards.homeVsComp.list')}</p>
+        <ScrollList className="flex-1" fade="#FF4D3D">
+          {c.comparisons.map((x, i) => {
+            const slower = x.deltaMs >= 0;
+            return (
+              <div
+                key={x.competitionId}
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t-[1.5px] border-[rgba(15,15,18,.8)] py-2.5"
+                style={i === c.comparisons.length - 1 ? { borderBottom: '1.5px solid rgba(15,15,18,.8)' } : undefined}
+              >
+                <div className="min-w-0">
+                  <div className="truncate text-[15px] font-bold">{place(x.competitionId)}</div>
+                  <div className="font-mono text-xs text-[#3D1410]">{t('cards.homeVsComp.row', { home: f.time(x.homeMs), comp: f.time(x.compMs) })}</div>
+                </div>
+                <div className="text-right">
+                  <div className="rounded-md bg-ink px-[7px] py-[3px] font-mono text-[13px] font-bold text-paper">{`${slower ? '+' : '−'}${f.time(Math.abs(x.deltaMs))}`}</div>
+                  <div className="mt-0.5 text-[10px] font-bold">{t(slower ? 'cards.homeVsComp.slowerShort' : 'cards.homeVsComp.fasterShort')}</div>
+                </div>
               </div>
-              <b className="font-mono text-[15px]">{`${cmp.deltaMs >= 0 ? '+' : '−'}${f.time(Math.abs(cmp.deltaMs))}`}</b>
-            </div>
-          ))}
-        </Reveal>
-      )}
-      <Spacer />
-      <p className="m-0 text-xs leading-[1.45] font-semibold text-[#3D1410]">{t('cards.homeVsComp.foot')}</p>
+            );
+          })}
+        </ScrollList>
+      </Reveal>
     </CardFrame>
   );
 }

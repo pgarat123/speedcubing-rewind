@@ -39,7 +39,7 @@
     "disconnect": "Se déconnecter",
     "title": "Ajoute ton année d'entraînement.",
     "leadWca": "Ton export de timer débloque 4 cartes de plus, dont maison vs compétition.",
-    "leadNoWca": "Dépose l'export de ton timer pour voir comment tu t'es entraîné cette année.",
+    "leadNoWca": "Dépose l'export de ton timer pour découvrir ton année d'entraînement.",
     "drop": "Dépose l'export de ton timer",
     "dropHint": "csTimer, Twisty Timer, CubeDesk, CubeTime ou CSV · plusieurs fichiers possibles",
     "parsing": "Lecture de {{name}}…",
@@ -107,7 +107,8 @@
     "ignore": "Ignorer",
     "chipAria": "Type de la session {{name}} : {{type}}. Changer",
     "cta": "Voir ma story",
-    "noneInYear": "Aucune session n'a de solves en {{year}}."
+    "noneInYear": "Aucune session n'a de solves en {{year}}.",
+    "best": "meilleur"
   },
   "story": {
     "tapToAdvance": "Touche l'écran pour avancer",
@@ -240,14 +241,18 @@
       "bestMonth": "Ton meilleur mois : {{month}}, avec {{time}} de moyenne."
     },
     "homeVsComp": {
-      "eyebrow": "MAISON VS COMPÉTITION",
-      "slower": "Sous pression, tu perds {{delta}} s par moyenne en {{event}}.",
-      "faster": "Sous pression, tu gagnes {{delta}} s par moyenne en {{event}}. Rare.",
+      "eyebrow": "MAISON VS COMPÉTITION · {{event}}",
       "home": "À la maison",
+      "homeHint": "moyenne des 30 jours avant chaque compétition",
       "comp": "En compétition",
-      "gap": "ton plus gros écart",
-      "composure": "ton meilleur sang-froid",
-      "foot": "Maison : ta moyenne des 30 jours avant chaque compétition."
+      "compHint": "moyenne de tes moyennes officielles",
+      "slower": "En compétition, tu perds {{delta}} s par moyenne par rapport à la maison.",
+      "faster": "En compétition, tu gagnes {{delta}} s par moyenne par rapport à la maison. Rare !",
+      "same": "Aussi rapide en compétition qu'à la maison : le stress ne te touche pas.",
+      "list": "COMPÉTITION PAR COMPÉTITION",
+      "row": "maison {{home}} · compétition {{comp}}",
+      "slowerShort": "perdu",
+      "fasterShort": "gagné"
     },
     "recap": {
       "eyebrow": "{{name}} · TON ANNÉE {{year}}",
@@ -294,8 +299,8 @@
       "top": "top {{pct}}",
       "line": "{{event}}, {{kind}} : du top {{from}} au top {{to}} mondial.",
       "first": "Ton premier PR en {{event}} ({{kind}}) : direct dans le top {{to}} mondial.",
-      "others": "TES AUTRES BONDS · PART DÉPASSÉE",
-      "foot": "On compte la part des compétiteurs devant toi au classement mondial actuel que tu as dépassés. Passer du top 0,2 % au top 0,1 % vaut autant que du top 80 % au top 40 %.",
+      "others": "TES AUTRES PROGRESSIONS",
+      "foot": "Classement mondial actuel de chaque épreuve. Les progressions sont rangées selon la part des compétiteurs devant toi que tu as dépassés : du top 0,2 % au top 0,1 % vaut autant que du top 80 % au top 40 %.",
       "passed": "Tu as dépassé <0>{{pct}}</0> des compétiteurs qui étaient devant toi."
     },
     "month": {

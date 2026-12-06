@@ -107,7 +107,8 @@
     "ignore": "Ignore",
     "chipAria": "Type of session {{name}}: {{type}}. Change",
     "cta": "See my story",
-    "noneInYear": "No session has solves in {{year}}."
+    "noneInYear": "No session has solves in {{year}}.",
+    "best": "best"
   },
   "story": {
     "tapToAdvance": "Tap the screen to continue",
@@ -240,14 +241,18 @@
       "bestMonth": "Your best month: {{month}}, with a {{time}} mean."
     },
     "homeVsComp": {
-      "eyebrow": "HOME VS COMPETITION",
-      "slower": "Under pressure, you lose {{delta}} s per average in {{event}}.",
-      "faster": "Under pressure, you gain {{delta}} s per average in {{event}}. Rare.",
+      "eyebrow": "HOME VS COMPETITION · {{event}}",
       "home": "At home",
+      "homeHint": "mean over the 30 days before each competition",
       "comp": "In competition",
-      "gap": "your biggest gap",
-      "composure": "your best composure",
-      "foot": "Home: your mean over the 30 days before each competition."
+      "compHint": "mean of your official averages",
+      "slower": "In competition, you lose {{delta}} s per average compared to home.",
+      "faster": "In competition, you gain {{delta}} s per average compared to home. Rare!",
+      "same": "As fast in competition as at home: pressure doesn't get to you.",
+      "list": "COMPETITION BY COMPETITION",
+      "row": "home {{home}} · comp {{comp}}",
+      "slowerShort": "lost",
+      "fasterShort": "gained"
     },
     "recap": {
       "eyebrow": "{{name}} · YOUR YEAR {{year}}",
@@ -294,8 +299,8 @@
       "top": "top {{pct}}",
       "line": "{{event}} {{kind}}: from the top {{from}} to the top {{to}} worldwide.",
       "first": "Your first {{event}} {{kind}}: straight into the top {{to}} worldwide.",
-      "others": "YOUR OTHER LEAPS · SHARE PASSED",
-      "foot": "We count the share of competitors ahead of you in the current world ranking that you passed. Going from the top 0.2% to the top 0.1% counts as much as from the top 80% to the top 40%.",
+      "others": "YOUR OTHER JUMPS",
+      "foot": "Current world ranking of each event. Jumps are ranked by the share of competitors ahead of you that you passed: top 0.2% to top 0.1% counts as much as top 80% to top 40%.",
       "passed": "You passed <0>{{pct}}</0> of the competitors who were ahead of you."
     },
     "month": {

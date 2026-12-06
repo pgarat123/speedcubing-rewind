@@ -18,6 +18,7 @@ self.onmessage = (e: MessageEvent<ParseRequest>) => {
         name: s.name,
         yearSolves: inYear.length,
         yearMeanMs: times.length ? times.reduce((a, b) => a + b, 0) / times.length : null,
+        yearBestMs: times.length ? Math.min(...times) : null,
       };
     });
     const res: ParseResponse = { ok: true, data, summaries, files: ok, failed };

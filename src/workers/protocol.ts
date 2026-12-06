@@ -14,6 +14,8 @@ export interface SessionSummary {
   name: string;
   yearSolves: number;
   yearMeanMs: number | null;
+  /** Meilleur single de l'année (hors DNF), pour repérer une session mal rangée. */
+  yearBestMs: number | null;
 }
 
 export type ParseResponse =

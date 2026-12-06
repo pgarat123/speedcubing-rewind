@@ -71,7 +71,14 @@ function Row({ s, assignment, onChange }: { s: SessionSummary; assignment: Sessi
       <div className="min-w-0 flex-1">
         <div className="truncate text-base font-bold">{s.name}</div>
         <div className="mt-0.5 text-[13px] text-quiet">
-          {t('sessions.solves', { count: s.yearSolves })} · {t('common.mean')} <b className="font-mono font-medium text-[#D6D5DC]">{f.time(s.yearMeanMs)}</b>
+          {t('sessions.solves', { count: s.yearSolves })} ·{' '}
+          <span className="whitespace-nowrap">
+            {t('common.mean')} <b className="font-mono font-medium text-[#D6D5DC]">{f.time(s.yearMeanMs)}</b>
+          </span>{' '}
+          ·{' '}
+          <span className="whitespace-nowrap">
+            {t('sessions.best')} <b className="font-mono font-medium text-[#D6D5DC]">{f.time(s.yearBestMs)}</b>
+          </span>
         </div>
         {g.needsReview && g.reason && (
           <div className="mt-1.5 text-xs leading-[1.35] text-[#FFB066]">

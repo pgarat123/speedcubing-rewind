@@ -404,12 +404,8 @@ export function JumpCard({ card, chrome }: Props<'jump'>) {
       </Reveal>
 
       {j.from !== null && (
-        <Reveal step={3} className="mt-7">
-          {/* Toute la barre = les compétiteurs qui étaient devant toi ; la partie jaune = ceux que tu as dépassés. */}
-          <div className="h-[18px] overflow-hidden rounded-md bg-graphite">
-            <div className="h-full rounded-md bg-record" style={{ width: `${Math.max(2, j.gain * 100)}%` }} />
-          </div>
-          <p className="mt-3 text-[17px] leading-[1.35] font-semibold">
+        <Reveal step={3} className="mt-4">
+          <p className="text-[17px] leading-[1.35] font-semibold">
             <Trans i18nKey="cards.jump.passed" values={{ pct: f.pct(j.gain) }} components={[<b className="text-record" key="0" />]} />
           </p>
         </Reveal>
@@ -423,12 +419,9 @@ export function JumpCard({ card, chrome }: Props<'jump'>) {
               <span className="font-bold">
                 {f.event(o.pr.event)} <span className="font-medium text-quiet">{t(`common.${o.pr.kind}`)}</span>
               </span>
-              <span className="flex items-baseline gap-2.5 font-mono text-sm">
-                <span>
-                  <span className="text-quiet">{sharePct(f, o.from!)} → </span>
-                  {sharePct(f, o.to)}
-                </span>
-                <b className="w-11 text-right text-record">{f.pct(o.gain)}</b>
+              <span className="font-mono text-sm">
+                <span className="text-quiet">top {sharePct(f, o.from!)} → </span>
+                <b className="text-record">top {sharePct(f, o.to)}</b>
               </span>
             </div>
           ))}
