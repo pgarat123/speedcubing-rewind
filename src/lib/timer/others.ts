@@ -1,4 +1,5 @@
 import { TimerParseError } from './cstimer';
+import { inferSessionPuzzle } from './scramble';
 import type { Penalty, Solve, TimerExport, TimerSession, TimerSource } from './types';
 
 /**
@@ -184,11 +185,16 @@ export function parseGenericCsv(rows: string[][], fileName?: string): TimerExpor
     if (iS >= 0 && r[iS]) solve.scramble = r[iS];
     if (iCom >= 0 && r[iCom]) solve.comment = r[iCom];
     const session = (iSes >= 0 && r[iSes]) || sessionFromFileName(fileName) || 'Sessions';
-    out.push({ session, scrambleType: normalizeEvent(session), solve });
+    out.push({ session, scrambleType: normalizeEvent(session) ?? '', solve });
   }
   if (!out.length) throw new TimerParseError('empty', "L'export ne contient aucun solve lisible.");
   const cubeTime = h.join(',').toLowerCase() === 'time,comment,scramble,date';
-  return buildExport(cubeTime ? 'cubetime' : 'csv', out);
+  const data = buildExport(cubeTime ? 'cubetime' : 'csv', out);
+  // Le nom de session ne dit pas le puzzle : on le devine d'après les scrambles, 3x3 par défaut.
+  for (const s of data.sessions) {
+    if (!s.scrambleType) s.scrambleType = inferSessionPuzzle(s.solves.map((x) => x.scramble)) ?? '333';
+  }
+  return data;
 }
 
 /** "CubeTime - Daily.csv" → "Daily". */
@@ -198,8 +204,8 @@ export function sessionFromFileName(fileName?: string): string | null {
   return base || null;
 }
 
-/** "3x3", "2x2x2", "Pyraminx" → id d'épreuve WCA si reconnu, sinon '333' par défaut. */
-export function normalizeEvent(name: string): string {
+/** "3x3", "2x2x2", "Pyraminx" → id d'épreuve WCA si le nom le dit, sinon null. */
+export function normalizeEvent(name: string): string | null {
   const n = name.toLowerCase();
   const cube = /(\d)\s*x\s*\1/.exec(n);
   if (cube) return `${cube[1]}${cube[1]}${cube[1]}`;
@@ -209,5 +215,5 @@ export function normalizeEvent(name: string): string {
   if (/sq(uare)?[- ]?1/.test(n)) return 'sq1';
   if (/clock/.test(n)) return 'clock';
   if (/^(222|333|444|555|666|777)/.test(n)) return n.slice(0, 3);
-  return '333';
+  return null;
 }
