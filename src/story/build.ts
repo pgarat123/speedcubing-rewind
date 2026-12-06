@@ -42,12 +42,17 @@ export type CardSpec =
   | { id: 'training'; training: TrainingStats }
   | { id: 'invite' }
   | { id: 'when'; training: TrainingStats }
+  | { id: 'month'; training: TrainingStats }
+  | { id: 'drills'; training: TrainingStats }
   | { id: 'progress'; training: TrainingStats; stats: EventStats }
   | { id: 'homeVsComp'; cross: HomeVsComp; wca: WcaData }
   | { id: 'recap'; name: string; tier: ProfileTier; period: ProfilePeriod; tiles: RecapTile[] };
 
 export const MIN_SOLVES_FOR_PROGRESS = 100;
 export const MIN_SOLVES_FOR_WHEN = 30;
+/** Cartes bonus : mois de feu et drills, seulement si les chiffres disent quelque chose. */
+export const MIN_SOLVES_FOR_MONTH = 100;
+export const MIN_DRILL_SOLVES = 50;
 
 export function buildStory(input: StoryInput): CardSpec[] {
   const { season, training, wca, cross } = input;
@@ -69,7 +74,9 @@ export function buildStory(input: StoryInput): CardSpec[] {
     cards.push({ id: 'training', training });
     if (training.totalSolves >= MIN_SOLVES_FOR_WHEN) cards.push({ id: 'when', training });
     const progress = progressEvent(training, input.mainEvent);
+    if (training.totalSolves >= MIN_SOLVES_FOR_MONTH) cards.push({ id: 'month', training });
     if (progress) cards.push({ id: 'progress', training, stats: progress });
+    if (training.drillSolves >= MIN_DRILL_SOLVES && training.favoriteDrill) cards.push({ id: 'drills', training });
   } else if (hasComps) {
     cards.push({ id: 'invite' });
   }

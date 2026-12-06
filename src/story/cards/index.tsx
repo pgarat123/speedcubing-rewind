@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { CardSpec } from '../build';
 import type { ChromeProps } from '../CardFrame';
 import { HomeVsCompCard, RecapCard } from './recap';
-import { InviteCard, ProgressCard, TrainingCard, WhenCard } from './training';
+import { DrillsCard, InviteCard, MonthCard, ProgressCard, TrainingCard, WhenCard } from './training';
 import { CompetitionsCard, EventsCard, HighlightCard, IntroCard, JumpCard, RecordsCard, RouteCard } from './wca';
 
 export function renderCard(card: CardSpec, chrome: ChromeProps): ReactNode {
@@ -17,6 +17,8 @@ export function renderCard(card: CardSpec, chrome: ChromeProps): ReactNode {
     case 'training': return <TrainingCard card={card} chrome={chrome} />;
     case 'invite': return <InviteCard card={card} chrome={chrome} />;
     case 'when': return <WhenCard card={card} chrome={chrome} />;
+    case 'month': return <MonthCard card={card} chrome={chrome} />;
+    case 'drills': return <DrillsCard card={card} chrome={chrome} />;
     case 'progress': return <ProgressCard card={card} chrome={chrome} />;
     case 'homeVsComp': return <HomeVsCompCard card={card} chrome={chrome} />;
     case 'recap': return <RecapCard card={card} chrome={chrome} />;

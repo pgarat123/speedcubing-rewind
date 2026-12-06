@@ -26,6 +26,8 @@ export const THEMES = {
   comp: { bg: '#FF4D3D', fg: '#0F0F12', accent: '#0F0F12', quiet: '#3D1410' },
   habit: { bg: '#21C16B', fg: '#0F0F12', accent: '#0F0F12', quiet: '#0E3B21' },
   paper: { bg: '#F6F4EE', fg: '#0F0F12', accent: '#FF4D3D', quiet: '#5A5A64' },
+  time: { bg: '#FF8A1F', fg: '#0F0F12', accent: '#0F0F12', quiet: '#4A2A0A' },
+  graphite: { bg: '#26262D', fg: '#F6F4EE', accent: '#FFD23F', quiet: '#A8A8B3' },
 } satisfies Record<string, Theme>;
 
 const ThemeCtx = createContext<Theme>(THEMES.ink);

@@ -2,7 +2,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import type { TimeGroup } from '../../lib/stats/training';
 import { useApp } from '../../state/app';
 import type { CardSpec } from '../build';
-import { CardFrame, cleanName, Eyebrow, Hero, Reveal, Spacer, THEMES, type ChromeProps } from '../CardFrame';
+import { CardFrame, cleanName, Eyebrow, Hero, Reveal, ScrollList, Spacer, THEMES, type ChromeProps } from '../CardFrame';
 import { useFmt } from '../fmt';
 
 type Props<K extends CardSpec['id']> = { card: Extract<CardSpec, { id: K }>; chrome: ChromeProps };
@@ -251,6 +251,84 @@ export function ProgressCard({ card, chrome }: Props<'progress'>) {
           </p>
         </Reveal>
       )}
+    </CardFrame>
+  );
+}
+
+export function MonthCard({ card, chrome }: Props<'month'>) {
+  const { t } = useTranslation();
+  const f = useFmt();
+  const a = card.training.activity;
+  const month = a.perMonth.reduce((best, v, i) => (v > a.perMonth[best]! ? i : best), 0);
+  const max = Math.max(1, ...a.perMonth);
+  const day = a.busiestDay;
+  const dayInMonth = day && Number(day.date.slice(5, 7)) - 1 === month;
+  const name = f.month(month);
+
+  return (
+    <CardFrame theme={THEMES.time} chrome={chrome}>
+      <Eyebrow>{t('cards.month.eyebrow')}</Eyebrow>
+      <Reveal step={1} className="mt-3">
+        <Hero size={96}>{name.charAt(0).toUpperCase() + name.slice(1)}</Hero>
+      </Reveal>
+      <Reveal step={2}>
+        <p className="mt-4 text-[22px] leading-[1.2] font-bold">
+          {dayInMonth
+            ? t('cards.month.solves', { n: f.int(a.perMonth[month]!), day: f.int(day.solves), date: f.date(day.date), d: Number(day.date.slice(8, 10)) })
+            : t('cards.month.solvesOnly', { n: f.int(a.perMonth[month]!) })}
+        </p>
+        {day && !dayInMonth && <p className="mt-2 text-[17px] leading-[1.35] font-semibold">{t('cards.month.record', { n: f.int(day.solves), date: f.date(day.date) })}</p>}
+      </Reveal>
+      <Spacer />
+      <Reveal step={3}>
+        <div role="img" aria-label={t('cards.month.aria')} className="flex h-[200px] items-end gap-[5px]">
+          {a.perMonth.map((v, i) => (
+            <div key={i} className="flex flex-1 flex-col items-center gap-1.5">
+              <div className="w-full rounded-t-md" style={{ height: `${Math.max(2, (v / max) * 170)}px`, background: i === month ? '#F6F4EE' : '#0F0F12' }} />
+              <span className="text-[10px] font-bold uppercase">{f.month(i).charAt(0)}</span>
+            </div>
+          ))}
+        </div>
+      </Reveal>
+    </CardFrame>
+  );
+}
+
+export function DrillsCard({ card, chrome }: Props<'drills'>) {
+  const { t } = useTranslation();
+  const f = useFmt();
+  const tr = card.training;
+  const drills = tr.groups.filter((g) => g.kind === 'drill').sort((a, b) => b.solves - a.solves);
+  const fav = tr.favoriteDrill!;
+  const share = tr.drillSolves / Math.max(1, tr.totalSolves);
+  const max = drills[0]?.solves ?? 1;
+
+  return (
+    <CardFrame theme={THEMES.graphite} chrome={chrome}>
+      <Eyebrow>{t('cards.drills.eyebrow')}</Eyebrow>
+      <Reveal step={1} className="mt-2.5">
+        <Hero size={116} style={{ color: '#FFD23F' }}>{f.pct(share)}</Hero>
+      </Reveal>
+      <Reveal step={2}>
+        <p className="mt-3 text-[24px] leading-[1.15] font-extrabold [font-stretch:110%]">{t('cards.drills.share')}</p>
+        <p className="mt-3 text-[17px] leading-[1.35] font-semibold">{t('cards.drills.main', { n: f.int(fav.solves), name: cleanName(fav.label) })}</p>
+      </Reveal>
+      <Reveal step={3} className="mt-6 flex min-h-0 flex-1 flex-col">
+        <p className="mb-2 text-xs font-bold tracking-[0.1em] text-quiet">{t('cards.drills.list')}</p>
+        <ScrollList className="flex-1" fade="#26262D">
+          <div className="flex flex-col gap-2.5 pb-1">
+            {drills.map((d) => (
+              <div key={d.key} className="grid grid-cols-[110px_minmax(0,1fr)_auto] items-center gap-3">
+                <span className="truncate text-sm font-bold">{cleanName(d.label)}</span>
+                <div className="h-3.5 rounded bg-ink">
+                  <div className="h-full rounded bg-record" style={{ width: `${Math.max(4, (d.solves / max) * 100)}%` }} />
+                </div>
+                <span className="w-12 text-right font-mono text-sm">{f.int(d.solves)}</span>
+              </div>
+            ))}
+          </div>
+        </ScrollList>
+      </Reveal>
     </CardFrame>
   );
 }

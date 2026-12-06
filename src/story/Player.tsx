@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { CardBoundary } from './CardBoundary';
 import { CARD_H, CARD_W, StoryHoldCtx, type ChromeProps } from './CardFrame';
 import type { CardSpec } from './build';
 import { renderCard } from './cards';
@@ -101,7 +102,11 @@ export default function Player({ cards, onClose }: { cards: CardSpec[]; onClose:
               transition={{ duration: 0.25 }}
               aria-live="polite"
             >
-              <StoryHoldCtx.Provider value={hold}>{renderCard(cards[index]!, chrome)}</StoryHoldCtx.Provider>
+              <StoryHoldCtx.Provider value={hold}>
+                <CardBoundary resetKey={index} onError={() => (index < total - 1 ? advanceFrom(index) : onClose())}>
+                  {renderCard(cards[index]!, chrome)}
+                </CardBoundary>
+              </StoryHoldCtx.Provider>
             </motion.div>
           </AnimatePresence>
         </div>

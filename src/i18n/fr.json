@@ -290,6 +290,19 @@
       "others": "TES AUTRES BONDS · PART DÉPASSÉE",
       "foot": "On compte la part des compétiteurs devant toi au classement mondial actuel que tu as dépassés. Passer du top 0,2 % au top 0,1 % vaut autant que du top 80 % au top 40 %.",
       "passed": "Tu as dépassé <0>{{pct}}</0> des compétiteurs qui étaient devant toi."
+    },
+    "month": {
+      "eyebrow": "TON MOIS DE FEU",
+      "solves": "{{n}} solves, dont {{day}} le {{d}}.",
+      "solvesOnly": "{{n}} solves dans le mois.",
+      "record": "Ton record sur une journée : {{n}} solves le {{date}}.",
+      "aria": "Solves par mois"
+    },
+    "drills": {
+      "eyebrow": "TES DRILLS",
+      "share": "de tes solves sont des drills.",
+      "main": "{{n}} solves de {{name}} : ton vrai main.",
+      "list": "TES DRILLS LES PLUS JOUÉS"
     }
   }
 }

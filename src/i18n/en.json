@@ -290,6 +290,19 @@
       "others": "YOUR OTHER LEAPS · SHARE PASSED",
       "foot": "We count the share of competitors ahead of you in the current world ranking that you passed. Going from the top 0.2% to the top 0.1% counts as much as from the top 80% to the top 40%.",
       "passed": "You passed <0>{{pct}}</0> of the competitors who were ahead of you."
+    },
+    "month": {
+      "eyebrow": "YOUR HOTTEST MONTH",
+      "solves": "{{n}} solves, including {{day}} on {{date}}.",
+      "solvesOnly": "{{n}} solves that month.",
+      "record": "Your one-day record: {{n}} solves on {{date}}.",
+      "aria": "Solves per month"
+    },
+    "drills": {
+      "eyebrow": "YOUR DRILLS",
+      "share": "of your solves are drills.",
+      "main": "{{n}} solves of {{name}}: your real main.",
+      "list": "YOUR MOST PLAYED DRILLS"
     }
   }
 }
