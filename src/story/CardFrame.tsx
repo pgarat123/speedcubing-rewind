@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { createContext, useContext, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { createContext, useContext, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { YEAR } from '../config';
 import { Close } from '../ui/icons';
@@ -147,4 +147,41 @@ export function Spacer() {
 /** Retire les emojis et symboles en tête des noms de sessions csTimer ("🧩 2x2 cll" → "2x2 cll"). */
 export function cleanName(name: string): string {
   return name.replace(/^[\p{Extended_Pictographic}\p{Regional_Indicator}\u{1F3FB}-\u{1F3FF}\uFE0F\u200D\s]+/u, '').trim() || name;
+}
+
+/** Permet à une carte de mettre la story en pause un instant (défilement d'une liste). */
+export const StoryHoldCtx = createContext<() => void>(() => undefined);
+
+/**
+ * Liste qui défile à l'intérieur d'une carte quand elle est trop longue
+ * (tous les PR, toutes les villes). Un dégradé indique qu'il y a une suite,
+ * et la story se met en pause pendant le défilement.
+ */
+export function ScrollList({ children, className = '', fade }: { children: ReactNode; className?: string; fade: string }) {
+  const hold = useContext(StoryHoldCtx);
+  const ref = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ top: false, bottom: false });
+  const update = () => {
+    const el = ref.current;
+    if (!el) return;
+    setEdges({ top: el.scrollTop > 2, bottom: el.scrollTop + el.clientHeight < el.scrollHeight - 2 });
+  };
+  useLayoutEffect(update, [children]);
+  return (
+    <div className={`relative min-h-0 ${className}`}>
+      <div
+        ref={ref}
+        onScroll={() => {
+          update();
+          hold();
+        }}
+        className="h-full overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        style={{ touchAction: 'pan-y' }}
+      >
+        {children}
+      </div>
+      {edges.top && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-6" style={{ background: `linear-gradient(${fade}, transparent)` }} />}
+      {edges.bottom && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-10" style={{ background: `linear-gradient(transparent, ${fade})` }} />}
+    </div>
+  );
 }

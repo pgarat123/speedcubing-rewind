@@ -48,7 +48,7 @@ export function TrainingCard({ card, chrome }: Props<'training'>) {
         <Hero size={116} style={{ color: '#FF8A1F' }}>{f.duration(tr.practiceMs)}</Hero>
       </Reveal>
       <Reveal step={2}>
-        <p className="mt-4 text-[21px] leading-[1.2] font-bold">{t('cards.training.sub', { chrono: f.duration(tr.chronoMs.total) })}</p>
+        <p className="mt-4 text-[21px] leading-[1.2] font-bold">{t('cards.training.sub', { count: tr.sittings, n: f.int(tr.sittings), chrono: f.duration(tr.chronoMs.total) })}</p>
       </Reveal>
 
       <Reveal step={3}>

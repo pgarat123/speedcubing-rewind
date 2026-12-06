@@ -103,19 +103,26 @@ export function computeSeason(
   });
 
   const comps = visits.map((v) => v.competition);
+  // Les compétitions multi-sites (FMC World...) n'ont pas de lieu réel : hors trajets et villes.
+  const placed = comps.filter((c) => !isMultiLocation(c));
   return {
     year,
     competitions: visits,
     competitionDays: visits.reduce((s, v) => s + v.days, 0),
-    cities: [...new Set(comps.map((c) => `${c.city}|${c.country_iso2}`))].map((k) => k.split('|')[0]!),
-    countries: [...new Set(comps.map((c) => c.country_iso2))],
-    travelKm: Math.round(travelDistance(comps, home)),
+    cities: [...new Set(placed.map((c) => `${c.city}|${c.country_iso2}`))].map((k) => k.split('|')[0]!),
+    countries: [...new Set(placed.map((c) => c.country_iso2))],
+    travelKm: Math.round(travelDistance(placed, home)),
     travelFromHome: Boolean(home),
     events: eventList,
     officialSolves: eventList.reduce((s, e) => s + e.attempts, 0),
     prs,
     highlight: pickHighlight(yearResults, prs),
   };
+}
+
+/** Compétition sur plusieurs sites (pays "XW", "XE"... dans la WCA). */
+export function isMultiLocation(c: WcaCompetition): boolean {
+  return /^X[A-Z]$/.test(c.country_iso2) || /^multiple cities$/i.test(c.city);
 }
 
 export function sortResults(results: readonly WcaResult[], competitions: ReadonlyMap<string, WcaCompetition>): WcaResult[] {

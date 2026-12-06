@@ -13,7 +13,7 @@ import type { Penalty, Solve, TimerExport, TimerSession } from './types';
  * Un scrType absent signifie le 3x3 par défaut.
  */
 
-export type TimerParseErrorCode = 'not_json' | 'not_cstimer' | 'empty';
+export type TimerParseErrorCode = 'not_json' | 'not_cstimer' | 'empty' | 'unknown_format' | 'no_dates';
 
 export class TimerParseError extends Error {
   readonly code: TimerParseErrorCode;

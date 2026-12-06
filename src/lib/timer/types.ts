@@ -26,7 +26,7 @@ export interface TimerSession {
   solves: Solve[];
 }
 
-export type TimerSource = 'cstimer';
+export type TimerSource = 'cstimer' | 'twistytimer' | 'cubedesk' | 'csv';
 
 export interface TimerExport {
   source: TimerSource;

@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import { YEAR } from '../../config';
-import { haversineKm, type PrBroken } from '../../lib/wca/season';
+import { haversineKm, isMultiLocation, type PrBroken } from '../../lib/wca/season';
 import type { WcaCompetition } from '../../lib/wca/types';
 import type { CardSpec } from '../build';
-import { CardFrame, Eyebrow, Hero, Reveal, Spacer, THEMES, type ChromeProps } from '../CardFrame';
+import { CardFrame, Eyebrow, Hero, Reveal, ScrollList, Spacer, THEMES, type ChromeProps } from '../CardFrame';
 import { useFmt, type Fmt } from '../fmt';
 import { ChevronRight } from '../../ui/icons';
 
@@ -115,13 +115,12 @@ export function RouteCard({ card, chrome }: Props<'route'>) {
   const f = useFmt();
   const s = card.season;
   const comps = s.competitions.map((v) => v.competition);
-  const stops = stopsOf(comps);
+  const stops = stopsOf(comps.filter((c) => !isMultiLocation(c)));
   const regions = new Intl.DisplayNames([i18n.language], { type: 'region' });
   const mainCountry = mostCommon(comps.map((c) => c.country_iso2));
   const ref = card.home ?? stops[0]!;
   const farthest = stops.length > (card.home ? 0 : 1) ? stops.reduce((a, b) => (dist(ref, b) > dist(ref, a) ? b : a)) : null;
   const single = comps.length === 1 && !card.home;
-  const shown = stops.slice(0, card.home ? 4 : 5);
 
   return (
     <CardFrame theme={THEMES.travel} chrome={chrome}>
@@ -141,31 +140,29 @@ export function RouteCard({ card, chrome }: Props<'route'>) {
           {single
             ? t('cards.route.single', { city: cityName(comps[0]!.city) })
             : t('cards.route.summary', {
-                cities: t('cards.route.cities', { count: stops.length }),
+                cities: t('cards.route.cities', { count: s.cities.length }),
                 countries: t('cards.route.countries', { count: s.countries.length }),
                 comps: t('cards.route.comps', { count: comps.length }),
               })}
         </p>
       </Reveal>
 
-      <Reveal step={3} className={`relative flex flex-col ${stops.length > shown.length ? 'mt-7 gap-[20px]' : 'mt-10 gap-[26px]'}`}>
-        <div aria-hidden="true" className="absolute top-3 bottom-3 left-2.5 border-l-2 border-dashed border-[rgba(246,244,238,.55)]" />
-        {card.home && <StopRow color="#F6F4EE" city={card.home.label.split(',')[0]!} when={t('cards.route.home')} />}
-        {shown.map((st, i) => {
-          const months = f.list(st.months.map((m) => f.month(m)));
-          const when = [st.count > 1 ? t('cards.route.stopMany', { months, count: st.count }) : months, st === farthest ? t('cards.route.farthest') : null].filter(Boolean).join(' · ');
-          const city = st.country !== mainCountry ? `${st.city}, ${regions.of(st.country) ?? st.country}` : st.city;
-          return <StopRow key={st.key} color={STOP_COLORS[i % STOP_COLORS.length]!} city={city} when={when} />;
-        })}
+      <Reveal step={3} className="mt-8 flex min-h-0 flex-1 flex-col">
+        <ScrollList className="flex-1" fade="#2457E6">
+          <div className="relative flex flex-col gap-[22px] pt-1 pb-6">
+            <div aria-hidden="true" className="absolute top-4 bottom-9 left-2.5 border-l-2 border-dashed border-[rgba(246,244,238,.55)]" />
+            {card.home && <StopRow color="#F6F4EE" city={card.home.label.split(',')[0]!} when={t('cards.route.home')} />}
+            {stops.map((st, i) => {
+              const months = f.list(st.months.map((m) => f.month(m)));
+              const when = [st.count > 1 ? t('cards.route.stopMany', { months, count: st.count }) : months, st === farthest ? t('cards.route.farthest') : null].filter(Boolean).join(' · ');
+              const city = st.country !== mainCountry ? `${st.city}, ${regions.of(st.country) ?? st.country}` : st.city;
+              return <StopRow key={st.key} color={STOP_COLORS[i % STOP_COLORS.length]!} city={city} when={when} />;
+            })}
+          </div>
+        </ScrollList>
       </Reveal>
-      {stops.length > shown.length && (
-        <Reveal step={4}>
-          <p className="mt-4 mb-4 ml-[38px] text-[15px] font-bold text-[#DCE4FF]">{t('cards.route.more', { count: stops.length - shown.length })}</p>
-        </Reveal>
-      )}
 
-      <Spacer />
-      {!single && <p className="m-0 text-[13px] leading-[1.45] text-[#DCE4FF]">{s.travelFromHome ? t('cards.route.footHome') : t('cards.route.footChain')}</p>}
+      {!single && <p className="mt-3 mb-0 text-[13px] leading-[1.45] text-[#DCE4FF]">{s.travelFromHome ? t('cards.route.footHome') : t('cards.route.footChain')}</p>}
     </CardFrame>
   );
 }
@@ -194,7 +191,7 @@ export function EventsCard({ card, chrome }: Props<'events'>) {
   const { t } = useTranslation();
   const f = useFmt();
   const s = card.season;
-  const events = s.events.slice(0, 6);
+  const events = s.events;
   const max = Math.max(...events.map((e) => e.attempts));
   return (
     <CardFrame theme={THEMES.paper} chrome={chrome}>
@@ -208,17 +205,20 @@ export function EventsCard({ card, chrome }: Props<'events'>) {
           {t('cards.events.sub', { count: s.events.length, top: f.event(s.events[0]!.event) })}
         </p>
       </Reveal>
-      <Spacer />
-      <Reveal step={3} className="flex flex-col gap-3">
-        {events.map((e) => (
-          <div key={e.event} className="grid grid-cols-[74px_minmax(0,1fr)_auto] items-center gap-3">
-            <span className="text-[15px] font-bold">{f.event(e.event)}</span>
-            <div className="h-[18px] rounded-md bg-[rgba(15,15,18,.08)]">
-              <div className="h-full rounded-md bg-comp" style={{ width: `${Math.max(6, (e.attempts / max) * 100)}%` }} />
-            </div>
-            <span className="w-9 text-right font-mono text-[15px] font-bold">{e.attempts}</span>
+      <Reveal step={3} className="mt-6 flex min-h-0 flex-1 flex-col">
+        <ScrollList className="flex-1" fade="#F6F4EE">
+          <div className="flex min-h-full flex-col justify-end gap-3 pb-1">
+            {events.map((e) => (
+              <div key={e.event} className="grid grid-cols-[74px_minmax(0,1fr)_auto] items-center gap-3">
+                <span className="text-[15px] font-bold">{f.event(e.event)}</span>
+                <div className="h-[18px] rounded-md bg-[rgba(15,15,18,.08)]">
+                  <div className="h-full rounded-md bg-comp" style={{ width: `${Math.max(6, (e.attempts / max) * 100)}%` }} />
+                </div>
+                <span className="w-9 text-right font-mono text-[15px] font-bold">{e.attempts}</span>
+              </div>
+            ))}
           </div>
-        ))}
+        </ScrollList>
       </Reveal>
     </CardFrame>
   );
@@ -229,11 +229,11 @@ function prDelta(f: Fmt, p: PrBroken): string {
   return `−${f.wca(p.event, p.previous - p.value, p.kind)}`;
 }
 
-/** PR mis en avant : les plus grosses améliorations relatives, puis les premiers résultats. */
+/** PR dans l'ordre d'affichage : les plus grosses améliorations relatives, puis les premiers résultats. */
 function featuredPrs(prs: readonly PrBroken[]): PrBroken[] {
   const improved = prs.filter((p) => p.previous !== null).sort((a, b) => (b.previous! - b.value) / b.previous! - (a.previous! - a.value) / a.previous!);
   const firsts = prs.filter((p) => p.previous === null);
-  return [...improved, ...firsts].slice(0, 4);
+  return [...improved, ...firsts];
 }
 
 export function RecordsCard({ card, chrome }: Props<'records'>) {
@@ -274,27 +274,27 @@ export function RecordsCard({ card, chrome }: Props<'records'>) {
           {t('cards.records.label', { count: n, year: YEAR }).replace('\n', n < 10 ? '\n' : ' ')}
         </p>
       </Reveal>
-      <Reveal step={2} className={`${n < 10 ? 'mt-6' : 'mt-4'} flex flex-col`}>
-        {featured.map((p, i) => (
-          <div
-            key={`${p.event}-${p.kind}-${p.competitionId}-${p.roundTypeId}`}
-            className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-3 border-t-[1.5px] border-[rgba(15,15,18,.85)] py-[13px]"
-            style={i === featured.length - 1 ? { borderBottom: '1.5px solid rgba(15,15,18,.85)' } : undefined}
-          >
-            <div className="text-base font-bold">
-              {f.event(p.event)}
-              <small className="mt-0.5 block text-xs font-semibold" style={{ color: theme.quiet }}>{t(`common.${p.kind}`)}</small>
+      <Reveal step={2} className={`${n < 10 ? 'mt-6' : 'mt-4'} flex min-h-0 flex-1 flex-col`}>
+        <ScrollList className="flex-1" fade="#FFD23F">
+          {featured.map((p, i) => (
+            <div
+              key={`${p.event}-${p.kind}-${p.competitionId}-${p.roundTypeId}`}
+              className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-3 border-t-[1.5px] border-[rgba(15,15,18,.85)] py-[13px]"
+              style={i === featured.length - 1 ? { borderBottom: '1.5px solid rgba(15,15,18,.85)' } : undefined}
+            >
+              <div className="text-base font-bold">
+                {f.event(p.event)}
+                <small className="mt-0.5 block text-xs font-semibold" style={{ color: theme.quiet }}>{t(`common.${p.kind}`)}</small>
+              </div>
+              <div className="font-mono text-[15px] font-medium" style={{ color: theme.quiet }}>
+                {p.previous !== null && <>{f.wca(p.event, p.previous, p.kind)} → </>}
+                <b className="font-bold text-ink">{f.wca(p.event, p.value, p.kind)}</b>
+              </div>
+              <div className="rounded-md bg-ink px-[7px] py-[3px] font-mono text-[13px] font-bold text-record">{prDelta(f, p) || t('cards.records.first')}</div>
             </div>
-            <div className="font-mono text-[15px] font-medium" style={{ color: theme.quiet }}>
-              {p.previous !== null && <>{f.wca(p.event, p.previous, p.kind)} → </>}
-              <b className="font-bold text-ink">{f.wca(p.event, p.value, p.kind)}</b>
-            </div>
-            <div className="rounded-md bg-ink px-[7px] py-[3px] font-mono text-[13px] font-bold text-record">{prDelta(f, p) || t('cards.records.first')}</div>
-          </div>
-        ))}
+          ))}
+        </ScrollList>
       </Reveal>
-      <Spacer />
-      {n > featured.length && <p className="m-0 text-sm font-bold">{t('cards.records.more', { count: n - featured.length })}</p>}
     </CardFrame>
   );
 }

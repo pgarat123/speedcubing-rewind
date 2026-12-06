@@ -43,6 +43,8 @@ export interface TrainingStats {
   removedOutliers: number;
   chronoMs: { total: number; events: number; drills: number };
   practiceMs: number;
+  /** Nombre de séances : suites de solves espacés de moins de 5 min. */
+  sittings: number;
   groups: TimeGroup[];
   events: EventStats[];
   /** Épreuve avec le plus de temps chronométré. */
@@ -105,6 +107,7 @@ export function computeTrainingStats(
     removedOutliers,
     chronoMs: { total: totalMs, events: eventsMs, drills: drillsMs },
     practiceMs: practiceTime(tagged.map((t) => t.solve)),
+    sittings: countSittings(tagged.map((t) => t.solve)),
     groups: groupList,
     events,
     mainEvent: eventGroups[0]?.event ?? null,
@@ -143,6 +146,15 @@ export function collectSolves(
  * solve, le scramble et l'inspection). Le premier solve d'une séance compte
  * pour sa seule durée.
  */
+/** Nombre de séances : une nouvelle commence après une pause de 5 min ou plus. */
+export function countSittings(sorted: readonly Solve[]): number {
+  let n = 0;
+  for (let i = 0; i < sorted.length; i++) {
+    if (i === 0 || sorted[i]!.timestamp - sorted[i - 1]!.timestamp >= PRACTICE_GAP_MS) n++;
+  }
+  return n;
+}
+
 export function practiceTime(sorted: readonly Solve[]): number {
   let total = 0;
   for (let i = 0; i < sorted.length; i++) {

@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CARD_H, CARD_W, type ChromeProps } from './CardFrame';
+import { CARD_H, CARD_W, StoryHoldCtx, type ChromeProps } from './CardFrame';
 import type { CardSpec } from './build';
 import { renderCard } from './cards';
 
@@ -14,6 +14,14 @@ export default function Player({ cards, onClose }: { cards: CardSpec[]; onClose:
   const [index, setIndex] = useState(0);
   const [held, setHeld] = useState(false);
   const [hidden, setHidden] = useState(document.hidden);
+  // Défilement d'une liste dans une carte : pause, puis reprise 2 s après le dernier mouvement.
+  const [scrolling, setScrolling] = useState(false);
+  const scrollTimer = useRef<number | undefined>(undefined);
+  const hold = useCallback(() => {
+    setScrolling(true);
+    window.clearTimeout(scrollTimer.current);
+    scrollTimer.current = window.setTimeout(() => setScrolling(false), 2000);
+  }, []);
   const scale = useFitScale();
   const pressAt = useRef(0);
   const holdTimer = useRef<number | undefined>(undefined);
@@ -60,7 +68,7 @@ export default function Player({ cards, onClose }: { cards: CardSpec[]; onClose:
   const chrome: ChromeProps = {
     index,
     total,
-    paused: held || hidden,
+    paused: held || hidden || scrolling,
     durationMs: isLast ? null : CARD_MS,
     onDone: next,
     onClose,
@@ -90,7 +98,7 @@ export default function Player({ cards, onClose }: { cards: CardSpec[]; onClose:
               transition={{ duration: 0.25 }}
               aria-live="polite"
             >
-              {renderCard(cards[index]!, chrome)}
+              <StoryHoldCtx.Provider value={hold}>{renderCard(cards[index]!, chrome)}</StoryHoldCtx.Provider>
             </motion.div>
           </AnimatePresence>
         </div>

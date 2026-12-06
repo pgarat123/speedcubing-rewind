@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
-import { parseCsTimer, TimerParseError } from '../lib/timer/cstimer';
+import { TimerParseError } from '../lib/timer/cstimer';
+import { parseTimerExport } from '../lib/timer/import';
 import { guessSession } from '../lib/timer/classify';
 import { effectiveMs } from '../lib/timer/types';
 import type { ParseRequest, ParseResponse, SessionSummary } from './protocol';
@@ -8,7 +9,7 @@ import type { ParseRequest, ParseResponse, SessionSummary } from './protocol';
 self.onmessage = (e: MessageEvent<ParseRequest>) => {
   const { text, year } = e.data;
   try {
-    const data = parseCsTimer(text);
+    const data = parseTimerExport(text);
     const summaries: SessionSummary[] = data.sessions.map((s) => {
       const inYear = s.solves.filter((x) => new Date(x.timestamp).getFullYear() === year);
       const ok = inYear.map(effectiveMs).filter((t): t is number => t !== null);

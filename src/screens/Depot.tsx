@@ -26,16 +26,7 @@ export default function Depot() {
       <DropZone onFile={loadFile} />
       <FileStatus />
 
-      <details className="mt-3.5 rounded-[14px] bg-[#18181D] px-4 pt-1 pb-3.5" open={timer.status === 'none'}>
-        <summary className="flex min-h-11 cursor-pointer items-center text-[15px] font-bold">{t('depot.helpTitle')}</summary>
-        <ol className="m-0 flex list-decimal flex-col gap-1.5 pl-5 text-sm leading-[1.4] text-[#D6D5DC]">
-          <li>{t('depot.help1')}</li>
-          <li>
-            <Trans i18nKey="depot.help2" components={{ b: <b className="text-paper" /> }} />
-          </li>
-          <li>{t('depot.help3')}</li>
-        </ol>
-      </details>
+      <ExportHelp open={timer.status === 'none'} />
 
       {withWca ? (
         <CityField />
@@ -58,6 +49,45 @@ export default function Depot() {
         </button>
       )}
     </ScreenFrame>
+  );
+}
+
+const HELP_TABS = ['cstimer', 'twisty', 'other'] as const;
+
+/** Aide pour trouver son export, par timer. */
+function ExportHelp({ open }: { open: boolean }) {
+  const { t } = useTranslation();
+  const [tab, setTab] = useState<(typeof HELP_TABS)[number]>('cstimer');
+  const steps =
+    tab === 'cstimer'
+      ? [t('depot.help1'), <Trans key="2" i18nKey="depot.help2" components={{ b: <b className="text-paper" /> }} />, t('depot.help3')]
+      : tab === 'twisty'
+        ? [t('depot.twisty1'), t('depot.twisty2'), t('depot.twisty3')]
+        : [t('depot.other1'), t('depot.other2'), t('depot.other3')];
+  const label = { cstimer: 'csTimer', twisty: 'Twisty Timer', other: t('depot.otherTab') };
+  return (
+    <details className="mt-3.5 rounded-[14px] bg-[#18181D] px-4 pt-1 pb-3.5" open={open}>
+      <summary className="flex min-h-11 cursor-pointer items-center text-[15px] font-bold">{t('depot.helpTitle')}</summary>
+      <div role="tablist" className="mb-3 flex gap-1.5">
+        {HELP_TABS.map((k) => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={tab === k}
+            onClick={() => setTab(k)}
+            className={`h-8 cursor-pointer rounded-lg px-2.5 text-[13px] font-bold ${tab === k ? 'bg-paper text-ink' : 'border-[1.5px] border-line text-quiet'}`}
+          >
+            {label[k]}
+          </button>
+        ))}
+      </div>
+      <ol role="tabpanel" className="m-0 flex list-decimal flex-col gap-1.5 pl-5 text-sm leading-[1.4] text-[#D6D5DC]">
+        {steps.map((st, i) => (
+          <li key={i}>{st}</li>
+        ))}
+      </ol>
+    </details>
   );
 }
 
@@ -117,7 +147,7 @@ function DropZone({ onFile }: { onFile: (f: File) => void }) {
       <input
         ref={input}
         type="file"
-        accept=".txt,.json,text/plain,application/json"
+        accept=".txt,.json,.csv,text/plain,text/csv,application/json"
         className="sr-only"
         onChange={(e) => {
           const f = e.target.files?.[0];

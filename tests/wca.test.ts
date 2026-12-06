@@ -67,6 +67,16 @@ describe('saison WCA', () => {
     expect(s.travelFromHome).toBe(true);
   });
 
+  it('exclut les compétitions multi-sites des trajets et des villes', () => {
+    const withMulti = new Map(comps);
+    withMulti.set('FMCWorld2026', { ...comp('FMCWorld2026', '2026-06-20', 'Multiple Cities', 'XW', 0, 0) });
+    const s = computeSeason([...results, res('FMCWorld2026', '333fm', 'f', 30, 3200)], withMulti, 2026);
+    expect(s.competitions).toHaveLength(3);
+    expect(s.cities).toEqual(['Paris', 'Bruxelles']);
+    expect(s.countries).toEqual(['FR', 'BE']);
+    expect(s.travelKm).toBe(Math.round(haversineKm({ lat: 48.86, lon: 2.35 }, { lat: 50.85, lon: 4.35 })));
+  });
+
   it('met un record régional au-dessus d\'un podium', () => {
     const withNr = [...results, res('Brussels2026', '222', '1', 300, 380, { regional_single_record: 'NR' })];
     expect(computeSeason(withNr, comps, 2026).highlight).toMatchObject({ type: 'record', record: 'NR', event: '222' });

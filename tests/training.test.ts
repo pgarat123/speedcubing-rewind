@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseCsTimer } from '../src/lib/timer/cstimer';
 import { guessSession } from '../src/lib/timer/classify';
-import { computeTrainingStats, practiceTime } from '../src/lib/stats/training';
+import { computeTrainingStats, countSittings, practiceTime } from '../src/lib/stats/training';
 import { longestStreak } from '../src/lib/stats/activity';
 import type { Solve } from '../src/lib/timer/types';
 
@@ -54,6 +54,8 @@ describe('practiceTime', () => {
     // Séance 1 : 3 solves espacés de 30 s. Pause de 2 h. Séance 2 : 2 solves espacés de 60 s.
     const solves = [s(0), s(30), s(60), s(7260), s(7320)];
     expect(practiceTime(solves)).toBe(10_000 + 60_000 + 10_000 + 60_000);
+    expect(countSittings(solves)).toBe(2);
+    expect(countSittings([])).toBe(0);
   });
 });
 

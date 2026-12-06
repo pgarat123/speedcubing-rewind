@@ -15,10 +15,10 @@
   },
   "home": {
     "title": "Ton année {{year}} en speedcubing.",
-    "lead": "Tes compétitions WCA et tes sessions csTimer, racontées en une story à partager.",
+    "lead": "Tes compétitions WCA et tes sessions de timer, racontées en une story à partager.",
     "login": "Se connecter avec la WCA",
     "noWca": "Continuer sans compte WCA",
-    "privacy": "Ton export csTimer ne quitte jamais ton navigateur.",
+    "privacy": "Ton export de timer ne quitte jamais ton navigateur.",
     "miniKm": "km sur la route",
     "miniPractice": "de pratique",
     "miniPrs": "PR battus",
@@ -34,24 +34,26 @@
     "connectedAs": "Connecté : {{name}}",
     "loadingProfile": "Connexion à la WCA…",
     "loadingComps": "Chargement de tes compétitions… {{done}}/{{total}}",
-    "noWcaId": "Ton compte WCA n'a pas encore de WCA ID : ta story se fera avec csTimer seulement.",
+    "noWcaId": "Ton compte WCA n'a pas encore de WCA ID : ta story se fera avec ton timer seulement.",
     "wcaError": "Impossible de charger tes résultats WCA.",
     "disconnect": "Se déconnecter",
     "title": "Ajoute ton année d'entraînement.",
-    "leadWca": "Ton export csTimer débloque 4 cartes de plus, dont maison vs compétition.",
-    "leadNoWca": "Dépose ton export csTimer pour voir comment tu t'es entraîné cette année.",
-    "drop": "Dépose ton export csTimer",
-    "dropHint": "ou touche pour choisir un fichier .txt",
+    "leadWca": "Ton export de timer débloque 4 cartes de plus, dont maison vs compétition.",
+    "leadNoWca": "Dépose l'export de ton timer pour voir comment tu t'es entraîné cette année.",
+    "drop": "Dépose l'export de ton timer",
+    "dropHint": "csTimer, Twisty Timer, CubeDesk, CubeTime ou CSV",
     "parsing": "Lecture de {{name}}…",
     "fileReady_one": "{{n}} solve en {{year}}",
     "fileReady_other": "{{n}} solves en {{year}}",
     "fileNoYear": "Aucun solve en {{year}} dans cet export.",
     "changeFile": "Changer de fichier",
     "errors": {
-      "not_json": "Ce fichier n'est pas un export csTimer (ce n'est pas du JSON).",
+      "not_json": "Ce fichier ressemble à du JSON mais n'est pas lisible.",
       "not_cstimer": "Ce fichier ne ressemble pas à un export csTimer.",
       "empty": "Cet export ne contient aucun solve.",
-      "read_failed": "Impossible de lire ce fichier."
+      "read_failed": "Impossible de lire ce fichier.",
+      "unknown_format": "Format non reconnu. Essaie l'export csTimer, Twisty Timer, CubeDesk ou un CSV avec une colonne temps et une colonne date.",
+      "no_dates": "Les solves de ce fichier ne sont pas datés : impossible de retrouver ton année."
     },
     "helpTitle": "Où trouver mon export ?",
     "help1": "Ouvre csTimer sur l'appareil où tu chronomètres.",
@@ -67,7 +69,14 @@
     "cityFound": "Trouvé : {{label}}",
     "cityNotFound": "Ville introuvable, les km seront comptés entre compétitions.",
     "continue": "Continuer",
-    "skip": "Passer, voir ma story WCA seule"
+    "skip": "Passer, voir ma story WCA seule",
+    "twisty1": "Ouvre le menu de Twisty Timer, puis Export/Import.",
+    "twisty2": "Exporte la sauvegarde complète (backup).",
+    "twisty3": "Dépose ici le fichier .txt ou .csv obtenu.",
+    "other1": "Dans les réglages de ton timer, cherche l'option d'export (CSV ou JSON).",
+    "other2": "CubeDesk et CubeTime sont reconnus, ainsi que la plupart des CSV avec une colonne temps et une colonne date.",
+    "other3": "Dépose ici le fichier exporté.",
+    "otherTab": "Autres"
   },
   "sessions": {
     "title": "Qu'y a-t-il dans tes sessions ?",
@@ -102,9 +111,9 @@
     "intro": {
       "titleName": "{{name}}, voici ton année de speedcubing.",
       "titleAnon": "Voici ton année de speedcubing.",
-      "both": "Tes compétitions WCA et tes sessions csTimer, du 1er janvier à aujourd'hui.",
+      "both": "Tes compétitions WCA et tes sessions de timer, du 1er janvier à aujourd'hui.",
       "wca": "Tes compétitions WCA, du 1er janvier à aujourd'hui.",
-      "timer": "Tes sessions csTimer, du 1er janvier à aujourd'hui."
+      "timer": "Tes sessions de timer, du 1er janvier à aujourd'hui."
     },
     "competitions": {
       "eyebrow": "TES COMPÉTITIONS",
@@ -165,19 +174,20 @@
     },
     "training": {
       "eyebrow": "TES STATS D'ENTRAÎNEMENT",
-      "sub": "de pratique*, dont {{chrono}} purement sur les solves.",
       "split": "RÉPARTITION DU TEMPS CHRONOMÉTRÉ",
       "drillSolves_one": "{{count}} solve de drill",
       "drillSolves_other": "{{count}} solves de drill",
       "rest": "Le reste",
       "compare": "{{a}} solves de {{ea}} ont pris plus de temps que tes {{b}} solves de {{eb}}.",
       "favorite": "{{label}} prend {{pct}} de ton temps chronométré.",
-      "foot": "* Pratique : temps entre deux solves espacés de moins de 5 min, scramble et inspection compris."
+      "foot": "* Une séance, ce sont des solves enchaînés à moins de 5 min d'écart. On compte du premier au dernier solve, scrambles et inspection compris. Au-delà de 5 min, c'est une pause.",
+      "sub_one": "de pratique sur {{n}} séance*, dont {{chrono}} chrono en marche.",
+      "sub_other": "de pratique sur {{n}} séances*, dont {{chrono}} chrono en marche."
     },
     "invite": {
       "eyebrow": "TON ENTRAÎNEMENT",
       "title": "Et à la maison ?",
-      "text": "Dépose ton export csTimer pour débloquer ton temps de pratique, tes habitudes et maison vs compétition.",
+      "text": "Dépose l'export de ton timer pour débloquer ton temps de pratique, tes habitudes et maison vs compétition.",
       "button": "Ajouter mon export"
     },
     "when": {

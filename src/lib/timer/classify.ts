@@ -1,4 +1,4 @@
-import { EVENTS, type EventId } from '../events';
+import { EVENT_IDS, EVENTS, type EventId } from '../events';
 import { effectiveMs, type TimerSession } from './types';
 
 /**
@@ -33,6 +33,8 @@ export interface SessionGuess extends SessionAssignment {
 
 /** scrType csTimer des épreuves WCA. */
 const SCRAMBLE_TO_EVENT: Record<string, EventId> = {
+  // Les autres timers donnent directement l'id d'épreuve WCA.
+  ...(Object.fromEntries(EVENT_IDS.map((e) => [e, e])) as Record<EventId, EventId>),
   '333': '333',
   '': '333',
   '222so': '222',
@@ -60,7 +62,7 @@ const DRILL_SCRAMBLES = new Set([
   '222eg', '222eg0', '222eg1', '222eg2', '222nb', '2gen', '2genl', 'roux', '3gen_F', '3gen_L',
   'easyc', 'easyxc', 'f2l', 'lsll', 'lsll2', 'zbll', 'zzll', 'zbls', 'oll', 'pll', 'coll',
   'cmll', 'cll', 'ell', 'wvls', 'vls', 'ttll', 'eols', '333o', 'lse', 'lsemu', 'cmllsune',
-  '333drud', '333cfo', 'cross', 'xcross',
+  '333drud', '333cfo', 'cross', 'xcross', 'drill',
 ]);
 
 const DRILL_NAME = /\b(oll|pll|cll|coll|cmll|zbll|zbls|f2l|lsll|ell|eg[012]?|cross|x-?cross|drills?|training|algs?|attack|tps|lse|wv|vls|ttll)\b/i;

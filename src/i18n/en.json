@@ -15,10 +15,10 @@
   },
   "home": {
     "title": "Your {{year}} in speedcubing.",
-    "lead": "Your WCA competitions and csTimer sessions, told as a story you can share.",
+    "lead": "Your WCA competitions and timer sessions, told as a story you can share.",
     "login": "Sign in with the WCA",
     "noWca": "Continue without a WCA account",
-    "privacy": "Your csTimer export never leaves your browser.",
+    "privacy": "Your timer export never leaves your browser.",
     "miniKm": "km on the road",
     "miniPractice": "of practice",
     "miniPrs": "PRs broken",
@@ -34,24 +34,26 @@
     "connectedAs": "Connected as {{name}}",
     "loadingProfile": "Connecting to the WCA…",
     "loadingComps": "Loading your competitions… {{done}}/{{total}}",
-    "noWcaId": "Your WCA account has no WCA ID yet, so your story will use csTimer only.",
+    "noWcaId": "Your WCA account has no WCA ID yet, so your story will use your timer only.",
     "wcaError": "We couldn't load your WCA results.",
     "disconnect": "Disconnect",
     "title": "Add your year of practice.",
-    "leadWca": "Your csTimer export unlocks 4 more cards, including home vs competition.",
-    "leadNoWca": "Drop your csTimer export to see how you practiced this year.",
-    "drop": "Drop your csTimer export",
-    "dropHint": "or tap to pick a .txt file",
+    "leadWca": "Your timer export unlocks 4 more cards, including home vs competition.",
+    "leadNoWca": "Drop your timer export to see how you practiced this year.",
+    "drop": "Drop your timer export",
+    "dropHint": "csTimer, Twisty Timer, CubeDesk, CubeTime or CSV",
     "parsing": "Reading {{name}}…",
     "fileReady_one": "{{n}} solve in {{year}}",
     "fileReady_other": "{{n}} solves in {{year}}",
     "fileNoYear": "No solve in {{year}} in this export.",
     "changeFile": "Change file",
     "errors": {
-      "not_json": "This file isn't a csTimer export (it's not JSON).",
+      "not_json": "This file looks like JSON but can't be read.",
       "not_cstimer": "This file doesn't look like a csTimer export.",
       "empty": "This export has no solves.",
-      "read_failed": "We couldn't read this file."
+      "read_failed": "We couldn't read this file.",
+      "unknown_format": "Format not recognized. Try a csTimer, Twisty Timer or CubeDesk export, or a CSV with a time column and a date column.",
+      "no_dates": "The solves in this file have no dates, so we can't find your year."
     },
     "helpTitle": "Where do I find my export?",
     "help1": "Open csTimer on the device you time with.",
@@ -67,7 +69,14 @@
     "cityFound": "Found: {{label}}",
     "cityNotFound": "City not found, km will be counted between competitions.",
     "continue": "Continue",
-    "skip": "Skip, see my WCA-only story"
+    "skip": "Skip, see my WCA-only story",
+    "twisty1": "Open the Twisty Timer menu, then Export/Import.",
+    "twisty2": "Export the full backup.",
+    "twisty3": "Drop the .txt or .csv file here.",
+    "other1": "In your timer's settings, look for the export option (CSV or JSON).",
+    "other2": "CubeDesk and CubeTime are recognized, as well as most CSV files with a time column and a date column.",
+    "other3": "Drop the exported file here.",
+    "otherTab": "Others"
   },
   "sessions": {
     "title": "What's in your sessions?",
@@ -102,9 +111,9 @@
     "intro": {
       "titleName": "{{name}}, here's your year in speedcubing.",
       "titleAnon": "Here's your year in speedcubing.",
-      "both": "Your WCA competitions and csTimer sessions, from January 1 to today.",
+      "both": "Your WCA competitions and timer sessions, from January 1 to today.",
       "wca": "Your WCA competitions, from January 1 to today.",
-      "timer": "Your csTimer sessions, from January 1 to today."
+      "timer": "Your timer sessions, from January 1 to today."
     },
     "competitions": {
       "eyebrow": "YOUR COMPETITIONS",
@@ -165,19 +174,20 @@
     },
     "training": {
       "eyebrow": "YOUR TRAINING STATS",
-      "sub": "of practice*, including {{chrono}} purely solving.",
       "split": "SHARE OF TIMED SOLVING",
       "drillSolves_one": "{{count}} drill solve",
       "drillSolves_other": "{{count}} drill solves",
       "rest": "The rest",
       "compare": "{{a}} solves of {{ea}} took longer than your {{b}} solves of {{eb}}.",
       "favorite": "{{label}} takes {{pct}} of your timed solving.",
-      "foot": "* Practice: time between two solves less than 5 min apart, scrambling and inspection included."
+      "foot": "* A sitting is a run of solves less than 5 min apart, counted from the first solve to the last, scrambling and inspection included. A longer gap is a break.",
+      "sub_one": "of practice over {{n}} sitting*, including {{chrono}} with the timer running.",
+      "sub_other": "of practice over {{n}} sittings*, including {{chrono}} with the timer running."
     },
     "invite": {
       "eyebrow": "YOUR TRAINING",
       "title": "And at home?",
-      "text": "Drop your csTimer export to unlock your practice time, your habits and home vs competition.",
+      "text": "Drop your timer export to unlock your practice time, your habits and home vs competition.",
       "button": "Add my export"
     },
     "when": {
