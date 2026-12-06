@@ -147,7 +147,7 @@
       "eyebrow": "TES ÉPREUVES",
       "label": "solves officiels.",
       "sub_one": "{{count}} épreuve cette année.",
-      "sub_other": "{{count}} épreuves, et le {{top}} est ta plus jouée.",
+      "sub_other": "{{count}} épreuves, et le {{top}} est ta plus fréquente.",
       "dnf": "{{pct}} de DNF"
     },
     "records": {

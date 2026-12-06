@@ -147,7 +147,7 @@
       "eyebrow": "YOUR EVENTS",
       "label": "official solves.",
       "sub_one": "{{count}} event this year.",
-      "sub_other": "{{count}} events, and {{top}} is your most played.",
+      "sub_other": "{{count}} events, and {{top}} is your most frequent.",
       "dnf": "{{pct}} DNF"
     },
     "records": {
