@@ -45,15 +45,15 @@
     "parsing": "Lecture de {{name}}…",
     "fileReady_one": "{{n}} solve en {{year}}",
     "fileReady_other": "{{n}} solves en {{year}}",
-    "fileNoYear": "Aucun solve en {{year}} dans cet export.",
+    "fileNoYear": "Aucune solve en {{year}} dans cet export.",
     "changeFile": "Changer de fichier",
     "errors": {
       "not_json": "Ce fichier ressemble à du JSON mais n'est pas lisible.",
       "not_cstimer": "Ce fichier ne ressemble pas à un export csTimer.",
-      "empty": "Cet export ne contient aucun solve.",
+      "empty": "Cet export ne contient aucune solve.",
       "read_failed": "Impossible de lire ce fichier.",
       "unknown_format": "Format non reconnu. Essaie l'export csTimer, Twisty Timer, CubeDesk ou un CSV avec une colonne temps et une colonne date.",
-      "no_dates": "Les solves de ce fichier ne sont pas datés : impossible de retrouver ton année."
+      "no_dates": "Les solves de ce fichier ne sont pas datées : impossible de retrouver ton année."
     },
     "helpTitle": "Où trouver mon export ?",
     "help1": "Ouvre csTimer sur l'appareil où tu chronomètres.",
@@ -145,7 +145,7 @@
     },
     "events": {
       "eyebrow": "TES ÉPREUVES",
-      "label": "solves officiels.",
+      "label": "solves officielles.",
       "sub_one": "{{count}} épreuve cette année.",
       "sub_other": "{{count}} épreuves, et le {{top}} est ta plus fréquente.",
       "dnf": "{{pct}} de DNF"
@@ -180,7 +180,7 @@
       "rest": "Le reste",
       "compare": "{{a}} solves de {{ea}} ont pris plus de temps que tes {{b}} solves de {{eb}}.",
       "favorite": "{{label}} prend {{pct}} de ton temps chronométré.",
-      "foot": "* Une séance, ce sont des solves enchaînés à moins de 5 min d'écart. On compte du premier au dernier solve, scrambles et inspection compris. Au-delà de 5 min, c'est une pause.",
+      "foot": "* Une séance, ce sont des solves enchaînées à moins de 5 min d'écart. On compte de la première à la dernière solve, scrambles et inspection compris. Au-delà de 5 min, c'est une pause.",
       "sub_one": "de pratique sur {{n}} séance*, dont {{chrono}} chrono en marche.",
       "sub_other": "de pratique sur {{n}} séances*, dont {{chrono}} chrono en marche."
     },
@@ -259,7 +259,7 @@
         "longest": "ton épreuve la plus longue",
         "countries_one": "pays",
         "countries_other": "pays",
-        "officialSolves": "solves officiels"
+        "officialSolves": "solves officielles"
       },
       "share": "Partager",
       "image": "Image",
