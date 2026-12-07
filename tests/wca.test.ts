@@ -80,7 +80,10 @@ describe('saison WCA', () => {
 
   it('met un record régional au-dessus d\'un podium', () => {
     const withNr = [...results, res('Brussels2026', '222', '1', 300, 380, { regional_single_record: 'NR' })];
-    expect(computeSeason(withNr, comps, 2026).highlight).toMatchObject({ type: 'record', record: 'NR', event: '222' });
+    expect(computeSeason(withNr, comps, 2026).highlight).toMatchObject({ type: 'record', record: 'NR', recordKind: 'single', event: '222' });
+    // Un record continental en moyenne passe devant un NR en single.
+    const withEr = [...withNr, res('Paris2026', '333', '1', 900, 1000, { regional_average_record: 'ER' })];
+    expect(computeSeason(withEr, comps, 2026).highlight).toMatchObject({ record: 'ER', recordKind: 'average', event: '333', count: 2 });
   });
 
   it('calcule une distance réaliste', () => {

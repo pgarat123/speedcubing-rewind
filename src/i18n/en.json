@@ -205,11 +205,14 @@
     },
     "highlight": {
       "eyebrow": "YOUR BIG MOMENT",
-      "record": "{{record}} in {{event}}.",
       "podium": "in the {{event}} final.",
       "final": "in the {{event}} final.",
       "pr": "Your biggest PR: {{event}} {{kind}}.",
-      "recordSub": "A regional record. That stays on your WCA profile forever.",
+      "recordSub": {
+        "national": "The best result in the whole country. It stays on your WCA profile forever.",
+        "continental": "The best result on the whole continent. Huge.",
+        "world": "Nobody in the world has ever done better."
+      },
       "podiumSub": "On the podium. Not bad at all.",
       "finalSub": "You made the final.",
       "prSub": "From {{from}} to {{to}}.",
@@ -223,6 +226,19 @@
         "podiums_one": "{{count}} podium this year:",
         "finals_other": "{{count}} finals this year. The best one:",
         "finals_one": "{{count}} final this year:"
+      },
+      "recordLine": {
+        "national": "National record ({{country}}) in {{event}}, {{kind}}.",
+        "continental": "{{continent}} record in {{event}}, {{kind}}.",
+        "world": "World record in {{event}}, {{kind}}."
+      },
+      "continent": {
+        "ER": "European",
+        "AsR": "Asian",
+        "NAR": "North American",
+        "SAR": "South American",
+        "AfR": "African",
+        "OcR": "Oceanian"
       }
     },
     "training": {

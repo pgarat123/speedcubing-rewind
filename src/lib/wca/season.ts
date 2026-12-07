@@ -40,6 +40,8 @@ export interface Highlight {
   pos?: number;
   /** Code du record (WR, ER, NR...) pour un record. */
   record?: string;
+  /** Record battu en single ou en moyenne. */
+  recordKind?: RecordKind;
   pr?: PrBroken;
   /**
    * Nombre de résultats du même genre dans l'année : records, victoires
@@ -192,10 +194,13 @@ export function pickHighlight(yearResults: readonly WcaResult[], prs: readonly P
   const tieBreak = (a: WcaResult, b: WcaResult) =>
     Number(b.event_id === mainEvent) - Number(a.event_id === mainEvent) || share(a) - share(b) || order.get(a)! - order.get(b)!;
 
-  const records = yearResults.filter((r) => r.regional_single_record || r.regional_average_record);
-  const code = (r: WcaResult) => (r.regional_single_record ?? r.regional_average_record)!;
-  const rec = [...records].sort((a, b) => recordRank(code(a)) - recordRank(code(b)) || tieBreak(a, b))[0];
-  if (rec) return { type: 'record', event: rec.event_id, competitionId: rec.competition_id, record: code(rec), count: records.length };
+  // Un même résultat peut porter deux records (single et moyenne) : on garde le plus fort.
+  const records = yearResults.flatMap((r) => [
+    ...(r.regional_single_record ? [{ r, code: r.regional_single_record, kind: 'single' as const }] : []),
+    ...(r.regional_average_record ? [{ r, code: r.regional_average_record, kind: 'average' as const }] : []),
+  ]);
+  const rec = [...records].sort((a, b) => recordRank(a.code) - recordRank(b.code) || tieBreak(a.r, b.r))[0];
+  if (rec) return { type: 'record', event: rec.r.event_id, competitionId: rec.r.competition_id, record: rec.code, recordKind: rec.kind, count: records.length };
 
   const finals = yearResults.filter((r) => FINAL_ROUNDS.has(r.round_type_id) && r.best > 0);
   const podiums = finals.filter((r) => r.pos <= 3);

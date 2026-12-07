@@ -330,9 +330,18 @@ export function HighlightCard({ card, chrome }: Props<'highlight'>) {
   let line: string;
   let sub: string;
   if (h.type === 'record') {
-    big = h.record!;
-    line = t('cards.highlight.record', { record: h.record, event });
-    sub = t('cards.highlight.recordSub');
+    // NR, record continental (ER, AsR, NAR, SAR, AfR, OcR) ou WR.
+    const code = h.record!;
+    const scope = code === 'WR' ? 'world' : code === 'NR' ? 'national' : 'continental';
+    const country = card.wca.person.person.country_iso2;
+    big = code;
+    line = t(`cards.highlight.recordLine.${scope}`, {
+      continent: t(`cards.highlight.continent.${code}`, { defaultValue: code }),
+      country: new Intl.DisplayNames([f.locale], { type: 'region' }).of(country) ?? country,
+      event,
+      kind: t(`common.${h.recordKind ?? 'single'}`),
+    });
+    sub = t(`cards.highlight.recordSub.${scope}`);
   } else if (h.type === 'podium' || h.type === 'final') {
     big = f.ordinal(h.pos!);
     line = t(`cards.highlight.${h.type}`, { event });
