@@ -1,10 +1,11 @@
 import { useRef, useState, type DragEvent } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { YEAR } from '../config';
-import { useApp, type Place } from '../state/app';
+import { useApp } from '../state/app';
 import { Check, ChevronDown, Upload } from '../ui/icons';
 import { EVENT_IDS, EVENTS, type EventId } from '../lib/events';
 import { autoMainEvent } from '../story/mainEvent';
+import CityField from './CityField';
 import { field, primaryButton, ScreenFrame, StepHeader } from '../ui/parts';
 import { useFmt } from '../story/fmt';
 
@@ -246,76 +247,6 @@ function FileStatus() {
           {t('depot.failed', { count: timer.failed.length, names: timer.failed.map((x) => x.name).join(', ') })}
         </p>
       )}
-    </div>
-  );
-}
-
-/** Ville facultative, géocodée avec l'API Open-Meteo (gratuite, sans clé, CORS ouvert). */
-function CityField() {
-  const { t, i18n } = useTranslation();
-  const { home, setHome } = useApp();
-  const [query, setQuery] = useState(home?.label.split(',')[0] ?? '');
-  const [status, setStatus] = useState<'idle' | 'searching' | 'found' | 'not_found'>(home ? 'found' : 'idle');
-  const last = useRef('');
-
-  async function lookup() {
-    const q = query.trim();
-    if (q === last.current) return;
-    last.current = q;
-    if (!q) {
-      setHome(null);
-      setStatus('idle');
-      return;
-    }
-    setStatus('searching');
-    try {
-      const url = new URL('https://geocoding-api.open-meteo.com/v1/search');
-      url.search = new URLSearchParams({ name: q, count: '1', language: i18n.language, format: 'json' }).toString();
-      const res = await fetch(url);
-      const data = (await res.json()) as { results?: { name: string; country?: string; admin1?: string; latitude: number; longitude: number }[] };
-      const r = data.results?.[0];
-      if (!r) {
-        setHome(null);
-        setStatus('not_found');
-        return;
-      }
-      const place: Place = { label: [r.name, r.country].filter(Boolean).join(', '), lat: r.latitude, lon: r.longitude };
-      setHome(place);
-      setStatus('found');
-    } catch {
-      setHome(null);
-      setStatus('not_found');
-    }
-  }
-
-  const hint =
-    status === 'searching' ? t('depot.citySearching') : status === 'found' && home ? t('depot.cityFound', { label: home.label }) : status === 'not_found' ? t('depot.cityNotFound') : t('depot.cityHint');
-
-  return (
-    <div className="mt-3.5 flex flex-col gap-2">
-      <label htmlFor="ville" className="text-sm font-bold">
-        {t('depot.city')} <span className="font-medium text-quiet">{t('depot.optional')}</span>
-      </label>
-      <input
-        id="ville"
-        className={field}
-        type="text"
-        autoComplete="address-level2"
-        placeholder={t('depot.cityPlaceholder')}
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        onBlur={() => void lookup()}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            void lookup();
-          }
-        }}
-        aria-describedby="ville-hint"
-      />
-      <span id="ville-hint" aria-live="polite" className={`text-xs ${status === 'found' ? 'text-[#7BE3A8]' : status === 'not_found' ? 'text-[#FFB066]' : 'text-quiet'}`}>
-        {hint}
-      </span>
     </div>
   );
 }

@@ -64,12 +64,11 @@
     "city": "Your city",
     "firstName": "Your first name",
     "optional": "(optional)",
-    "cityPlaceholder": "e.g. Lyon",
+    "cityPlaceholder": "e.g. Massy or 91300",
     "firstNamePlaceholder": "e.g. Alex",
-    "cityHint": "Only used to count your km for the On the road card.",
+    "cityHint": "Type a name or a postal code, then pick from the list. Only used to count your km.",
     "citySearching": "Searching…",
-    "cityFound": "Found: {{label}}",
-    "cityNotFound": "City not found, km will be counted between competitions.",
+    "cityNotFound": "No city found. Try the postal code.",
     "continue": "Continue",
     "skip": "Skip, see my WCA-only story",
     "twisty1": "Open the Twisty Timer menu, then Export/Import.",
@@ -90,7 +89,9 @@
     "failed_other": "{{count}} files skipped (format not recognized): {{names}}",
     "notFound": "This WCA ID doesn't exist. Check it on worldcubeassociation.org.",
     "otherYears_one": "{{count}} session has no solves in {{year}}: it's loaded but doesn't count.",
-    "otherYears_other": "{{count}} sessions have no solves in {{year}}: they're loaded but don't count."
+    "otherYears_other": "{{count}} sessions have no solves in {{year}}: they're loaded but don't count.",
+    "cityError": "Search unavailable right now, try again.",
+    "cityChosen": "City saved for the On the road card."
   },
   "sessions": {
     "title": "What's in your sessions?",
