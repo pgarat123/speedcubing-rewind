@@ -521,9 +521,12 @@ export function StaffCard({ card, chrome }: Props<'staff'>) {
   return (
     <CardFrame theme={theme} chrome={chrome}>
       <Eyebrow>{t('cards.staff.eyebrow')}</Eyebrow>
-      <Reveal step={1} className="mt-1 flex items-end gap-4">
+      {/* Un chiffre : texte à côté ; deux chiffres ou plus : texte dessous, sinon il sort de la carte. */}
+      <Reveal step={1} className={n < 10 ? 'mt-1 flex items-end gap-4' : 'mt-1'}>
         <Hero size={170}>{n}</Hero>
-        <p className="mb-3 text-[28px] leading-[1.05] font-extrabold whitespace-pre-line [font-stretch:110%]">{t(`cards.staff.${kind}`, { count: n })}</p>
+        <p className={`text-[28px] leading-[1.05] font-extrabold [font-stretch:110%] ${n < 10 ? 'mb-3 whitespace-pre-line' : 'mt-2'}`}>
+          {t(`cards.staff.${kind}`, { count: n }).replace('\n', n < 10 ? '\n' : ' ')}
+        </p>
       </Reveal>
       <Reveal step={2}>
         {kind === 'both' && <p className="mt-3 text-[17px] leading-[1.3] font-bold">{t('cards.staff.split', { organized, delegated })}</p>}
