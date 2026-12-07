@@ -114,7 +114,7 @@
     "cta": "See my story",
     "noneInYear": "No session has solves in {{year}}.",
     "best": "best",
-    "editHint": "Tap a session to see its solves and remove bad ones.",
+    "editHint": "Tap a session to see its solves and filter them.",
     "editAria": "See and clean up the solves of {{name}}",
     "removed_one": "{{count}} removed",
     "removed_other": "{{count}} removed",
