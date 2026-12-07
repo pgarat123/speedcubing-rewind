@@ -102,7 +102,7 @@ function tileValue(f: Fmt, t: TFunction, tile: RecapTile): { text: string; mono:
     case 'longest':
       return { text: f.event(tile.event ?? ''), mono: false };
     case 'best':
-      return { text: `top ${tile.value >= 0.01 ? f.pct(Math.ceil(tile.value * 100) / 100) : f.pct(tile.value)}`, mono: false };
+      return { text: `top ${f.top(tile.value)}`, mono: false };
     default:
       return { text: f.int(tile.value), mono: false };
   }
@@ -143,7 +143,7 @@ export function RecapCard({ card, chrome }: Props<'recap'>) {
         countries: r.values.countries,
         hours: r.values.hours,
         year: r.values.year,
-        pct: typeof r.values.share === 'number' ? f.pct(r.values.share >= 0.01 ? Math.ceil(r.values.share * 100) / 100 : r.values.share) : undefined,
+        pct: typeof r.values.share === 'number' ? (r.key === 'specialistTop' ? f.top(r.values.share) : f.pct(r.values.share)) : undefined,
         event: typeof r.values.event === 'string' ? f.event(r.values.event) : undefined,
         range: card.period ? t(`cards.when.range.${card.period}`) : '',
       })

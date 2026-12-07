@@ -335,12 +335,15 @@ export function HighlightCard({ card, chrome }: Props<'highlight'>) {
   const event = f.event(h.event);
 
   let big: string;
+  // Couleurs des records comme sur le site WCA : NR vert, record continental jaune, WR rouge.
+  let theme = THEMES.comp;
   let line: string;
   let sub: string;
   if (h.type === 'record') {
     // NR, record continental (ER, AsR, NAR, SAR, AfR, OcR) ou WR.
     const code = h.record!;
     const scope = code === 'WR' ? 'world' : code === 'NR' ? 'national' : 'continental';
+    theme = scope === 'national' ? THEMES.habit : scope === 'continental' ? THEMES.record : THEMES.comp;
     const country = card.wca.person.person.country_iso2;
     big = code;
     line = t(`cards.highlight.recordLine.${scope}`, {
@@ -368,7 +371,7 @@ export function HighlightCard({ card, chrome }: Props<'highlight'>) {
       : null;
 
   return (
-    <CardFrame theme={THEMES.comp} chrome={chrome}>
+    <CardFrame theme={theme} chrome={chrome}>
       <Eyebrow>{t('cards.highlight.eyebrow')}</Eyebrow>
       {manyKey && (
         <Reveal step={1}>
@@ -399,13 +402,7 @@ export function HighlightCard({ card, chrome }: Props<'highlight'>) {
 
 /** "21 %", ou "0,4 %" sous 1 % pour ne pas afficher "top 0 %". */
 function sharePct(f: Fmt, share: number): string {
-  if (share >= 0.01) return f.pct(Math.ceil(share * 100) / 100);
-  // Sous 1 % : une décimale, deux sous 0,1 %, pour que le sommet du classement reste lisible.
-  const digits = share >= 0.001 ? 1 : 2;
-  const step = 10 ** (digits + 2);
-  const rounded = Math.ceil(share * step) / step;
-  if (rounded >= 0.01) return f.pct(rounded);
-  return new Intl.NumberFormat(f.locale, { style: 'percent', maximumFractionDigits: digits, minimumFractionDigits: digits }).format(rounded);
+  return f.top(share);
 }
 
 export function JumpCard({ card, chrome }: Props<'jump'>) {

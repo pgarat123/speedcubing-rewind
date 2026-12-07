@@ -44,6 +44,18 @@ export function useFmt() {
         const suffix = { one: 'st', two: 'nd', few: 'rd', other: 'th', zero: 'th', many: 'th' }[ordinalRules.select(n)];
         return `${n}${suffix}`;
       },
+      /**
+       * Part du classement mondial : "21 %" au-dessus de 1 %, puis "0,4 %",
+       * puis "0,05 %", pour que le sommet ne s'affiche jamais "0 %".
+       */
+      top: (share: number) => {
+        if (share >= 0.01) return pf.format(Math.ceil(share * 100) / 100);
+        const digits = share >= 0.001 ? 1 : 2;
+        const step = 10 ** (digits + 2);
+        const rounded = Math.ceil(share * step) / step;
+        if (rounded >= 0.01) return pf.format(rounded);
+        return new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: digits, minimumFractionDigits: digits }).format(rounded);
+      },
       /** Liste naturelle : "mars et mai" / "March and May". */
       list: (items: string[]) => new Intl.ListFormat(locale, { type: 'conjunction' }).format(items),
     };

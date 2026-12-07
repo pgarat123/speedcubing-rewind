@@ -6,7 +6,8 @@ import { CARD_H, CARD_W, StoryHoldCtx, type ChromeProps } from './CardFrame';
 import type { CardSpec } from './build';
 import { renderCard } from './cards';
 
-const CARD_MS = 8000;
+/** Temps d'affichage d'une carte avant de passer à la suivante (assez pour tout lire). */
+const CARD_MS = 12000;
 /** Un appui plus long que ça met en pause au lieu d'avancer. */
 const HOLD_MS = 220;
 
