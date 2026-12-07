@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { YEAR } from '../../config';
 import { Download, Share } from '../../ui/icons';
 import type { CardSpec, RecapTile } from '../build';
-import { CardFrame, Eyebrow, Hero, Reveal, ScrollList, Spacer, THEMES, type ChromeProps } from '../CardFrame';
+import { CardFrame, Eyebrow, Hero, Reveal, ScrollList, Spacer, THEMES, type ChromeProps, FitTitle } from '../CardFrame';
 import { useFmt, type Fmt } from '../fmt';
 import { exportCard } from '../exportCard';
 import { cityName } from './wca';
@@ -74,6 +74,7 @@ export function HomeVsCompCard({ card, chrome }: Props<'homeVsComp'>) {
 const TILE_COLORS: Record<RecapTile['key'], string> = {
   competitions: '#FF4D3D',
   prs: '#FFD23F',
+  staff: '#21C16B',
   best: '#0F0F12',
   wins: '#21C16B',
   km: '#2457E6',
@@ -168,7 +169,7 @@ export function RecapCard({ card, chrome }: Props<'recap'>) {
         </p>
       </Reveal>
       <Reveal step={1}>
-        <h2 className="mt-2.5 text-[46px] leading-[.95] font-black tracking-[-0.03em] [font-stretch:125%]">{profile}</h2>
+        <FitTitle size={46} className="mt-2.5 leading-[.95] font-black tracking-[-0.03em] [font-stretch:125%]">{profile}</FitTitle>
         {reason && <p className="mt-2.5 text-[15px] leading-[1.3] font-semibold text-[#5A5A64]">{reason}</p>}
       </Reveal>
       <Reveal step={2} className="mt-[18px] grid gap-2" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>

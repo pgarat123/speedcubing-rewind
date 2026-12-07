@@ -3,6 +3,7 @@ import { YEAR } from '../config';
 import type { SessionAssignment } from '../lib/timer/classify';
 import type { TimerParseErrorCode } from '../lib/timer/cstimer';
 import type { TimerExport } from '../lib/timer/types';
+import { findStaffed } from '../lib/wca/staff';
 import { loadCatalog } from '../lib/wca/catalog';
 import { loadPercentiles } from '../lib/wca/percentile';
 import { createWcaClient, WcaApiError } from '../lib/wca/client';
@@ -101,7 +102,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         (done, total) => setWca({ status: 'loading', me: me ?? undefined, progress: [done, total] }),
         catalog,
       );
-      setWca({ status: 'ready', me, data: { ...data, percentiles } });
+      const staff = catalog ? findStaffed(catalog.values(), data.person.person.name, new Date().toISOString().slice(0, 10)) : [];
+      setWca({ status: 'ready', me, data: { ...data, percentiles, staff } });
     } catch (e) {
       setWca({ status: 'error', message: e instanceof Error ? e.message : String(e), notFound: e instanceof WcaApiError && e.status === 404 });
     }

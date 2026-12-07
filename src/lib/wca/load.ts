@@ -1,5 +1,6 @@
 import { mapLimit, type WcaClient } from './client';
 import type { PercentileTable } from './percentile';
+import type { StaffedCompetition } from './staff';
 import type { WcaCompetition, WcaPersonResponse, WcaResult } from './types';
 
 export interface WcaData {
@@ -13,6 +14,8 @@ export interface WcaData {
   competitions: Map<string, WcaCompetition>;
   /** Table des percentiles mondiaux, absente si le fichier n'a pas pu être chargé. */
   percentiles?: PercentileTable | null;
+  /** Compétitions de l'année organisées ou déléguées (catalogue statique). */
+  staff?: StaffedCompetition[];
 }
 
 /** Les WCA ID de compétition finissent par leur année ("GanOpen2026"). */

@@ -3,7 +3,8 @@ import type { HomeVsComp } from '../lib/stats/cross';
 import type { EventStats, TrainingStats } from '../lib/stats/training';
 import type { WcaData } from '../lib/wca/load';
 import { percentileJumps, type PercentileJump } from '../lib/wca/percentile';
-import type { Season } from '../lib/wca/season';
+import type { CompetitionVisit, Season } from '../lib/wca/season';
+import type { StaffedCompetition } from '../lib/wca/staff';
 import type { DayPeriod } from '../lib/stats/activity';
 import { countWins, pickProfile, type Profile } from './profile';
 import { computeStyle, type Style } from '../lib/wca/style';
@@ -27,16 +28,18 @@ export interface StoryInput {
 
 
 export interface RecapTile {
-  key: 'competitions' | 'prs' | 'best' | 'wins' | 'km' | 'events' | 'practice' | 'solves' | 'single' | 'average' | 'activeDays' | 'streak' | 'longest' | 'countries' | 'officialSolves';
+  key: 'competitions' | 'prs' | 'staff' | 'best' | 'wins' | 'km' | 'events' | 'practice' | 'solves' | 'single' | 'average' | 'activeDays' | 'streak' | 'longest' | 'countries' | 'officialSolves';
   value: number;
   event?: string;
   avgSize?: 5 | 12 | 100;
 }
 
 export type CardSpec =
-  | { id: 'intro'; name: string; hasWca: boolean; hasTimer: boolean }
+  | { id: 'intro'; name: string; hasWca: boolean; hasTimer: boolean; mainEvent: EventId }
   | { id: 'competitions'; season: Season }
   | { id: 'route'; season: Season; home: StoryInput['home'] }
+  | { id: 'biggest'; biggest: Biggest }
+  | { id: 'staff'; staff: StaffedCompetition[] }
   | { id: 'events'; season: Season; style: Style }
   | { id: 'records'; season: Season; wca: WcaData; mainEvent: EventId }
   | { id: 'jump'; jumps: PercentileJump[] }
@@ -60,18 +63,25 @@ export function buildStory(input: StoryInput): CardSpec[] {
   const { season, training, wca, cross } = input;
   const hasComps = Boolean(season && wca && season.competitions.length > 0);
   const hasTimer = Boolean(training && training.totalSolves > 0);
-  const cards: CardSpec[] = [{ id: 'intro', name: input.name, hasWca: hasComps, hasTimer }];
+  const cards: CardSpec[] = [{ id: 'intro', name: input.name, hasWca: hasComps, hasTimer, mainEvent: input.mainEvent }];
+  const staff = wca?.staff ?? [];
   const style = hasComps && season && wca ? computeStyle(season, wca.results, wca.person, wca.percentiles) : null;
 
   if (hasComps && season && wca) {
     cards.push({ id: 'competitions', season });
     cards.push({ id: 'route', season, home: input.home });
+    const biggest = biggestCompetition(season, wca, input.mainEvent);
+    if (biggest) cards.push({ id: 'biggest', biggest });
+    if (staff.length) cards.push({ id: 'staff', staff });
     if (season.events.length && style) cards.push({ id: 'events', season, style });
     cards.push({ id: 'records', season, wca, mainEvent: input.mainEvent });
     const jumps = wca.percentiles ? percentileJumps(wca.percentiles, season.prs) : [];
     if (jumps.length) cards.push({ id: 'jump', jumps });
     if (season.highlight) cards.push({ id: 'highlight', season, wca });
   }
+
+  // Orga ou délégation sans avoir concouru dans l'année : la carte compte quand même.
+  if (!hasComps && staff.length) cards.push({ id: 'staff', staff });
 
   if (hasTimer && training) {
     cards.push({ id: 'training', training });
@@ -88,6 +98,47 @@ export function buildStory(input: StoryInput): CardSpec[] {
 
   cards.push({ id: 'recap', name: input.name, profile: pickProfile(training, season, wca, input.year, style), period: training?.activity.dominantPeriod ?? null, tiles: recapTiles(training, season, wca, input.mainEvent, style) });
   return cards;
+}
+
+export type RoundName = 'final' | 'first' | 'second' | 'semi';
+
+/** Types de tour WCA : 1/d/0/h premier tour, 2/e deuxième, 3/g demi-finale, f/c finale. */
+function roundName(id: string): RoundName {
+  return id === 'f' || id === 'c' ? 'final' : id === '2' || id === 'e' ? 'second' : id === '3' || id === 'g' ? 'semi' : 'first';
+}
+
+export interface Biggest {
+  visit: CompetitionVisit;
+  competitors: number;
+  countries: number;
+  /** Meilleure place à cette compétition, en finale si possible. */
+  best: { event: string; pos: number; round: RoundName } | null;
+  /** La plus petite de l'année, pour l'écart. */
+  smallest: { name: string; competitors: number } | null;
+}
+
+/** Carte « Ta plus grande compétition » : au moins deux compétitions dont on connaît l'affluence. */
+export const MIN_COMPS_FOR_BIGGEST = 2;
+
+export function biggestCompetition(season: Season, wca: WcaData, mainEvent?: string): Biggest | null {
+  const known = season.competitions.filter((v) => (v.competition.competitors ?? 0) > 0);
+  if (known.length < MIN_COMPS_FOR_BIGGEST) return null;
+  const sorted = [...known].sort((a, b) => b.competition.competitors! - a.competition.competitors!);
+  const top = sorted[0]!;
+  const low = sorted[sorted.length - 1]!;
+  // Meilleure place : en finale si possible, sinon au meilleur tour atteint.
+  const rounds = wca.results.filter((r) => r.competition_id === top.competition.id && r.best !== 0 && r.pos > 0);
+  const isFinal = (id: string) => id === 'f' || id === 'c';
+  rounds.sort((a, b) => Number(isFinal(b.round_type_id)) - Number(isFinal(a.round_type_id)) || a.pos - b.pos || Number(b.event_id === mainEvent) - Number(a.event_id === mainEvent));
+  const r0 = rounds[0];
+  const best = r0 ? { event: r0.event_id, pos: r0.pos, round: roundName(r0.round_type_id) } : null;
+  return {
+    visit: top,
+    competitors: top.competition.competitors!,
+    countries: top.competition.countries ?? 0,
+    best,
+    smallest: low !== top && low.competition.competitors! < top.competition.competitors! ? { name: low.competition.name, competitors: low.competition.competitors! } : null,
+  };
 }
 
 /**
@@ -118,6 +169,7 @@ function recapTiles(training: TrainingStats | null, season: Season | null, wca: 
     const wins = wca ? countWins(season, wca) : 0;
     wcaTiles.push({ key: 'competitions', value: season.competitions.length });
     wcaTiles.push({ key: 'prs', value: season.prs.length });
+    if (wca?.staff?.length) wcaTiles.push({ key: 'staff', value: wca.staff.length });
     // Meilleure épreuve au classement mondial (top X %).
     if (style?.bestEvent?.best?.share != null) wcaTiles.push({ key: 'best', value: style.bestEvent.best.share, event: style.bestEvent.event });
     if (wins > 0) wcaTiles.push({ key: 'wins', value: wins });

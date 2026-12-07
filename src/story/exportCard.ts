@@ -6,8 +6,11 @@ const EXPORT_RATIO = 1080 / 405;
  * Exporte une carte en PNG 1080 × 1920. Les éléments marqués
  * data-export-ignore (barre de progression, boutons) sont retirés.
  * `share` ouvre le partage natif quand il accepte les fichiers, sinon télécharge.
+ * `auto` partage sur téléphone (écran tactile) et télécharge sur ordinateur :
+ * sur Mac, le partage natif ne propose pas d'enregistrer dans Téléchargements.
  */
-export async function exportCard(node: HTMLElement, fileName: string, mode: 'share' | 'download', title: string): Promise<void> {
+export async function exportCard(node: HTMLElement, fileName: string, mode: 'share' | 'download' | 'auto', title: string): Promise<void> {
+  if (mode === 'auto') mode = isTouchDevice() ? 'share' : 'download';
   const blob = await toBlob(node, {
     pixelRatio: EXPORT_RATIO,
     cacheBust: true,
@@ -25,4 +28,8 @@ export async function exportCard(node: HTMLElement, fileName: string, mode: 'sha
   a.download = file.name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function isTouchDevice(): boolean {
+  return typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 }

@@ -64,7 +64,7 @@
     "city": "Your city",
     "firstName": "Your first name",
     "optional": "(optional)",
-    "cityPlaceholder": "e.g. Massy or 91300",
+    "cityPlaceholder": "e.g. Lyon or 69001",
     "firstNamePlaceholder": "e.g. Alex",
     "cityHint": "Type a name or a postal code, then pick from the list. Only used to count your km.",
     "citySearching": "Searching…",
@@ -131,7 +131,9 @@
     "pause": "Pause",
     "play": "Play",
     "progress": "Card {{n}} of {{total}}",
-    "saveCard": "Save this card as an image"
+    "saveCard": "Save this card as an image",
+    "saving": "Creating the image…",
+    "saved": "Image saved"
   },
   "cards": {
     "intro": {
@@ -210,7 +212,15 @@
       "more_one": "And {{count}} more PR this year.",
       "more_other": "And {{count}} more PRs this year.",
       "groupCount_one": "{{count}} PR",
-      "groupCount_other": "{{count}} PRs"
+      "groupCount_other": "{{count}} PRs",
+      "comment": {
+        "main_single": "{{event}}, your main event: your single went from {{from}} to {{to}}.",
+        "main_average": "{{event}}, your main event: your average went from {{from}} to {{to}}.",
+        "mainFirst": "{{event}}, your main event: your first official results this year.",
+        "progress_single": "{{event}} is where you improved the most: from top {{from}} to top {{to}} worldwide in single.",
+        "progress_average": "{{event}} is where you improved the most: from top {{from}} to top {{to}} worldwide in average.",
+        "most": "{{event}} is where you broke the most PRs: {{count}} this year."
+      }
     },
     "highlight": {
       "eyebrow": "YOUR BIG MOMENT",
@@ -316,7 +326,7 @@
         "podiums": "Podium collector.",
         "globetrotter": "Globetrotter.",
         "prMachine": "PR machine.",
-        "allRounder": "Jack of all events.",
+        "allRounder": "All-rounder.",
         "grinder_night": "Night grinder.",
         "grinder_morning": "Morning grinder.",
         "grinder_afternoon": "Afternoon grinder.",
@@ -329,7 +339,8 @@
         "period_evening": "Evening crew.",
         "rising": "On the rise.",
         "chill": "Easygoing, no pressure.",
-        "specialist": "Specialist."
+        "specialist": "Specialist.",
+        "organizer": "Community pillar."
       },
       "tiles": {
         "competitions_one": "competition",
@@ -354,7 +365,9 @@
         "km": "km traveled",
         "events_one": "event",
         "events_other": "events",
-        "best": "worldwide in {{event}}, your best event"
+        "best": "worldwide in {{event}}, your best event",
+        "staff_one": "competition behind the scenes",
+        "staff_other": "competitions behind the scenes"
       },
       "share": "Share",
       "image": "Image",
@@ -375,7 +388,13 @@
         "rising_one": "{{n}} competition this year, and it's only the start.",
         "rising_other": "{{n}} competitions this year, and it's only the start.",
         "specialist": "{{event}} above all.",
-        "specialistTop": "{{event}} above all, and top {{pct}} worldwide."
+        "specialistTop": "{{event}} above all, and top {{pct}} worldwide.",
+        "organizer_organized_one": "{{n}} competition organized in {{year}}.",
+        "organizer_organized_other": "{{n}} competitions organized in {{year}}.",
+        "organizer_delegated_one": "{{n}} competition delegated in {{year}}.",
+        "organizer_delegated_other": "{{n}} competitions delegated in {{year}}.",
+        "organizer_both_one": "{{n}} competition organized or delegated in {{year}}.",
+        "organizer_both_other": "{{n}} competitions organized or delegated in {{year}}."
       }
     },
     "jump": {
@@ -399,6 +418,37 @@
       "share": "of your solves are drills.",
       "main": "{{n}} solves of {{name}}: your real main.",
       "list": "YOUR MOST PLAYED DRILLS"
+    },
+    "biggest": {
+      "eyebrow": "YOUR BIGGEST COMPETITION",
+      "competitors_one": "competitor",
+      "competitors_other": "competitors",
+      "countries_one": "from {{count}} country.",
+      "countries_other": "from {{count}} countries.",
+      "you": "Your best placing: {{pos}} in {{event}}{{round}}.",
+      "smallest_one": "The smallest: {{name}}, {{count}} competitor.",
+      "smallest_other": "The smallest: {{name}}, {{count}} competitors.",
+      "round": {
+        "final": ", in the final",
+        "first": ", in the first round",
+        "second": ", in the second round",
+        "semi": ", in the semi-final"
+      }
+    },
+    "staff": {
+      "eyebrow": "BEHIND THE SCENES",
+      "organized_one": "competition\norganized.",
+      "organized_other": "competitions\norganized.",
+      "delegated_one": "competition\ndelegated.",
+      "delegated_other": "competitions\ndelegated.",
+      "both_one": "competition\nbehind the scenes.",
+      "both_other": "competitions\nbehind the scenes.",
+      "split": "{{organized}} as organizer, {{delegated}} as delegate.",
+      "people": "{{n}} competitors welcomed.",
+      "thanks": "No volunteers, no competitions. Thank you.",
+      "orga": "Organizer",
+      "delegate": "Delegate",
+      "competitors": "{{count}} competitors"
     }
   },
   "editor": {

@@ -10,6 +10,7 @@ import type { Style } from '../lib/wca/style';
  */
 
 export type ProfileKey =
+  | 'organizer'
   | 'podiums'
   | 'globetrotter'
   | 'prMachine'
@@ -44,12 +45,19 @@ export const PROFILE_RULES = {
   competitions: 8,
   drillShare: 0.5,
   drillSolves: 200,
+  staff: 2,
 } as const;
 
 export function pickProfile(training: TrainingStats | null, season: Season | null, wca: WcaData | null, year: number, style: Style | null = null): Profile {
   const R = PROFILE_RULES;
   const comps = season?.competitions.length ?? 0;
   const hasTimer = Boolean(training && training.totalSolves > 0);
+  // Organiser ou déléguer plusieurs compétitions dans l'année, c'est rare : ça passe avant tout.
+  const staff = wca?.staff ?? [];
+  if (staff.length >= R.staff) {
+    const role = !staff.some((s) => s.delegate) ? 'organized' : !staff.some((s) => s.organizer) ? 'delegated' : 'both';
+    return { key: 'organizer', reason: { key: `organizer_${role}`, values: { count: staff.length, year } } };
+  }
 
   if (season && wca && comps > 0) {
     const wins = countWins(season, wca);

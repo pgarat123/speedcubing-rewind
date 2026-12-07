@@ -50,6 +50,9 @@ export function CardFrame({ theme, chrome, children, cardRef }: { theme: Theme; 
   const ownRef = useRef<HTMLDivElement>(null);
   const ref = cardRef ?? ownRef;
   const [exporting, setExporting] = useState(false);
+  // Pendant l'export et un court instant après (le temps de lire la confirmation), la story ne bouge plus.
+  const [saved, setSaved] = useState(false);
+  const paused = chrome.paused || exporting || saved;
   const dark = theme.fg === '#0F0F12';
   const segOff = dark ? 'rgba(15,15,18,.22)' : 'rgba(246,244,238,.28)';
   return (
@@ -66,7 +69,7 @@ export function CardFrame({ theme, chrome, children, cardRef }: { theme: Theme; 
                 {i === chrome.index && (
                   <div
                     key={`${chrome.index}`}
-                    className={`h-full w-full ${chrome.durationMs ? 'seg-fill' : ''} ${chrome.paused ? 'paused' : ''}`}
+                    className={`h-full w-full ${chrome.durationMs ? 'seg-fill' : ''} ${paused ? 'paused' : ''}`}
                     style={{ background: theme.fg, '--seg-duration': `${chrome.durationMs ?? 0}ms` } as CSSProperties}
                     onAnimationEnd={chrome.onDone}
                   />
@@ -87,7 +90,12 @@ export function CardFrame({ theme, chrome, children, cardRef }: { theme: Theme; 
                   e.stopPropagation();
                   if (!ref.current) return;
                   setExporting(true);
-                  void exportCard(ref.current, `speedcubing-rewind-${YEAR}-${chrome.index + 1}.png`, 'share', t('cards.recap.shareText', { year: YEAR })).finally(() => setExporting(false));
+                  void exportCard(ref.current, `speedcubing-rewind-${YEAR}-${chrome.index + 1}.png`, 'auto', t('cards.recap.shareText', { year: YEAR }))
+                    .then(() => {
+                      setSaved(true);
+                      window.setTimeout(() => setSaved(false), 2500);
+                    })
+                    .finally(() => setExporting(false));
                 }}
                 className="flex size-11 cursor-pointer items-center justify-center disabled:opacity-40"
               >
@@ -109,6 +117,13 @@ export function CardFrame({ theme, chrome, children, cardRef }: { theme: Theme; 
           </div>
         </div>
         {children}
+        {(exporting || saved) && (
+          <div data-export-ignore="true" role="status" className="pointer-events-none absolute inset-x-0 top-[66px] z-10 flex justify-center">
+            <span className="rounded-full bg-ink/90 px-4 py-2 text-[13px] font-bold text-paper shadow-[0_8px_24px_rgba(0,0,0,.35)]">
+              {exporting ? t('story.saving') : t('story.saved')}
+            </span>
+          </div>
+        )}
       </div>
     </ThemeCtx.Provider>
   );
@@ -164,6 +179,29 @@ export function Hero({ children, size, className = '', style, mono = false }: { 
     >
       {children}
     </div>
+  );
+}
+
+/**
+ * Titre sur plusieurs lignes dont la taille baisse tant qu'un mot dépasse
+ * la largeur ("communauté." à 46 px ne tient pas sur une ligne de carte).
+ */
+export function FitTitle({ children, size, className = '' }: { children: ReactNode; size: number; className?: string }) {
+  const ref = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let px = size;
+    el.style.fontSize = `${px}px`;
+    while (el.scrollWidth > el.clientWidth && px > size * 0.6) {
+      px -= 2;
+      el.style.fontSize = `${px}px`;
+    }
+  });
+  return (
+    <h2 ref={ref} className={className} style={{ fontSize: size }}>
+      {children}
+    </h2>
   );
 }
 

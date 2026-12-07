@@ -64,7 +64,7 @@
     "city": "Ta ville",
     "firstName": "Ton prénom",
     "optional": "(facultatif)",
-    "cityPlaceholder": "Ex. Massy ou 91300",
+    "cityPlaceholder": "Ex. Lyon ou 69001",
     "firstNamePlaceholder": "Ex. Alex",
     "cityHint": "Tape un nom ou un code postal, puis choisis dans la liste. Sert seulement à compter tes km.",
     "citySearching": "Recherche…",
@@ -131,7 +131,9 @@
     "pause": "Pause",
     "play": "Lecture",
     "progress": "Carte {{n}} sur {{total}}",
-    "saveCard": "Enregistrer cette carte en image"
+    "saveCard": "Enregistrer cette carte en image",
+    "saving": "Création de l'image…",
+    "saved": "Image enregistrée"
   },
   "cards": {
     "intro": {
@@ -187,7 +189,7 @@
     "events": {
       "eyebrow": "TES ÉPREUVES",
       "style": {
-        "allRounder": "Touche-à-tout.",
+        "allRounder": "Polyvalent.",
         "balanced": "Profil équilibré.",
         "specialist": "Spécialiste {{event}}."
       },
@@ -210,7 +212,15 @@
       "more_one": "Et {{count}} autre PR cette année.",
       "more_other": "Et {{count}} autres PR cette année.",
       "groupCount_one": "{{count}} PR",
-      "groupCount_other": "{{count}} PR"
+      "groupCount_other": "{{count}} PR",
+      "comment": {
+        "main_single": "{{event}}, ton épreuve principale : ton single passe de {{from}} à {{to}}.",
+        "main_average": "{{event}}, ton épreuve principale : ta moyenne passe de {{from}} à {{to}}.",
+        "mainFirst": "{{event}}, ton épreuve principale : tes premiers résultats officiels cette année.",
+        "progress_single": "C'est en {{event}} que tu as le plus progressé : du top {{from}} au top {{to}} mondial en single.",
+        "progress_average": "C'est en {{event}} que tu as le plus progressé : du top {{from}} au top {{to}} mondial en moyenne.",
+        "most": "C'est en {{event}} que tu as battu le plus de PR : {{count}} cette année."
+      }
     },
     "highlight": {
       "eyebrow": "TON MOMENT FORT",
@@ -316,7 +326,7 @@
         "podiums": "Collection de podiums.",
         "globetrotter": "Globe-trotter.",
         "prMachine": "Machine à PR.",
-        "allRounder": "Touche-à-tout.",
+        "allRounder": "Polyvalent.",
         "grinder_night": "Grinder nocturne.",
         "grinder_morning": "Grinder matinal.",
         "grinder_afternoon": "Grinder de l'aprem.",
@@ -329,7 +339,8 @@
         "period_evening": "Team soirée.",
         "rising": "En pleine progression.",
         "chill": "Tranquille, sans pression.",
-        "specialist": "Spécialiste."
+        "specialist": "Spécialiste.",
+        "organizer": "Pilier de la communauté."
       },
       "tiles": {
         "competitions_one": "compétition",
@@ -354,7 +365,9 @@
         "km": "km parcourus",
         "events_one": "épreuve",
         "events_other": "épreuves",
-        "best": "mondial en {{event}}, ta meilleure épreuve"
+        "best": "mondial en {{event}}, ta meilleure épreuve",
+        "staff_one": "compétition en coulisses",
+        "staff_other": "compétitions en coulisses"
       },
       "share": "Partager",
       "image": "Image",
@@ -375,7 +388,13 @@
         "rising_one": "{{n}} compétition cette année, et ce n'est que le début.",
         "rising_other": "{{n}} compétitions cette année, et ce n'est que le début.",
         "specialist": "Le {{event}} avant tout.",
-        "specialistTop": "Le {{event}} avant tout, et top {{pct}} mondial."
+        "specialistTop": "Le {{event}} avant tout, et top {{pct}} mondial.",
+        "organizer_organized_one": "{{n}} compétition organisée en {{year}}.",
+        "organizer_organized_other": "{{n}} compétitions organisées en {{year}}.",
+        "organizer_delegated_one": "{{n}} compétition déléguée en {{year}}.",
+        "organizer_delegated_other": "{{n}} compétitions déléguées en {{year}}.",
+        "organizer_both_one": "{{n}} compétition organisée ou déléguée en {{year}}.",
+        "organizer_both_other": "{{n}} compétitions organisées ou déléguées en {{year}}."
       }
     },
     "jump": {
@@ -399,6 +418,37 @@
       "share": "de tes solves sont des drills.",
       "main": "{{n}} solves de {{name}} : ton vrai main.",
       "list": "TES DRILLS LES PLUS JOUÉS"
+    },
+    "biggest": {
+      "eyebrow": "TA PLUS GRANDE COMPÉTITION",
+      "competitors_one": "compétiteur",
+      "competitors_other": "compétiteurs",
+      "countries_one": "venu de {{count}} pays.",
+      "countries_other": "venus de {{count}} pays.",
+      "you": "Ta meilleure place : {{pos}} en {{event}}{{round}}.",
+      "smallest_one": "La plus petite : {{name}}, {{count}} compétiteur.",
+      "smallest_other": "La plus petite : {{name}}, {{count}} compétiteurs.",
+      "round": {
+        "final": ", en finale",
+        "first": ", au premier tour",
+        "second": ", au deuxième tour",
+        "semi": ", en demi-finale"
+      }
+    },
+    "staff": {
+      "eyebrow": "EN COULISSES",
+      "organized_one": "compétition\norganisée.",
+      "organized_other": "compétitions\norganisées.",
+      "delegated_one": "compétition\ndéléguée.",
+      "delegated_other": "compétitions\ndéléguées.",
+      "both_one": "compétition\nen coulisses.",
+      "both_other": "compétitions\nen coulisses.",
+      "split": "{{organized}} en organisation, {{delegated}} en délégation.",
+      "people": "{{n}} compétiteurs accueillis.",
+      "thanks": "Sans les bénévoles, pas de compétitions. Merci.",
+      "orga": "Organisation",
+      "delegate": "Délégation",
+      "competitors": "{{count}} compétiteurs"
     }
   },
   "editor": {

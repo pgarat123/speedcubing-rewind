@@ -43,3 +43,37 @@ export function groupPrs(prs: readonly PrBroken[], mainEvent?: string): PrGroup[
     (a, b) => Number(b.event === mainEvent) - Number(a.event === mainEvent) || b.count - a.count || firstSeen.indexOf(a.event) - firstSeen.indexOf(b.event),
   );
 }
+
+/**
+ * Commentaire sous les PR battus, par ordre de préférence :
+ * 1. l'épreuve principale, si elle a des PR (moyenne d'abord) ;
+ * 2. l'épreuve où l'on a le plus progressé au classement mondial ;
+ * 3. l'épreuve où l'on a battu le plus de PR.
+ */
+export type PrComment =
+  | { key: 'main'; event: string; kind: RecordKind; from: number; to: number }
+  | { key: 'mainFirst'; event: string }
+  | { key: 'progress'; event: string; kind: RecordKind; from: number; to: number }
+  | { key: 'most'; event: string; count: number };
+
+/** Progression mondiale minimale pour en parler : un tiers des gens devant dépassés. */
+export const MIN_COMMENT_GAIN = 0.3;
+
+export function prComment(
+  groups: readonly PrGroup[],
+  mainEvent: string | undefined,
+  jumps: readonly { pr: { event: string; kind: RecordKind }; from: number | null; to: number; gain: number }[],
+): PrComment | null {
+  const main = groups.find((g) => g.event === mainEvent);
+  if (main) {
+    const chain = main.chains.find((c) => c.kind === 'average') ?? main.chains[0]!;
+    const from = chain.start ?? (chain.steps.length > 1 ? chain.steps[0]! : null);
+    const to = chain.steps[chain.steps.length - 1]!;
+    return from === null ? { key: 'mainFirst', event: main.event } : { key: 'main', event: main.event, kind: chain.kind, from, to };
+  }
+  const best = [...jumps].filter((j) => j.from !== null && j.gain >= MIN_COMMENT_GAIN).sort((a, b) => b.gain - a.gain)[0];
+  if (best) return { key: 'progress', event: best.pr.event, kind: best.pr.kind, from: best.from!, to: best.to };
+  const most = [...groups].sort((a, b) => b.count - a.count)[0];
+  if (most && most.count >= 2 && groups.filter((g) => g.count === most.count).length === 1) return { key: 'most', event: most.event, count: most.count };
+  return null;
+}

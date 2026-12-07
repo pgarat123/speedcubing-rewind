@@ -58,4 +58,10 @@ export interface WcaCompetition {
   latitude_degrees: number;
   longitude_degrees: number;
   event_ids: string[];
+  /** Noms des organisateurs et délégués (catalogue statique seulement). */
+  organizers?: string[];
+  delegates?: string[];
+  /** Compétiteurs classés et pays représentés, 0 si résultats pas encore publiés. */
+  competitors?: number;
+  countries?: number;
 }

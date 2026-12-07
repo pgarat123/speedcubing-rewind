@@ -6,9 +6,11 @@ import type { CardSpec } from '../build';
 import { CardFrame, Eyebrow, Hero, Reveal, ScrollList, Spacer, THEMES, type ChromeProps } from '../CardFrame';
 import { useFmt, type Fmt } from '../fmt';
 import { mbldDelta } from '../../lib/format';
-import { groupPrs } from '../prGroups';
+import { groupPrs, prComment } from '../prGroups';
+import { percentileJumps } from '../../lib/wca/percentile';
 import { distanceScale } from '../distance';
 import { ChevronRight } from '../../ui/icons';
+import { PuzzleArt } from '../PuzzleArt';
 
 /** "Urnieta, Gipuzkoa" → "Urnieta" : la WCA ajoute parfois la région au nom de ville. */
 export function cityName(city: string): string {
@@ -17,18 +19,16 @@ export function cityName(city: string): string {
 
 type Props<K extends CardSpec['id']> = { card: Extract<CardSpec, { id: K }>; chrome: ChromeProps };
 
-const STICKERS = ['#FFD23F', '#2457E6', '#F6F4EE', '#FF4D3D', '#21C16B', '#FF8A1F', '#2457E6', '#26262D', '#FFD23F'];
 
 export function IntroCard({ card, chrome }: Props<'intro'>) {
   const { t } = useTranslation();
   const sources = card.hasWca && card.hasTimer ? 'both' : card.hasWca ? 'wca' : 'timer';
   return (
     <CardFrame theme={THEMES.ink} chrome={chrome}>
-      <Reveal className="mt-7 grid w-[240px] origin-top-left -rotate-7 grid-cols-3 gap-2">
-        {STICKERS.map((c, i) => (
-          <div key={i} className="h-[74px] rounded-2xl" style={{ background: c }} />
-        ))}
-      </Reveal>
+      {/* Une face de l'épreuve principale, aux couleurs standard du puzzle. */}
+      <div className="mt-5 w-fit origin-top-left -rotate-7">
+        <PuzzleArt event={card.mainEvent} />
+      </div>
       <Spacer />
       <div className="flex flex-col gap-4">
         <Reveal step={1}>
@@ -281,6 +281,17 @@ export function RecordsCard({ card, chrome }: Props<'records'>) {
   }
 
   const groups = groupPrs(prs, card.mainEvent);
+  const comment = prComment(groups, card.mainEvent, card.wca.percentiles ? percentileJumps(card.wca.percentiles, prs) : []);
+  let commentText: string | null = null;
+  if (comment?.key === 'main') {
+    commentText = t(`cards.records.comment.main_${comment.kind}`, { event: f.event(comment.event), from: f.wca(comment.event, comment.from, comment.kind), to: f.wca(comment.event, comment.to, comment.kind) });
+  } else if (comment?.key === 'mainFirst') {
+    commentText = t('cards.records.comment.mainFirst', { event: f.event(comment.event) });
+  } else if (comment?.key === 'progress') {
+    commentText = t(`cards.records.comment.progress_${comment.kind}`, { event: f.event(comment.event), from: f.top(comment.from), to: f.top(comment.to) });
+  } else if (comment?.key === 'most') {
+    commentText = t('cards.records.comment.most', { event: f.event(comment.event), count: comment.count });
+  }
   return (
     <CardFrame theme={THEMES.record} chrome={chrome}>
       <Eyebrow>{t('cards.records.eyebrow')}</Eyebrow>
@@ -323,6 +334,11 @@ export function RecordsCard({ card, chrome }: Props<'records'>) {
           ))}
         </ScrollList>
       </Reveal>
+      {commentText && (
+        <Reveal step={3}>
+          <p className="mt-3 rounded-xl bg-ink px-3.5 py-2.5 text-[15px] leading-[1.35] font-semibold text-paper">{commentText}</p>
+        </Reveal>
+      )}
     </CardFrame>
   );
 }
@@ -456,6 +472,85 @@ export function JumpCard({ card, chrome }: Props<'jump'>) {
       )}
       <Spacer />
       <p className="m-0 text-[11px] leading-[1.4] text-quiet">{t('cards.jump.foot')}</p>
+    </CardFrame>
+  );
+}
+
+export function BiggestCard({ card, chrome }: Props<'biggest'>) {
+  const { t } = useTranslation();
+  const f = useFmt();
+  const b = card.biggest;
+  const c = b.visit.competition;
+  return (
+    <CardFrame theme={THEMES.time} chrome={chrome}>
+      <Eyebrow>{t('cards.biggest.eyebrow')}</Eyebrow>
+      <Reveal step={1} className="mt-2">
+        <Hero size={170}>{f.int(b.competitors)}</Hero>
+        <p className="mt-1 text-[28px] leading-[1.05] font-extrabold [font-stretch:110%]">
+          {t('cards.biggest.competitors', { count: b.competitors })}
+          {b.countries > 1 && <> {t('cards.biggest.countries', { count: b.countries })}</>}
+        </p>
+      </Reveal>
+      <Reveal step={2}>
+        <div className="mt-6 rounded-2xl bg-ink px-4 py-3.5 text-paper">
+          <div className="text-lg leading-tight font-bold">{c.name}</div>
+          <div className="mt-0.5 text-sm text-quiet">
+            {cityName(c.city)} · {f.date(c.start_date)}
+          </div>
+        </div>
+      </Reveal>
+      <Spacer />
+      <Reveal step={3} className="flex flex-col gap-2">
+        {b.best && <p className="text-[19px] leading-[1.3] font-bold">{t('cards.biggest.you', { pos: f.ordinal(b.best.pos), event: f.event(b.best.event), round: t(`cards.biggest.round.${b.best.round}`) })}</p>}
+        {b.smallest && <p className="text-[15px] leading-[1.35] font-semibold" style={{ color: THEMES.time.quiet }}>{t('cards.biggest.smallest', { name: b.smallest.name, count: b.smallest.competitors })}</p>}
+      </Reveal>
+    </CardFrame>
+  );
+}
+
+export function StaffCard({ card, chrome }: Props<'staff'>) {
+  const { t } = useTranslation();
+  const f = useFmt();
+  const list = card.staff;
+  const n = list.length;
+  const organized = list.filter((s) => s.organizer).length;
+  const delegated = list.filter((s) => s.delegate).length;
+  const kind = delegated === 0 ? 'organized' : organized === 0 ? 'delegated' : 'both';
+  const people = list.reduce((sum, s) => sum + (s.competition.competitors ?? 0), 0);
+  const theme = THEMES.habit;
+  return (
+    <CardFrame theme={theme} chrome={chrome}>
+      <Eyebrow>{t('cards.staff.eyebrow')}</Eyebrow>
+      <Reveal step={1} className="mt-1 flex items-end gap-4">
+        <Hero size={170}>{n}</Hero>
+        <p className="mb-3 text-[28px] leading-[1.05] font-extrabold whitespace-pre-line [font-stretch:110%]">{t(`cards.staff.${kind}`, { count: n })}</p>
+      </Reveal>
+      <Reveal step={2}>
+        {kind === 'both' && <p className="mt-3 text-[17px] leading-[1.3] font-bold">{t('cards.staff.split', { organized, delegated })}</p>}
+        {people > 0 && <p className="mt-2 text-[22px] leading-[1.2] font-extrabold">{t('cards.staff.people', { n: f.int(people) })}</p>}
+      </Reveal>
+      <Reveal step={3} className="mt-5 flex min-h-0 flex-1 flex-col">
+        <ScrollList className="flex-1" fade={theme.bg}>
+          <div className="flex flex-col pb-1">
+            {list.map((s) => (
+              <div key={s.competition.id} className="border-b-[1.5px] border-[rgba(15,15,18,.25)] py-2.5">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="truncate text-[16px] font-extrabold">{s.competition.name}</span>
+                  {(s.competition.competitors ?? 0) > 0 && <span className="shrink-0 text-xs font-bold" style={{ color: theme.quiet }}>{t('cards.staff.competitors', { count: s.competition.competitors })}</span>}
+                </div>
+                <div className="mt-1 flex items-center gap-1.5">
+                  <span className="text-[13px] font-semibold" style={{ color: theme.quiet }}>{cityName(s.competition.city)} · {f.date(s.competition.start_date)}</span>
+                  {s.organizer && <span className="rounded-md bg-ink px-1.5 py-0.5 text-[11px] font-bold text-paper">{t('cards.staff.orga')}</span>}
+                  {s.delegate && <span className="rounded-md bg-ink px-1.5 py-0.5 text-[11px] font-bold text-paper">{t('cards.staff.delegate')}</span>}
+                </div>
+              </div>
+            ))}
+          </div>
+        </ScrollList>
+      </Reveal>
+      <Reveal step={4}>
+        <p className="mt-4 text-[15px] leading-[1.35] font-bold">{t('cards.staff.thanks')}</p>
+      </Reveal>
     </CardFrame>
   );
 }

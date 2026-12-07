@@ -3,7 +3,8 @@
     python3 scripts/build_data.py [année]
 
 - public/data/competitions-<année>.json : compétitions de l'année (date, ville,
-  pays, coordonnées). Évite un appel API par compétition, l'API WCA limitant
+  pays, coordonnées, épreuves, organisateurs et délégués, nombre de compétiteurs
+  et de pays). Évite un appel API par compétition, l'API WCA limitant
   fortement le débit.
 - public/data/percentiles.json : pour chaque épreuve et type (single, moyenne),
   le temps atteint à chaque part du classement mondial ("shares"). Les parts
@@ -22,6 +23,8 @@ from wca_export import open_export, read_tsv  # noqa: E402
 
 OUT = Path(__file__).resolve().parent.parent / "public" / "data"
 import math
+import re
+from collections import defaultdict
 
 # Parts du classement : 700 points géométriques de 0,01 % à 100 % (écart relatif ~1,3 %).
 SHARES = [10 ** (-4 + 4 * i / 699) for i in range(700)]
@@ -39,9 +42,34 @@ def build_competitions(z, year: int, iso2: dict[str, str]) -> list:
             round(int(c["latitude_microdegrees"]) / 1e6, 4), round(int(c["longitude_microdegrees"]) / 1e6, 4),
             # Épreuves proposées, pour comparer ce qu'on fait à ce qui était possible.
             c["event_specs"].split(),
+            # Équipe : noms seulement (l'export contient aussi des e-mails, jamais gardés).
+            staff_names(c["organizers"]),
+            staff_names(c["delegates"]),
         ])
     rows.sort(key=lambda r: (r[4], r[0]))
     return rows
+
+
+STAFF = re.compile(r"\[\{([^}]*)\}")
+
+
+def staff_names(field: str) -> list[str]:
+    return [m.strip() for m in STAFF.findall(field) if m.strip()]
+
+
+def add_attendance(z, rows: list) -> None:
+    """Ajoute à chaque compétition son nombre de compétiteurs et de pays
+    représentés (lecture complète de la table des résultats, ~120 Mo)."""
+    ids = {r[0] for r in rows}
+    people: dict[str, set] = defaultdict(set)
+    countries: dict[str, set] = defaultdict(set)
+    for r in read_tsv(z, "WCA_export_results.tsv"):
+        cid = r["competition_id"]
+        if cid in ids:
+            people[cid].add(r["person_id"])
+            countries[cid].add(r["person_country_id"])
+    for r in rows:
+        r.extend([len(people[r[0]]), len(countries[r[0]])])
 
 
 def build_percentiles(z) -> dict:
@@ -68,8 +96,10 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
 
     comps = build_competitions(z, year, iso2)
+    add_attendance(z, comps)
+    fields = ["id", "name", "city", "country_iso2", "start_date", "end_date", "lat", "lon", "event_ids", "organizers", "delegates", "competitors", "countries"]
     (OUT / f"competitions-{year}.json").write_text(
-        json.dumps({"export_date": export_date, "fields": ["id", "name", "city", "country_iso2", "start_date", "end_date", "lat", "lon", "event_ids"], "rows": comps}, ensure_ascii=False, separators=(",", ":"))
+        json.dumps({"export_date": export_date, "fields": fields, "rows": comps}, ensure_ascii=False, separators=(",", ":"))
     )
     print(f"{len(comps)} compétitions {year}")
 
