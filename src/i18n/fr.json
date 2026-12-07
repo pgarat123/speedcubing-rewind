@@ -309,7 +309,7 @@
       "list": "COMPÉTITION PAR COMPÉTITION",
       "row": "maison {{home}} · compétition {{comp}}",
       "gapLabel": "par moyenne en compétition, par rapport à la maison.",
-      "calmest": "Ta compétition la plus sereine : {{place}} ({{delta}})."
+      "how": "Calcul : pour chaque compétition, la moyenne de tes moyennes officielles, comparée à ta moyenne à la maison sur les 30 jours d'avant. Le chiffre du haut est la moyenne de ces écarts."
     },
     "recap": {
       "eyebrow": "{{name}} · TON ANNÉE {{year}}",
@@ -392,7 +392,7 @@
         "organizer_both_other": "{{n}} compétitions organisées ou déléguées en {{year}}.",
         "elite": "Top {{pct}} mondial en {{event}}."
       },
-      "also": "Aussi : {{list}}."
+      "also": "Bonus : {{list}}."
     },
     "jump": {
       "eyebrow": "PLUS GROSSE PROGRESSION",

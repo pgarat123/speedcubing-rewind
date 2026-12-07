@@ -2,7 +2,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import type { TimeGroup } from '../../lib/stats/training';
 import { useApp } from '../../state/app';
 import type { CardSpec } from '../build';
-import { CardFrame, CountUp, cleanName, Eyebrow, Hero, Reveal, ScrollList, Spacer, THEMES, type ChromeProps } from '../CardFrame';
+import { CardFrame, CountUp, Stagger, cleanName, Eyebrow, Hero, Reveal, ScrollList, Spacer, THEMES, type ChromeProps } from '../CardFrame';
 import { useFmt } from '../fmt';
 
 type Props<K extends CardSpec['id']> = { card: Extract<CardSpec, { id: K }>; chrome: ChromeProps };
@@ -204,7 +204,8 @@ export function ProgressCard({ card, chrome }: Props<'progress'>) {
     <CardFrame theme={THEMES.habit} chrome={chrome}>
       <Eyebrow>{t('cards.progress.eyebrow')}</Eyebrow>
       <Reveal step={1} className="mt-3">
-        <Hero size={104} mono>{f.time(bestAvg)}</Hero>
+        {/* Le temps descend jusqu'au PB, comme un chrono qui s'améliore. */}
+        <Hero size={104} mono>{bestAvg === null ? '–' : <CountUp value={bestAvg} from={bestAvg * 1.6} duration={1600} format={(v) => f.time(v)} />}</Hero>
       </Reveal>
       <Reveal step={2}>
         <p className="mt-3 text-[24px] leading-[1.15] font-extrabold [font-stretch:110%]">{t('cards.progress.best', { n, event: f.event(e.event) })}</p>
@@ -213,11 +214,11 @@ export function ProgressCard({ card, chrome }: Props<'progress'>) {
       <Reveal step={3} className="mt-6">
         <p className="mb-2 text-xs font-bold tracking-[0.1em] text-[#0E3B21]">{t('cards.progress.bests')}</p>
         <div className="grid grid-cols-4 gap-2">
-          {pbs.map(([k, v]) => (
-            <div key={k} className="rounded-xl bg-ink px-2.5 py-2.5 text-paper">
+          {pbs.map(([k, v], i) => (
+            <Stagger key={k} i={i} step={3} gap={0.18} className="rounded-xl bg-ink px-2.5 py-2.5 text-paper">
               <div className="text-[11px] font-bold text-quiet">{k}</div>
-              <div className="mt-0.5 font-mono text-[17px] font-bold">{v === null ? '–' : f.time(v)}</div>
-            </div>
+              <div className="mt-0.5 font-mono text-[17px] font-bold">{v === null ? '–' : <CountUp value={v} from={v * 1.6} step={3 + i * 1.5} duration={1300} format={(x) => f.time(x)} />}</div>
+            </Stagger>
           ))}
         </div>
       </Reveal>

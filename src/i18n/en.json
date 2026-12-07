@@ -307,7 +307,7 @@
       "list": "COMPETITION BY COMPETITION",
       "row": "home {{home}} · comp {{comp}}",
       "gapLabel": "per average in competition, compared to home.",
-      "calmest": "Your calmest competition: {{place}} ({{delta}})."
+      "how": "How: for each competition, the mean of your official averages, compared to your home mean over the 30 days before. The big number is the mean of these gaps."
     },
     "recap": {
       "eyebrow": "{{name}} · YOUR YEAR {{year}}",
@@ -388,7 +388,7 @@
         "organizer_both_other": "{{n}} competitions organized or delegated in {{year}}.",
         "elite": "Top {{pct}} worldwide in {{event}}."
       },
-      "also": "Also: {{list}}."
+      "also": "Bonus: {{list}}."
     },
     "jump": {
       "eyebrow": "BIGGEST LEAP",

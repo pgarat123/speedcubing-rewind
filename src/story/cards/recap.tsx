@@ -35,11 +35,6 @@ export function HomeVsCompCard({ card, chrome }: Props<'homeVsComp'>) {
       </Reveal>
       <Reveal step={2}>
         <p className="mt-4 text-[17px] leading-[1.3] font-bold">{t(`cards.homeVsComp.${verdict}`, { delta: abs, pct: f.pct(Math.abs(delta) / home) })}</p>
-        {c.bestComposure && c.bestComposure.deltaMs < delta && (
-          <p className="mt-3 rounded-xl bg-ink px-3.5 py-2.5 text-[14px] leading-[1.35] font-semibold text-paper">
-            {t('cards.homeVsComp.calmest', { place: place(c.bestComposure.competitionId), delta: `${c.bestComposure.deltaMs >= 0 ? '+' : '−'}${f.time(Math.abs(c.bestComposure.deltaMs))}` })}
-          </p>
-        )}
       </Reveal>
       <Reveal step={3} className="mt-5 flex min-h-0 flex-1 flex-col">
         <p className="mb-1 text-xs font-bold tracking-[0.1em] text-[#3D1410]">{t('cards.homeVsComp.list')}</p>
@@ -64,6 +59,7 @@ export function HomeVsCompCard({ card, chrome }: Props<'homeVsComp'>) {
           })}
         </ScrollList>
       </Reveal>
+      <p className="mt-3 mb-0 text-[12px] leading-[1.4] font-semibold text-[#3D1410]">{t('cards.homeVsComp.how')}</p>
     </CardFrame>
   );
 }
@@ -136,7 +132,7 @@ export function RecapCard({ card, chrome }: Props<'recap'>) {
   const [busy, setBusy] = useState(false);
   const title = (key: string, event?: string) => t(`cards.recap.profile.${key}`, { context: f.g, event: event ? f.event(event) : undefined });
   const profile = title(card.profile.key, typeof card.profile.reason?.values.event === 'string' ? card.profile.reason.values.event : undefined);
-  // « Aussi : polyvalent et pilier de la communauté. » (titres sans leur point final, en minuscule).
+  // « Bonus : polyvalent et pilier de la communauté. » (titres sans leur point final, en minuscule).
   const also = card.profile.also.length
     ? t('cards.recap.also', { list: f.list(card.profile.also.map((a) => { const s = title(a.key, a.event).replace(/\.$/, ''); return s.charAt(0).toLowerCase() + s.slice(1); })) })
     : null;
@@ -184,9 +180,9 @@ export function RecapCard({ card, chrome }: Props<'recap'>) {
           const bg = TILE_COLORS[tile.key];
           const v = tileValue(f, t, tile);
           return (
-            <Stagger key={tile.key} i={i} className="flex aspect-square flex-col justify-end gap-1 overflow-hidden rounded-2xl p-3" style={{ background: bg, color: LIGHT_TEXT.has(bg) ? '#F6F4EE' : '#0F0F12' }}>
+            <Stagger key={tile.key} i={i} gap={0.14} className="flex aspect-square flex-col justify-end gap-1 overflow-hidden rounded-2xl p-3" style={{ background: bg, color: LIGHT_TEXT.has(bg) ? '#F6F4EE' : '#0F0F12' }}>
               <Hero size={v.mono ? 23 : 25} mono={v.mono} className={v.mono ? '' : '[font-stretch:112%]! tracking-[-0.02em]!'}>
-                {'text' in v ? v.text : <CountUp value={v.value} from={v.from} log={v.log} step={2} format={v.format} />}
+                {'text' in v ? v.text : <CountUp value={v.value} from={v.from} log={v.log} step={2 + i * 1.2} format={v.format} />}
               </Hero>
               <span className="text-xs leading-[1.2] font-bold">{tileLabel(t, f, tile)}</span>
             </Stagger>
