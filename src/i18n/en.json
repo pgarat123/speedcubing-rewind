@@ -26,7 +26,7 @@
     "continueAs": "Continue as {{name}}",
     "continueConnected": "Continue with my WCA account",
     "idLabel": "Or enter your WCA ID",
-    "idPlaceholder": "Or your WCA ID (2023GARA03)",
+    "idPlaceholder": "Or your WCA ID, e.g. 2023GARA03",
     "idSubmit": "Go",
     "idInvalid": "A WCA ID looks like 2023GARA03: the year, 4 letters, 2 digits.",
     "changeId": "Use another WCA ID"

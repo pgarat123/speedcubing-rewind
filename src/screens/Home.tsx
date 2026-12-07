@@ -85,7 +85,7 @@ export default function Home() {
               <label className="sr-only" htmlFor="wca-id">{t('home.idLabel')}</label>
               <input
                 id="wca-id"
-                className={`${field} h-[52px] font-mono uppercase placeholder:font-sans placeholder:normal-case`}
+                className={`${field} h-[52px] font-mono uppercase placeholder:font-sans placeholder:text-[14px] placeholder:normal-case`}
                 placeholder={t('home.idPlaceholder')}
                 autoComplete="off"
                 autoCapitalize="characters"
