@@ -2,7 +2,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import type { TimeGroup } from '../../lib/stats/training';
 import { useApp } from '../../state/app';
 import type { CardSpec } from '../build';
-import { CardFrame, CountUp, Stagger, cleanName, Eyebrow, Hero, Reveal, ScrollList, Spacer, THEMES, type ChromeProps } from '../CardFrame';
+import { CardFrame, CountUp, FitTitle, Stagger, cleanName, Eyebrow, Hero, Reveal, ScrollList, Spacer, THEMES, type ChromeProps } from '../CardFrame';
 import { useFmt } from '../fmt';
 
 type Props<K extends CardSpec['id']> = { card: Extract<CardSpec, { id: K }>; chrome: ChromeProps };
@@ -45,7 +45,7 @@ export function TrainingCard({ card, chrome }: Props<'training'>) {
     <CardFrame theme={THEMES.inkTime} chrome={chrome}>
       <Eyebrow>{t('cards.training.eyebrow')}</Eyebrow>
       <Reveal step={1} className="mt-2.5">
-        <Hero size={116} style={{ color: '#FF8A1F' }}><CountUp value={tr.practiceMs} format={(v) => f.duration(v)} duration={1500} /></Hero>
+        <Hero size={116} style={{ color: '#FF8A1F' }}><CountUp value={tr.practiceMs} format={(v) => (v >= tr.practiceMs ? f.duration(v) : t('common.hours', { h: Math.round(v / 3.6e6) }))} /></Hero>
       </Reveal>
       <Reveal step={2}>
         <p className="mt-4 text-[21px] leading-[1.2] font-bold">{t('cards.training.sub', { count: tr.sittings, n: f.int(tr.sittings), chrono: f.duration(tr.chronoMs.total) })}</p>
@@ -132,7 +132,7 @@ export function WhenCard({ card, chrome }: Props<'when'>) {
     <CardFrame theme={THEMES.inkHabit} chrome={chrome}>
       <Eyebrow>{t('cards.when.eyebrow')}</Eyebrow>
       <Reveal step={1}>
-        <h2 className="mt-3 text-[60px] leading-[.92] font-black tracking-[-0.03em] [font-stretch:125%]">{t(`cards.when.${period}`)}</h2>
+        <FitTitle size={60} className="mt-3 leading-[.92] font-black tracking-[-0.03em] [font-stretch:125%]">{t(`cards.when.${period}`)}</FitTitle>
       </Reveal>
       <Reveal step={2}>
         <p className="mt-[18px] text-[22px] leading-[1.2] font-bold">
@@ -215,7 +215,7 @@ export function ProgressCard({ card, chrome }: Props<'progress'>) {
         <p className="mb-2 text-xs font-bold tracking-[0.1em] text-[#0E3B21]">{t('cards.progress.bests')}</p>
         <div className="grid grid-cols-4 gap-2">
           {pbs.map(([k, v], i) => (
-            <Stagger key={k} i={i} step={3} gap={0.18} className="rounded-xl bg-ink px-2.5 py-2.5 text-paper">
+            <Stagger key={k} i={i} step={3} gap={0.3} className="rounded-xl bg-ink px-2.5 py-2.5 text-paper">
               <div className="text-[11px] font-bold text-quiet">{k}</div>
               <div className="mt-0.5 font-mono text-[17px] font-bold">{v === null ? '–' : <CountUp value={v} from={v * 1.6} step={3 + i * 1.5} duration={1300} format={(x) => f.time(x)} />}</div>
             </Stagger>

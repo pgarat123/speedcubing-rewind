@@ -30,7 +30,7 @@ export function HomeVsCompCard({ card, chrome }: Props<'homeVsComp'>) {
       <Eyebrow>{t('cards.homeVsComp.eyebrow', { event: f.event(c.event) })}</Eyebrow>
       {/* L'écart compte plus que les moyennes globales, qui bougent toute l'année. */}
       <Reveal step={1} className="mt-3">
-        <Hero size={120} mono>{verdict === 'same' ? '±0' : <CountUp value={Math.abs(delta)} format={(v) => `${delta > 0 ? '+' : '−'}${f.time(v)}`} />}</Hero>
+        <Hero size={120} mono>{verdict === 'same' ? '±0' : <CountUp value={Math.abs(delta)} format={(v) => `${delta > 0 ? '+' : '−'}${v >= 10 ? f.time(v) : '0.00'}`} />}</Hero>
         <p className="mt-2 text-[20px] leading-[1.2] font-extrabold [font-stretch:110%]">{t('cards.homeVsComp.gapLabel')}</p>
       </Reveal>
       <Reveal step={2}>
@@ -91,7 +91,7 @@ function tileValue(f: Fmt, t: TFunction, tile: RecapTile): TileValue {
   const int = (v: number) => f.int(Math.round(v));
   switch (tile.key) {
     case 'practice':
-      return { value: tile.value, format: (v) => f.duration(v), mono: false };
+      return { value: tile.value, format: (v) => (v >= tile.value ? f.duration(v) : t('common.hours', { h: Math.round(v / 3.6e6) })), mono: false };
     case 'single':
     case 'average':
       return { text: f.time(tile.value), mono: true };
@@ -180,11 +180,12 @@ export function RecapCard({ card, chrome }: Props<'recap'>) {
           const bg = TILE_COLORS[tile.key];
           const v = tileValue(f, t, tile);
           return (
-            <Stagger key={tile.key} i={i} gap={0.14} className="flex aspect-square flex-col justify-end gap-1 overflow-hidden rounded-2xl p-3" style={{ background: bg, color: LIGHT_TEXT.has(bg) ? '#F6F4EE' : '#0F0F12' }}>
+            <Stagger key={tile.key} i={i} gap={0.24} className="flex aspect-square flex-col justify-end gap-1 overflow-hidden rounded-2xl p-3" style={{ background: bg, color: LIGHT_TEXT.has(bg) ? '#F6F4EE' : '#0F0F12' }}>
               <Hero size={v.mono ? 23 : 25} mono={v.mono} className={v.mono ? '' : '[font-stretch:112%]! tracking-[-0.02em]!'}>
                 {'text' in v ? v.text : <CountUp value={v.value} from={v.from} log={v.log} step={2 + i * 1.2} format={v.format} />}
               </Hero>
-              <span className="text-xs leading-[1.2] font-bold">{tileLabel(t, f, tile)}</span>
+              {/* Libellé sur deux lignes réservées : les chiffres d'une même rangée restent alignés. */}
+              <span className="min-h-[2.4em] text-xs leading-[1.2] font-bold">{tileLabel(t, f, tile)}</span>
             </Stagger>
           );
         })}

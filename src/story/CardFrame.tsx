@@ -130,7 +130,7 @@ export function CardFrame({ theme, chrome, children, cardRef }: { theme: Theme; 
 }
 
 /** Délai d'apparition d'un `Reveal` de cette étape, en secondes. */
-export const stepDelay = (step: number) => 0.12 + step * 0.12;
+export const stepDelay = (step: number) => 0.2 + step * 0.2;
 
 /**
  * Chiffre qui défile jusqu'à sa valeur quand la carte apparaît : compteur
@@ -143,7 +143,7 @@ export function CountUp({
   format,
   from = 0,
   step = 1,
-  duration = 1200,
+  duration = 1900,
   log = false,
 }: {
   value: number;
@@ -165,8 +165,9 @@ export function CountUp({
     const start = performance.now() + stepDelay(step) * 1000;
     const tick = (now: number) => {
       const k = Math.min(1, Math.max(0, (now - start) / duration));
-      // Ease-in-out : lent au départ et à l'arrivée, rapide au milieu.
-      const e = k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;
+      // Ease-in-out marqué (quintique) : démarrage doux, accélération au milieu,
+      // longue approche de la valeur finale.
+      const e = k < 0.5 ? 16 * k ** 5 : 1 - (-2 * k + 2) ** 5 / 2;
       setV(log && from > 0 && value > 0 ? Math.exp(Math.log(from) + (Math.log(value) - Math.log(from)) * e) : from + (value - from) * e);
       if (k < 1) raf = requestAnimationFrame(tick);
       else setV(value);
@@ -189,7 +190,7 @@ export function CountUp({
 export function Stagger({
   i,
   step = 2,
-  gap = 0.06,
+  gap = 0.09,
   children,
   className,
   style,
@@ -208,7 +209,7 @@ export function Stagger({
       style={style}
       initial={{ opacity: 0, x: -14 }}
       animate={{ opacity: 1, x: 0 }}
-      transition={{ duration: 0.4, delay: stepDelay(step) + 0.15 + Math.min(i, 12) * gap, ease: [0.2, 0.8, 0.2, 1] }}
+      transition={{ duration: 0.55, delay: stepDelay(step) + 0.15 + Math.min(i, 12) * gap, ease: [0.2, 0.8, 0.2, 1] }}
     >
       {children}
     </motion.div>
@@ -223,7 +224,7 @@ export function Reveal({ step = 0, children, className, style }: { step?: number
       style={style}
       initial={{ opacity: 0, y: 18 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, delay: stepDelay(step), ease: [0.2, 0.8, 0.2, 1] }}
+      transition={{ duration: 0.7, delay: stepDelay(step), ease: [0.2, 0.8, 0.2, 1] }}
     >
       {children}
     </motion.div>
