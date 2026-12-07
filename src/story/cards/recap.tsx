@@ -1,12 +1,12 @@
-import { toBlob } from 'html-to-image';
 import type { TFunction } from 'i18next';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { YEAR } from '../../config';
 import { Download, Share } from '../../ui/icons';
 import type { CardSpec, RecapTile } from '../build';
-import { CARD_W, CardFrame, Eyebrow, Hero, Reveal, ScrollList, Spacer, THEMES, type ChromeProps } from '../CardFrame';
+import { CardFrame, Eyebrow, Hero, Reveal, ScrollList, Spacer, THEMES, type ChromeProps } from '../CardFrame';
 import { useFmt, type Fmt } from '../fmt';
+import { exportCard } from '../exportCard';
 import { cityName } from './wca';
 
 type Props<K extends CardSpec['id']> = { card: Extract<CardSpec, { id: K }>; chrome: ChromeProps };
@@ -61,7 +61,6 @@ export function HomeVsCompCard({ card, chrome }: Props<'homeVsComp'>) {
                 </div>
                 <div className="text-right">
                   <div className="rounded-md bg-ink px-[7px] py-[3px] font-mono text-[13px] font-bold text-paper">{`${slower ? '+' : '−'}${f.time(Math.abs(x.deltaMs))}`}</div>
-                  <div className="mt-0.5 text-[10px] font-bold">{t(slower ? 'cards.homeVsComp.slowerShort' : 'cards.homeVsComp.fasterShort')}</div>
                 </div>
               </div>
             );
@@ -122,8 +121,6 @@ function tileLabel(t: TFunction, f: Fmt, tile: RecapTile): string {
   }
 }
 
-/** 1080 × 1920 : format story Instagram / TikTok. */
-const EXPORT_RATIO = 1080 / CARD_W;
 
 export function RecapCard({ card, chrome }: Props<'recap'>) {
   const { t } = useTranslation();
@@ -146,31 +143,11 @@ export function RecapCard({ card, chrome }: Props<'recap'>) {
       })
     : null;
 
-  async function makeImage(): Promise<File | null> {
-    if (!ref.current) return null;
-    const blob = await toBlob(ref.current, {
-      pixelRatio: EXPORT_RATIO,
-      cacheBust: true,
-      filter: (node) => !(node instanceof HTMLElement && node.dataset.exportIgnore === 'true'),
-    });
-    return blob ? new File([blob], `speedcubing-rewind-${YEAR}.png`, { type: 'image/png' }) : null;
-  }
-
   async function run(mode: 'share' | 'download') {
+    if (!ref.current) return;
     setBusy(true);
     try {
-      const file = await makeImage();
-      if (!file) return;
-      if (mode === 'share' && navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: t('cards.recap.shareText', { year: YEAR }) }).catch(() => undefined);
-        return;
-      }
-      const url = URL.createObjectURL(file);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = file.name;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      await exportCard(ref.current, `speedcubing-rewind-${YEAR}.png`, mode, t('cards.recap.shareText', { year: YEAR }));
     } finally {
       setBusy(false);
     }

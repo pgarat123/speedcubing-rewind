@@ -192,14 +192,9 @@ export function ProgressCard({ card, chrome }: Props<'progress'>) {
   const months = e.monthlyMean.map((v, m) => ({ m, v })).filter((x): x is { m: number; v: number } => x.v !== null);
   const first = months[0];
   const last = months[months.length - 1];
-  const vals = months.map((x) => x.v);
   // Mois le plus rapide, mis en avant quand la fin d'année est plus lente que le début.
   const bestMonth = months.reduce<(typeof months)[number] | undefined>((b, x) => (!b || x.v < b.v ? x : b), undefined);
-  const lo = Math.min(...vals);
-  const hi = Math.max(...vals);
-  // Plus haut = plus rapide : on inverse l'axe des temps.
-  const y = (v: number) => (hi === lo ? 40 : 8 + ((v - lo) / (hi - lo)) * 64);
-  const x = (m: number) => 8 + (m / 11) * 333;
+  const shortMonth = new Intl.DateTimeFormat(f.locale, { month: 'short', timeZone: 'UTC' });
 
   const pbs: [string, number | null][] = [
     [t('common.single'), e.single],
@@ -233,12 +228,18 @@ export function ProgressCard({ card, chrome }: Props<'progress'>) {
       {months.length >= 2 && (
         <Reveal step={4} className="mt-6">
           <p className="mb-2 text-xs font-bold tracking-[0.1em] text-[#0E3B21]">{t('cards.progress.monthly')}</p>
-          <svg viewBox="0 0 349 80" width="349" height="80" aria-hidden="true">
-            <polyline fill="none" stroke="#0F0F12" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" points={months.map((p) => `${x(p.m)},${y(p.v)}`).join(' ')} />
-            {months.map((p) => (
-              <circle key={p.m} cx={x(p.m)} cy={y(p.v)} r={p === first || p === last ? 6 : 3.5} fill={p === last ? '#F6F4EE' : '#0F0F12'} stroke="#0F0F12" strokeWidth="2" />
-            ))}
-          </svg>
+          {/* Une case par mois avec sa moyenne : le mois le plus rapide ressort en clair. */}
+          <div className="grid grid-cols-6 gap-1.5">
+            {e.monthlyMean.map((v, m) => {
+              const best = bestMonth?.m === m;
+              return (
+                <div key={m} className={`rounded-lg px-1 py-1.5 text-center ${best ? 'bg-paper text-ink' : v === null ? 'bg-[rgba(15,15,18,.12)] text-[#0E3B21]' : 'bg-ink text-paper'}`}>
+                  <div className={`text-[10px] font-bold ${best ? '' : 'opacity-70'}`}>{shortMonth.format(Date.UTC(2024, m, 15))}</div>
+                  <div className="font-mono text-[13px] font-bold">{v === null ? '–' : f.time(v)}</div>
+                </div>
+              );
+            })}
+          </div>
         </Reveal>
       )}
       <Spacer />

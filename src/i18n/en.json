@@ -116,7 +116,8 @@
     "next": "Next card",
     "pause": "Pause",
     "play": "Play",
-    "progress": "Card {{n}} of {{total}}"
+    "progress": "Card {{n}} of {{total}}",
+    "saveCard": "Save this card as an image"
   },
   "cards": {
     "intro": {
@@ -218,9 +219,9 @@
       "rest": "The rest",
       "compare": "{{a}} solves of {{ea}} took longer than your {{b}} solves of {{eb}}.",
       "favorite": "{{label}} takes {{pct}} of your timed solving.",
-      "foot": "* A sitting is a run of solves less than 5 min apart, counted from the first solve to the last, scrambling and inspection included. A longer gap is a break.",
-      "sub_one": "of practice over {{n}} sitting*, including {{chrono}} with the timer running.",
-      "sub_other": "of practice over {{n}} sittings*, including {{chrono}} with the timer running."
+      "foot": "A sitting is a run of solves less than 5 min apart, counted from the first solve to the last, scrambling and inspection included. A longer gap is a break.",
+      "sub_one": "of practice over {{n}} sitting, including {{chrono}} with the timer running.",
+      "sub_other": "of practice over {{n}} sittings, including {{chrono}} with the timer running."
     },
     "invite": {
       "eyebrow": "YOUR TRAINING",

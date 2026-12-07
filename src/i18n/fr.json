@@ -116,7 +116,8 @@
     "next": "Carte suivante",
     "pause": "Pause",
     "play": "Lecture",
-    "progress": "Carte {{n}} sur {{total}}"
+    "progress": "Carte {{n}} sur {{total}}",
+    "saveCard": "Enregistrer cette carte en image"
   },
   "cards": {
     "intro": {
@@ -148,7 +149,7 @@
       "single": "Une compétition, à {{city}}.",
       "home": "ta ville · départ",
       "stopMany": "{{months}} · {{count}} compétitions",
-      "farthest": "ta plus loin",
+      "farthest": "ta plus lointaine",
       "footHome": "Distance à vol d'oiseau, aller et retour depuis ta ville.",
       "footChain": "Distance à vol d'oiseau, d'une compétition à la suivante.",
       "more_one": "+ {{count}} autre ville",
@@ -218,9 +219,9 @@
       "rest": "Le reste",
       "compare": "{{a}} solves de {{ea}} ont pris plus de temps que tes {{b}} solves de {{eb}}.",
       "favorite": "{{label}} prend {{pct}} de ton temps chronométré.",
-      "foot": "* Une séance, ce sont des solves enchaînées à moins de 5 min d'écart. On compte de la première à la dernière solve, scrambles et inspection compris. Au-delà de 5 min, c'est une pause.",
-      "sub_one": "de pratique sur {{n}} séance*, dont {{chrono}} chrono en marche.",
-      "sub_other": "de pratique sur {{n}} séances*, dont {{chrono}} chrono en marche."
+      "foot": "Une séance, ce sont des solves enchaînées à moins de 5 min d'écart. On compte de la première à la dernière solve, scrambles et inspection compris. Au-delà de 5 min, c'est une pause.",
+      "sub_one": "de pratique sur {{n}} séance, dont {{chrono}} chrono en marche.",
+      "sub_other": "de pratique sur {{n}} séances, dont {{chrono}} chrono en marche."
     },
     "invite": {
       "eyebrow": "TON ENTRAÎNEMENT",

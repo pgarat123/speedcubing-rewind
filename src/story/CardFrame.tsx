@@ -2,7 +2,8 @@ import { motion } from 'motion/react';
 import { createContext, useContext, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { YEAR } from '../config';
-import { Close } from '../ui/icons';
+import { Close, Download } from '../ui/icons';
+import { exportCard } from './exportCard';
 
 export const CARD_W = 405;
 export const CARD_H = 720;
@@ -44,14 +45,17 @@ export interface ChromeProps {
 }
 
 /** Carte 9:16 de 405 × 720 px avec la barre de progression, le logo texte et le bouton fermer. */
-export function CardFrame({ theme, chrome, children, cardRef }: { theme: Theme; chrome: ChromeProps; children: ReactNode; cardRef?: React.Ref<HTMLDivElement> }) {
+export function CardFrame({ theme, chrome, children, cardRef }: { theme: Theme; chrome: ChromeProps; children: ReactNode; cardRef?: React.RefObject<HTMLDivElement | null> }) {
   const { t } = useTranslation();
+  const ownRef = useRef<HTMLDivElement>(null);
+  const ref = cardRef ?? ownRef;
+  const [exporting, setExporting] = useState(false);
   const dark = theme.fg === '#0F0F12';
   const segOff = dark ? 'rgba(15,15,18,.22)' : 'rgba(246,244,238,.28)';
   return (
     <ThemeCtx.Provider value={theme}>
       <div
-        ref={cardRef}
+        ref={ref}
         className="relative flex flex-col overflow-hidden px-7 pt-[76px] pb-7"
         style={{ width: CARD_W, height: CARD_H, background: theme.bg, color: theme.fg }}
       >
@@ -72,18 +76,36 @@ export function CardFrame({ theme, chrome, children, cardRef }: { theme: Theme; 
           </div>
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-extrabold tracking-[0.16em] [font-stretch:115%]">SPEEDCUBING REWIND {YEAR}</span>
+            <div className="-my-3 -mr-3 flex items-center" data-export-ignore="true">
+            {!cardRef && (
+              <button
+                type="button"
+                aria-label={t('story.saveCard')}
+                title={t('story.saveCard')}
+                disabled={exporting}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (!ref.current) return;
+                  setExporting(true);
+                  void exportCard(ref.current, `speedcubing-rewind-${YEAR}-${chrome.index + 1}.png`, 'share', t('cards.recap.shareText', { year: YEAR })).finally(() => setExporting(false));
+                }}
+                className="flex size-11 cursor-pointer items-center justify-center disabled:opacity-40"
+              >
+                <Download />
+              </button>
+            )}
             <button
               type="button"
-              data-export-ignore="true"
               aria-label={t('common.closeStory')}
               onClick={(e) => {
                 e.stopPropagation();
                 chrome.onClose();
               }}
-              className="-my-3 -mr-3 flex size-11 cursor-pointer items-center justify-center"
+              className="flex size-11 cursor-pointer items-center justify-center"
             >
               <Close />
             </button>
+            </div>
           </div>
         </div>
         {children}
