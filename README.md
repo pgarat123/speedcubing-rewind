@@ -1,13 +1,13 @@
 # Speedcubing Rewind
 
-Your year in speedcubing, as a story you can share. Sign in with your WCA account to replay your competitions and the PRs you broke, drop your csTimer export to see how you practiced, and get insights that cross both (home average vs competition average, prep before a PR...).
+Your year in speedcubing, as a story you can share. Sign in with your WCA account, or just enter your WCA ID, to replay your competitions and the PRs you broke, drop your csTimer export to see how you practiced, and get insights that cross both (home average vs competition average, prep before a PR...).
 
 Status: in development, release planned for December 7, 2026.
 
 ## Privacy
 
 - Your csTimer export is parsed in your browser and never uploaded.
-- The WCA sign-in only asks for the `public` scope. The access token lives in `sessionStorage` and is gone when you close the tab.
+- A WCA ID is enough: all competition data comes from the public WCA API. The optional WCA sign-in only asks for the `public` scope. The access token lives in `sessionStorage` and is gone when you close the tab.
 - The only server code is `api/wca/token.ts`, which exchanges the OAuth code for a token (the WCA token endpoint has no CORS). It stores nothing.
 
 ## Stack

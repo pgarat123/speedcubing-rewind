@@ -17,21 +17,23 @@
     "title": "Your {{year}} in speedcubing.",
     "lead": "Your WCA competitions and timer sessions, told as a story you can share.",
     "login": "Sign in with the WCA",
-    "noWca": "Continue without a WCA account",
+    "noWca": "Continue with my timer only",
     "privacy": "Your timer export never leaves your browser.",
     "miniKm": "km on the road",
     "miniPractice": "of practice",
     "miniPrs": "PRs broken",
-    "devTitle": "Dev mode: load a public WCA ID without signing in",
-    "devPlaceholder": "e.g. 2023GARA03",
-    "devLoad": "Load",
     "noClientId": "WCA sign-in is not configured (VITE_WCA_CLIENT_ID is missing).",
     "continueAs": "Continue as {{name}}",
-    "continueConnected": "Continue with my WCA account"
+    "continueConnected": "Continue with my WCA account",
+    "idLabel": "Or enter your WCA ID",
+    "idPlaceholder": "Or your WCA ID (2023GARA03)",
+    "idSubmit": "Go",
+    "idInvalid": "A WCA ID looks like 2023GARA03: the year, 4 letters, 2 digits.",
+    "changeId": "Use another WCA ID"
   },
   "depot": {
     "connected": "Connected to the WCA",
-    "connectedAs": "Connected as {{name}}",
+    "connectedAs": "WCA profile: {{name}}",
     "loadingProfile": "Connecting to the WCA…",
     "loadingComps": "Loading your competitions… {{done}}/{{total}}",
     "noWcaId": "Your WCA account has no WCA ID yet, so your story will use your timer only.",
@@ -85,7 +87,8 @@
     "files_other": "{{count}} files",
     "clearFiles": "Remove all",
     "failed_one": "{{count}} file skipped (format not recognized): {{names}}",
-    "failed_other": "{{count}} files skipped (format not recognized): {{names}}"
+    "failed_other": "{{count}} files skipped (format not recognized): {{names}}",
+    "notFound": "This WCA ID doesn't exist. Check it on worldcubeassociation.org."
   },
   "sessions": {
     "title": "What's in your sessions?",

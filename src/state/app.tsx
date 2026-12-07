@@ -5,7 +5,7 @@ import type { TimerParseErrorCode } from '../lib/timer/cstimer';
 import type { TimerExport } from '../lib/timer/types';
 import { loadCatalog } from '../lib/wca/catalog';
 import { loadPercentiles } from '../lib/wca/percentile';
-import { createWcaClient } from '../lib/wca/client';
+import { createWcaClient, WcaApiError } from '../lib/wca/client';
 import { loadWcaData, type WcaData } from '../lib/wca/load';
 import { completeWcaLogin, logout, storedToken } from '../lib/wca/oauth';
 import type { WcaMe } from '../lib/wca/types';
@@ -21,7 +21,7 @@ export type WcaState =
   | { status: 'loading'; progress?: [number, number]; me?: WcaMe['me'] }
   | { status: 'ready'; me: WcaMe['me'] | null; data: WcaData }
   | { status: 'no_wca_id'; me: WcaMe['me'] }
-  | { status: 'error'; message: string };
+  | { status: 'error'; message: string; notFound?: boolean };
 
 export type TimerState =
   | { status: 'none' }
@@ -103,7 +103,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       );
       setWca({ status: 'ready', me, data: { ...data, percentiles } });
     } catch (e) {
-      setWca({ status: 'error', message: e instanceof Error ? e.message : String(e) });
+      setWca({ status: 'error', message: e instanceof Error ? e.message : String(e), notFound: e instanceof WcaApiError && e.status === 404 });
     }
   }, []);
 

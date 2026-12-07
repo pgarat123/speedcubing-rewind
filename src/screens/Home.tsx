@@ -6,12 +6,16 @@ import { useApp } from '../state/app';
 import { ArrowRight, Lock } from '../ui/icons';
 import { field, LangToggle, Logo, primaryButton, ScreenFrame, secondaryButton } from '../ui/parts';
 
+/** Format d'un WCA ID : année, 4 lettres, 2 chiffres (2023GARA03). */
+const WCA_ID = /^\d{4}[A-Z]{4}\d{2}$/;
+
 const mini = 'absolute flex h-[266px] w-[150px] flex-col justify-end gap-1.5 rounded-2xl p-4 shadow-[0_18px_40px_rgba(0,0,0,.45)]';
 
 export default function Home() {
   const { t } = useTranslation();
   const { go, wca, loadWcaId, disconnectWca } = useApp();
-  const [devId, setDevId] = useState('');
+  const [wcaId, setWcaId] = useState('');
+  const [idError, setIdError] = useState(false);
 
   return (
     <ScreenFrame>
@@ -63,34 +67,55 @@ export default function Home() {
         </button>
         )}
         {wca.status === 'off' ? (
-          <button type="button" className={secondaryButton} onClick={() => go('depot')}>
-            {t('home.noWca')}
-          </button>
+          <>
+            {/* Sans connexion : un WCA ID suffit, l'API publique donne les mêmes résultats. */}
+            <form
+              className="flex gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const id = wcaId.trim().toUpperCase();
+                if (!WCA_ID.test(id)) {
+                  setIdError(true);
+                  return;
+                }
+                loadWcaId(id);
+                go('depot');
+              }}
+            >
+              <label className="sr-only" htmlFor="wca-id">{t('home.idLabel')}</label>
+              <input
+                id="wca-id"
+                className={`${field} h-[52px] font-mono uppercase placeholder:font-sans placeholder:normal-case`}
+                placeholder={t('home.idPlaceholder')}
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                maxLength={10}
+                value={wcaId}
+                aria-invalid={idError}
+                aria-describedby={idError ? 'wca-id-error' : undefined}
+                onChange={(e) => {
+                  setWcaId(e.target.value);
+                  setIdError(false);
+                }}
+              />
+              <button type="submit" className="h-[52px] shrink-0 cursor-pointer rounded-[14px] border-[1.5px] border-line px-4 text-base font-bold hover:border-quiet">
+                {t('home.idSubmit')}
+              </button>
+            </form>
+            {idError && <p id="wca-id-error" role="alert" className="-mt-1 text-xs text-[#FFB4A8]">{t('home.idInvalid')}</p>}
+            <button type="button" onClick={() => go('depot')} className="flex h-10 cursor-pointer items-center justify-center text-[15px] font-semibold text-quiet hover:text-paper">
+              {t('home.noWca')}
+            </button>
+          </>
         ) : (
           <button type="button" className={secondaryButton} onClick={disconnectWca}>
-            {t('depot.disconnect')}
+            {/* Profil chargé par son ID, sans connexion : on parle de changer d'ID. */}
+            {wca.status === 'ready' && !wca.me ? t('home.changeId') : t('depot.disconnect')}
           </button>
         )}
       </div>
       {!WCA_CLIENT_ID && wca.status === 'off' && <p className="mt-3 text-center text-xs text-[#FFB066]">{t('home.noClientId')}</p>}
-
-      {import.meta.env.DEV && (
-        <form
-          className="mt-4 flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!devId.trim()) return;
-            loadWcaId(devId);
-            go('depot');
-          }}
-        >
-          <label className="sr-only" htmlFor="dev-wca-id">{t('home.devTitle')}</label>
-          <input id="dev-wca-id" className={`${field} h-11 font-mono text-sm`} placeholder={t('home.devPlaceholder')} title={t('home.devTitle')} value={devId} onChange={(e) => setDevId(e.target.value)} />
-          <button type="submit" className="h-11 shrink-0 cursor-pointer rounded-xl border-[1.5px] border-line px-3 text-sm font-bold" disabled={wca.status === 'loading'}>
-            {t('home.devLoad')}
-          </button>
-        </form>
-      )}
 
       <p className="mt-[18px] flex items-center justify-center gap-2 text-[13px] text-quiet">
         <Lock />

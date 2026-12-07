@@ -127,7 +127,7 @@ function ExportHelp({ open }: { open: boolean }) {
 
 function WcaChip({ onDisconnect }: { onDisconnect: () => void }) {
   const { t } = useTranslation();
-  const { wca } = useApp();
+  const { wca, go } = useApp();
   if (wca.status === 'loading') {
     const p = wca.progress;
     return (
@@ -145,12 +145,20 @@ function WcaChip({ onDisconnect }: { onDisconnect: () => void }) {
       </div>
     );
   }
-  const message = wca.status === 'no_wca_id' ? t('depot.noWcaId') : wca.status === 'error' ? t('depot.wcaError') : '';
+  const message = wca.status === 'no_wca_id' ? t('depot.noWcaId') : wca.status === 'error' ? t(wca.notFound ? 'depot.notFound' : 'depot.wcaError') : '';
   return (
     <div role="alert" className="mt-[22px] rounded-xl bg-[#3D1410] px-3.5 py-2.5 text-[13px] leading-[1.4] text-[#FFB4A8]">
       {message}{' '}
-      <button type="button" className="cursor-pointer font-bold underline" onClick={onDisconnect}>
-        {t('depot.disconnect')}
+      <button
+        type="button"
+        className="cursor-pointer font-bold underline"
+        onClick={() => {
+          onDisconnect();
+          // ID introuvable : retour à l'accueil pour en saisir un autre.
+          if (wca.status === 'error' && wca.notFound) go('home');
+        }}
+      >
+        {wca.status === 'error' && wca.notFound ? t('home.changeId') : t('depot.disconnect')}
       </button>
     </div>
   );
