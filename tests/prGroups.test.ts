@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupPrs, prComment } from '../src/story/prGroups';
+import { groupPrs, prStreak } from '../src/story/prGroups';
 import type { PrBroken } from '../src/lib/wca/season';
 
 const pr = (event: string, kind: 'single' | 'average', previous: number | null, value: number): PrBroken => ({ event, kind, previous, value, competitionId: 'C', roundTypeId: 'f' });
@@ -30,26 +30,23 @@ describe('groupPrs', () => {
   });
 });
 
-describe('prComment', () => {
-  const prs = [
-    pr('222', 'single', 408, 300),
-    pr('333', 'average', 1392, 1340),
-    pr('222', 'single', 300, 253),
-    pr('333', 'average', 1340, 1248),
-    pr('pyram', 'single', null, 512),
-  ];
-  const jump = (event: string, kind: 'single' | 'average', from: number | null, to: number) => ({ pr: { event, kind }, from, to, gain: from === null || from <= to ? 0 : (from - to) / from });
+describe('prStreak', () => {
+  const visit = (id: string, date: string) => ({ competition: { id, start_date: date } });
+  // Dans le désordre : la série suit les dates, pas l'ordre reçu.
+  const visits = [visit('C', '2026-03-01'), visit('A', '2026-01-01'), visit('B', '2026-02-01'), visit('D', '2026-04-01'), visit('E', '2026-05-01')];
+  const did = (event: string, ...ids: string[]) => ids.map((id) => ({ event_id: event, competition_id: id }));
+  const p = (event: string, competitionId: string) => ({ event, competitionId });
 
-  it("parle d'abord de l'épreuve principale, moyenne en priorité", () => {
-    expect(prComment(groupPrs(prs, '333'), '333', [])).toEqual({ key: 'main', event: '333', kind: 'average', from: 1392, to: 1248 });
-    expect(prComment(groupPrs(prs, 'pyram'), 'pyram', [])).toEqual({ key: 'mainFirst', event: 'pyram' });
+  it("compte les compétitions d'affilée avec un PR dans l'épreuve principale", () => {
+    // 333 fait à A, B, C, E (pas à D) : PR à B, C, E, donc série de 3 (D ne casse rien).
+    const results = [...did('333', 'A', 'B', 'C', 'E'), ...did('222', 'D')];
+    const prs = [p('333', 'B'), p('333', 'C'), p('333', 'E'), p('222', 'D')];
+    expect(prStreak(prs, results, visits, '333')).toEqual({ scope: 'main', event: '333', count: 3, total: 4 });
   });
 
-  it('sinon la plus grosse progression mondiale, puis le plus de PR', () => {
-    const jumps = [jump('222', 'single', 0.4, 0.2), jump('333', 'average', 0.3, 0.25)];
-    expect(prComment(groupPrs(prs), 'sq1', jumps)).toEqual({ key: 'progress', event: '222', kind: 'single', from: 0.4, to: 0.2 });
-    // Progression trop faible : on retombe sur l'épreuve aux PR les plus nombreux, si elle est seule en tête.
-    expect(prComment(groupPrs(prs), 'sq1', [jump('222', 'single', 0.4, 0.35)])).toBeNull();
-    expect(prComment(groupPrs([...prs, pr('222', 'single', 253, 240)]), 'sq1', [])).toEqual({ key: 'most', event: '222', count: 3 });
+  it('se rabat sur toutes les épreuves, puis sur rien', () => {
+    const results = did('333', 'A', 'B', 'C', 'D', 'E');
+    expect(prStreak([p('333', 'A'), p('222', 'B'), p('pyram', 'C')], results, visits, '333')).toEqual({ scope: 'any', event: null, count: 3, total: 5 });
+    expect(prStreak([p('333', 'A'), p('333', 'C')], results, visits, '333')).toBeNull();
   });
 });

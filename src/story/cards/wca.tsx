@@ -6,11 +6,11 @@ import type { CardSpec } from '../build';
 import { CardFrame, Eyebrow, Hero, Reveal, ScrollList, Spacer, THEMES, type ChromeProps } from '../CardFrame';
 import { useFmt, type Fmt } from '../fmt';
 import { mbldDelta } from '../../lib/format';
-import { groupPrs, prComment } from '../prGroups';
-import { percentileJumps } from '../../lib/wca/percentile';
+import { groupPrs, prStreak } from '../prGroups';
 import { distanceScale } from '../distance';
 import { ChevronRight } from '../../ui/icons';
 import { PuzzleArt } from '../PuzzleArt';
+import type { StaffedCompetition } from '../../lib/wca/staff';
 
 /** "Urnieta, Gipuzkoa" → "Urnieta" : la WCA ajoute parfois la région au nom de ville. */
 export function cityName(city: string): string {
@@ -281,17 +281,10 @@ export function RecordsCard({ card, chrome }: Props<'records'>) {
   }
 
   const groups = groupPrs(prs, card.mainEvent);
-  const comment = prComment(groups, card.mainEvent, card.wca.percentiles ? percentileJumps(card.wca.percentiles, prs) : []);
-  let commentText: string | null = null;
-  if (comment?.key === 'main') {
-    commentText = t(`cards.records.comment.main_${comment.kind}`, { event: f.event(comment.event), from: f.wca(comment.event, comment.from, comment.kind), to: f.wca(comment.event, comment.to, comment.kind) });
-  } else if (comment?.key === 'mainFirst') {
-    commentText = t('cards.records.comment.mainFirst', { event: f.event(comment.event) });
-  } else if (comment?.key === 'progress') {
-    commentText = t(`cards.records.comment.progress_${comment.kind}`, { event: f.event(comment.event), from: f.top(comment.from), to: f.top(comment.to) });
-  } else if (comment?.key === 'most') {
-    commentText = t('cards.records.comment.most', { event: f.event(comment.event), count: comment.count });
-  }
+  const streak = prStreak(prs, card.wca.results, card.season.competitions, card.mainEvent);
+  const streakText = streak
+    ? t(`cards.records.streak.${streak.scope}${streak.count === streak.total ? 'All' : ''}`, { count: streak.count, event: streak.event ? f.event(streak.event) : '' })
+    : null;
   return (
     <CardFrame theme={THEMES.record} chrome={chrome}>
       <Eyebrow>{t('cards.records.eyebrow')}</Eyebrow>
@@ -334,9 +327,9 @@ export function RecordsCard({ card, chrome }: Props<'records'>) {
           ))}
         </ScrollList>
       </Reveal>
-      {commentText && (
+      {streakText && (
         <Reveal step={3}>
-          <p className="mt-3 rounded-xl bg-ink px-3.5 py-2.5 text-[15px] leading-[1.35] font-semibold text-paper">{commentText}</p>
+          <p className="mt-3 rounded-xl bg-ink px-3.5 py-2.5 text-[15px] leading-[1.35] font-semibold text-paper">{streakText}</p>
         </Reveal>
       )}
     </CardFrame>
@@ -513,9 +506,17 @@ export function StaffCard({ card, chrome }: Props<'staff'>) {
   const f = useFmt();
   const list = card.staff;
   const n = list.length;
-  const organized = list.filter((s) => s.organizer).length;
-  const delegated = list.filter((s) => s.delegate).length;
-  const kind = delegated === 0 ? 'organized' : organized === 0 ? 'delegated' : 'both';
+  // Rôles par compétition : orga seulement, délégation seulement, ou les deux à la fois.
+  const roleOf = (s: StaffedCompetition) => (s.organizer && s.delegate ? 'both' : s.organizer ? 'organizer' : 'delegate');
+  const counts = { organizer: 0, delegate: 0, both: 0 };
+  for (const s of list) counts[roleOf(s)]++;
+  const only = (['organizer', 'delegate', 'both'] as const).find((r) => counts[r] === n);
+  const split = only
+    ? t(`cards.staff.all.${only}`, { count: n })
+    : (['organizer', 'delegate', 'both'] as const)
+        .filter((r) => counts[r] > 0)
+        .map((r) => t(`cards.staff.part.${r}`, { count: counts[r] }))
+        .join(', ') + '.';
   const people = list.reduce((sum, s) => sum + (s.competition.competitors ?? 0), 0);
   const theme = THEMES.habit;
   return (
@@ -525,11 +526,11 @@ export function StaffCard({ card, chrome }: Props<'staff'>) {
       <Reveal step={1} className={n < 10 ? 'mt-1 flex items-end gap-4' : 'mt-1'}>
         <Hero size={170}>{n}</Hero>
         <p className={`text-[28px] leading-[1.05] font-extrabold [font-stretch:110%] ${n < 10 ? 'mb-3 whitespace-pre-line' : 'mt-2'}`}>
-          {t(`cards.staff.${kind}`, { count: n }).replace('\n', n < 10 ? '\n' : ' ')}
+          {t('cards.staff.label', { count: n }).replace('\n', n < 10 ? '\n' : ' ')}
         </p>
       </Reveal>
       <Reveal step={2}>
-        {kind === 'both' && <p className="mt-3 text-[17px] leading-[1.3] font-bold">{t('cards.staff.split', { organized, delegated })}</p>}
+        <p className="mt-3 text-[17px] leading-[1.3] font-bold">{split}</p>
         {people > 0 && <p className="mt-2 text-[22px] leading-[1.2] font-extrabold">{t('cards.staff.people', { n: f.int(people) })}</p>}
       </Reveal>
       <Reveal step={3} className="mt-5 flex min-h-0 flex-1 flex-col">
@@ -541,18 +542,14 @@ export function StaffCard({ card, chrome }: Props<'staff'>) {
                   <span className="truncate text-[16px] font-extrabold">{s.competition.name}</span>
                   {(s.competition.competitors ?? 0) > 0 && <span className="shrink-0 text-xs font-bold" style={{ color: theme.quiet }}>{t('cards.staff.competitors', { count: s.competition.competitors })}</span>}
                 </div>
-                <div className="mt-1 flex items-center gap-1.5">
+                <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1">
                   <span className="text-[13px] font-semibold" style={{ color: theme.quiet }}>{cityName(s.competition.city)} · {f.date(s.competition.start_date)}</span>
-                  {s.organizer && <span className="rounded-md bg-ink px-1.5 py-0.5 text-[11px] font-bold text-paper">{t('cards.staff.orga')}</span>}
-                  {s.delegate && <span className="rounded-md bg-ink px-1.5 py-0.5 text-[11px] font-bold text-paper">{t('cards.staff.delegate')}</span>}
+                  <span className="rounded-md bg-ink px-1.5 py-0.5 text-[11px] font-bold text-paper">{t(`cards.staff.role.${roleOf(s)}`)}</span>
                 </div>
               </div>
             ))}
           </div>
         </ScrollList>
-      </Reveal>
-      <Reveal step={4}>
-        <p className="mt-4 text-[15px] leading-[1.35] font-bold">{t('cards.staff.thanks')}</p>
       </Reveal>
     </CardFrame>
   );

@@ -213,13 +213,11 @@
       "more_other": "Et {{count}} autres PR cette année.",
       "groupCount_one": "{{count}} PR",
       "groupCount_other": "{{count}} PR",
-      "comment": {
-        "main_single": "{{event}}, ton épreuve principale : ton single passe de {{from}} à {{to}}.",
-        "main_average": "{{event}}, ton épreuve principale : ta moyenne passe de {{from}} à {{to}}.",
-        "mainFirst": "{{event}}, ton épreuve principale : tes premiers résultats officiels cette année.",
-        "progress_single": "C'est en {{event}} que tu as le plus progressé : du top {{from}} au top {{to}} mondial en single.",
-        "progress_average": "C'est en {{event}} que tu as le plus progressé : du top {{from}} au top {{to}} mondial en moyenne.",
-        "most": "C'est en {{event}} que tu as battu le plus de PR : {{count}} cette année."
+      "streak": {
+        "main_other": "Série en {{event}} : un PR à {{count}} compétitions d'affilée.",
+        "mainAll_other": "Série en {{event}} : un PR à chacune de tes {{count}} compétitions de l'année.",
+        "any_other": "Série : au moins un PR à {{count}} compétitions d'affilée.",
+        "anyAll_other": "Série : au moins un PR à chacune de tes {{count}} compétitions de l'année."
       }
     },
     "highlight": {
@@ -436,18 +434,31 @@
       }
     },
     "staff": {
-      "eyebrow": "EN COULISSES",
-      "organized_one": "compétition\norganisée.",
-      "organized_other": "compétitions\norganisées.",
-      "delegated_one": "compétition\ndéléguée.",
-      "delegated_other": "compétitions\ndéléguées.",
-      "both_one": "compétition\nen coulisses.",
-      "both_other": "compétitions\nen coulisses.",
-      "split": "{{organized}} en organisation, {{delegated}} en délégation.",
+      "eyebrow": "TON AUTRE CASQUETTE",
+      "label_one": "compétition\nen coulisses.",
+      "label_other": "compétitions\nen coulisses.",
+      "all": {
+        "organizer_one": "Comme organisateur·rice.",
+        "organizer_other": "Toutes comme organisateur·rice.",
+        "delegate_one": "Comme délégué·e.",
+        "delegate_other": "Toutes comme délégué·e.",
+        "both_one": "Comme organisateur·rice et délégué·e à la fois.",
+        "both_other": "Toutes comme organisateur·rice et délégué·e à la fois."
+      },
+      "part": {
+        "organizer_one": "{{count}} comme organisateur·rice",
+        "organizer_other": "{{count}} comme organisateur·rice",
+        "delegate_one": "{{count}} comme délégué·e",
+        "delegate_other": "{{count}} comme délégué·e",
+        "both_one": "{{count}} où tu étais les deux",
+        "both_other": "{{count}} où tu étais les deux"
+      },
+      "role": {
+        "organizer": "Organisateur·rice",
+        "delegate": "Délégué·e",
+        "both": "Organisateur·rice et délégué·e"
+      },
       "people": "{{n}} compétiteurs accueillis.",
-      "thanks": "Sans les bénévoles, pas de compétitions. Merci.",
-      "orga": "Organisation",
-      "delegate": "Délégation",
       "competitors": "{{count}} compétiteurs"
     }
   },
