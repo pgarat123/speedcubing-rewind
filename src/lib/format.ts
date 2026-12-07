@@ -33,14 +33,33 @@ export function formatWcaResult(event: string, value: number, kind: 'single' | '
 
 /** Décode le format MBLD 0DDTTTTTMM : "solved/attempted mm:ss". */
 export function formatMbld(value: number): string {
+  const { solved, attempted, seconds } = decodeMbld(value);
+  return `${solved}/${attempted} ${clockTime(seconds)}`;
+}
+
+/** Décode un résultat MBLD 0DDTTTTTMM : points = réussis - ratés. */
+export function decodeMbld(value: number): { solved: number; attempted: number; points: number; seconds: number } {
   const missed = value % 100;
   const seconds = Math.floor(value / 100) % 100_000;
-  const diff = 99 - Math.floor(value / 10_000_000);
-  const solved = diff + missed;
-  const attempted = solved + missed;
-  const m = Math.floor(seconds / 60);
-  const s = String(seconds % 60).padStart(2, '0');
-  return `${solved}/${attempted} ${m}:${s}`;
+  const points = 99 - Math.floor(value / 10_000_000);
+  const solved = points + missed;
+  return { solved, attempted: solved + missed, points, seconds };
+}
+
+/**
+ * Écart entre deux résultats MBLD (le premier est l'ancien) : en points gagnés
+ * ("+2 pts"), ou en temps gagné à points égaux ("−3:12").
+ */
+export function mbldDelta(previous: number, value: number): string {
+  const a = decodeMbld(previous);
+  const b = decodeMbld(value);
+  const dp = b.points - a.points;
+  if (dp > 0) return `+${dp} pt${dp > 1 ? 's' : ''}`;
+  return `−${clockTime(Math.max(0, a.seconds - b.seconds))}`;
+}
+
+function clockTime(seconds: number): string {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
 /** Durée en heures pour les cartes : "29 h" au-delà de 10 h, "8 h 52 min" en dessous. */

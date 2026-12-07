@@ -5,6 +5,7 @@ import type { WcaCompetition } from '../../lib/wca/types';
 import type { CardSpec } from '../build';
 import { CardFrame, Eyebrow, Hero, Reveal, ScrollList, Spacer, THEMES, type ChromeProps } from '../CardFrame';
 import { useFmt, type Fmt } from '../fmt';
+import { mbldDelta } from '../../lib/format';
 import { groupPrs } from '../prGroups';
 import { distanceScale } from '../distance';
 import { ChevronRight } from '../../ui/icons';
@@ -232,9 +233,14 @@ export function EventsCard({ card, chrome }: Props<'events'>) {
   );
 }
 
+/** Gain entre deux résultats, quelle que soit l'épreuve (MBLD : points, puis temps). */
+function resultDelta(f: Fmt, event: string, previous: number, value: number, kind: 'single' | 'average'): string {
+  if (event === '333mbf') return mbldDelta(previous, value);
+  return `−${f.wca(event, previous - value, kind)}`;
+}
+
 function prDelta(f: Fmt, p: PrBroken): string {
-  if (p.previous === null || p.event === '333mbf') return '';
-  return `−${f.wca(p.event, p.previous - p.value, p.kind)}`;
+  return p.previous === null ? '' : resultDelta(f, p.event, p.previous, p.value, p.kind);
 }
 
 
@@ -289,7 +295,7 @@ export function RecordsCard({ card, chrome }: Props<'records'>) {
                 const values = c.start === null ? c.steps : [c.start, ...c.steps];
                 // Gain depuis le PR d'avant l'année, ou depuis le premier résultat si l'épreuve est nouvelle.
                 const from = c.start ?? (c.steps.length > 1 ? c.steps[0]! : null);
-                const delta = from === null || g.event === '333mbf' ? '' : `−${f.wca(g.event, from - last, c.kind)}`;
+                const delta = from === null ? '' : resultDelta(f, g.event, from, last, c.kind);
                 return (
                   <div key={c.kind} className="mt-1.5 grid grid-cols-[62px_minmax(0,1fr)_auto] items-start gap-2">
                     <span className="pt-px text-xs font-semibold" style={{ color: theme.quiet }}>{t(`common.${c.kind}`)}</span>

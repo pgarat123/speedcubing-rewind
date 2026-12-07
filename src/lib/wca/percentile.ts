@@ -50,7 +50,6 @@ export interface PercentileJump {
 export function percentileJumps(table: PercentileTable, prs: readonly PrBroken[]): PercentileJump[] {
   const out: PercentileJump[] = [];
   for (const pr of prs) {
-    if (pr.event === '333mbf') continue;
     const to = topShare(table, pr.event, pr.kind, pr.value);
     if (to === null) continue;
     const from = pr.previous === null ? null : topShare(table, pr.event, pr.kind, pr.previous);
