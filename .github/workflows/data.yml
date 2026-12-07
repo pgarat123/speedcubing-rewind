@@ -1,0 +1,67 @@
+# Regénère chaque nuit les données statiques (public/data/) depuis l'export
+# public WCA, puis les pousse sur main : Vercel redéploie tout seul.
+name: Données WCA
+
+on:
+  schedule:
+    # L'export WCA sort vers 00 h 30 UTC : on passe à 3 h 17 UTC.
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+    inputs:
+      year:
+        description: Année racontée
+        required: false
+        default: '2026'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wca-data
+  cancel-in-progress: false
+
+jobs:
+  build-data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Regénérer les données
+        run: python3 scripts/build_data.py "${{ inputs.year || '2026' }}"
+
+      # Garde-fou : un export WCA tronqué ou un format changé ne doit jamais
+      # remplacer des données valides en production.
+      - name: Vérifier les données
+        run: |
+          python3 - "${{ inputs.year || '2026' }}" <<'PY'
+          import json, sys
+          year = sys.argv[1]
+          comps = json.load(open(f"public/data/competitions-{year}.json"))
+          need = ["id", "name", "city", "country_iso2", "start_date", "end_date", "lat", "lon", "event_ids", "organizers", "delegates", "competitors", "countries"]
+          assert comps["fields"] == need, f"champs inattendus : {comps['fields']}"
+          assert len(comps["rows"]) > 500, f"trop peu de compétitions : {len(comps['rows'])}"
+          assert sum(r[11] for r in comps["rows"]) > 10000, "affluence manquante"
+          pct = json.load(open("public/data/percentiles.json"))
+          assert len(pct["shares"]) == 700
+          for ev in ("333", "222", "444", "333fm", "333bf"):
+              assert pct["events"][ev]["single"]["n"] > 1000, f"classement {ev} trop court"
+          print("OK :", len(comps["rows"]), "compétitions, export du", comps["export_date"])
+          PY
+
+      - name: Pousser si quelque chose a changé
+        run: |
+          if git diff --quiet -- public/data; then
+            echo "Données inchangées."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data
+          git commit -m "Données WCA du $(date -u +%Y-%m-%d)"
+          git pull --rebase
+          git push

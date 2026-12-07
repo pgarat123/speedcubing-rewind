@@ -1,0 +1,7 @@
+# Jamais envoyé à Vercel : exports personnels et fichiers de dev
+local/
+cstimer_*.txt
+.env.local
+.idea/
+.claude/
+tests/
