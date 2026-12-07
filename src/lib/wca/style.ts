@@ -36,7 +36,12 @@ export interface Style {
   bestEvent: EventStyle | null;
 }
 
-export const STYLE_RULES = { allRounderDistinct: 8, allRounderRate: 0.6, specialistDistinct: 2, specialistRate: 0.25 } as const;
+/**
+ * Polyvalent : beaucoup d'épreuves ET la plupart de celles proposées (ou
+ * presque toutes les épreuves WCA). 10 épreuves en n'en faisant que la moitié
+ * à chaque compétition, c'est un profil équilibré, pas polyvalent.
+ */
+export const STYLE_RULES = { allRounderDistinct: 8, allRounderRate: 0.6, allRounderAlone: 14, specialistDistinct: 2, specialistRate: 0.25 } as const;
 
 export function computeStyle(
   season: Season,
@@ -85,7 +90,7 @@ export function computeStyle(
   const rate = offered ? enteredWhereKnown / offered : null;
   const R = STYLE_RULES;
   const kind: StyleKind =
-    distinct >= R.allRounderDistinct || (rate !== null && rate >= R.allRounderRate && distinct >= 4)
+    distinct >= R.allRounderAlone || (distinct >= R.allRounderDistinct && (rate === null || rate >= R.allRounderRate))
       ? 'allRounder'
       : distinct <= R.specialistDistinct || (rate !== null && rate <= R.specialistRate)
         ? 'specialist'

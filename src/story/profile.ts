@@ -10,6 +10,7 @@ import type { Style } from '../lib/wca/style';
  */
 
 export type ProfileKey =
+  | 'elite'
   | 'organizer'
   | 'podiums'
   | 'globetrotter'
@@ -33,6 +34,8 @@ export interface Profile {
   key: ProfileKey;
   /** Clé de la phrase d'explication (sans préfixe) et ses valeurs, null si rien à dire. */
   reason: { key: string; values: Record<string, number | string> } | null;
+  /** Autres traits marquants, cités en complément (au plus deux). */
+  also: { key: ProfileKey; event?: string }[];
 }
 
 export const PROFILE_RULES = {
@@ -46,48 +49,70 @@ export const PROFILE_RULES = {
   drillShare: 0.5,
   drillSolves: 200,
   staff: 2,
+  /** Meilleure épreuve dans le top 0,1 % mondial. */
+  eliteShare: 0.001,
 } as const;
 
 export function pickProfile(training: TrainingStats | null, season: Season | null, wca: WcaData | null, year: number, style: Style | null = null): Profile {
+  const all = profileCandidates(training, season, wca, year, style);
+  const [main, ...rest] = all.length ? all : [{ key: 'chill' as const, reason: null }];
+  // Deux autres traits forts, en complément (« Aussi : Polyvalent, Pilier de la communauté »).
+  const also = rest.filter((p) => !WEAK.has(p.key)).slice(0, 2).map((p) => ({ key: p.key, event: typeof p.reason?.values.event === 'string' ? p.reason.values.event : undefined }));
+  return { ...main!, also };
+}
+
+/** Traits trop faibles pour être cités en complément. */
+const WEAK = new Set<ProfileKey>(['period_night', 'period_morning', 'period_afternoon', 'period_evening', 'rising', 'chill']);
+
+/**
+ * Tous les traits qui collent, du plus marquant au plus courant. Les traits de
+ * compétiteur passent avant l'organisation : on est d'abord là pour cuber.
+ */
+function profileCandidates(training: TrainingStats | null, season: Season | null, wca: WcaData | null, year: number, style: Style | null): Omit<Profile, 'also'>[] {
   const R = PROFILE_RULES;
+  const out: Omit<Profile, 'also'>[] = [];
   const comps = season?.competitions.length ?? 0;
   const hasTimer = Boolean(training && training.totalSolves > 0);
-  // Organiser ou déléguer plusieurs compétitions dans l'année, c'est rare : ça passe avant tout.
+
+  if (season && wca && comps > 0) {
+    // Une épreuve dans le top 0,1 % mondial : rien ne dit mieux qui on est.
+    const best = style?.bestEvent;
+    if (best?.best?.share != null && best.best.share <= R.eliteShare) {
+      out.push({ key: 'elite', reason: { key: 'elite', values: { event: best.event, share: best.best.share } } });
+    }
+    const wins = countWins(season, wca);
+    if (wins >= R.wins) out.push({ key: 'podiums', reason: { key: 'podiums', values: { count: wins } } });
+    if (style?.kind === 'allRounder' || (!style && season.events.length >= R.events)) {
+      out.push({ key: 'allRounder', reason: { key: 'allRounder', values: { count: style?.distinct ?? season.events.length } } });
+    }
+    if (season.countries.length >= R.countries || season.travelKm >= R.travelKm) {
+      out.push({ key: 'globetrotter', reason: { key: 'globetrotter', values: { km: season.travelKm, countries: season.countries.length } } });
+    }
+    if (season.prs.length >= R.prs) out.push({ key: 'prMachine', reason: { key: 'prMachine', values: { count: season.prs.length, year } } });
+    if (style?.kind === 'specialist' && style.topEvent !== '333') {
+      const share = style.events.find((e) => e.event === style.topEvent)?.best?.share;
+      out.push({ key: 'specialist', reason: share != null ? { key: 'specialistTop', values: { event: style.topEvent, share } } : { key: 'specialist', values: { event: style.topEvent } } });
+    }
+  }
+
   const staff = wca?.staff ?? [];
   if (staff.length >= R.staff) {
     const role = !staff.some((s) => s.delegate) ? 'organized' : !staff.some((s) => s.organizer) ? 'delegated' : 'both';
-    return { key: 'organizer', reason: { key: `organizer_${role}`, values: { count: staff.length, year } } };
-  }
-
-  if (season && wca && comps > 0) {
-    const wins = countWins(season, wca);
-    if (wins >= R.wins) return { key: 'podiums', reason: { key: 'podiums', values: { count: wins } } };
-    if (season.countries.length >= R.countries || season.travelKm >= R.travelKm) {
-      return { key: 'globetrotter', reason: { key: 'globetrotter', values: { km: season.travelKm, countries: season.countries.length } } };
-    }
-    if (season.prs.length >= R.prs) return { key: 'prMachine', reason: { key: 'prMachine', values: { count: season.prs.length, year } } };
-    // Touche-à-tout ou spécialiste : d'après les épreuves faites par rapport à celles proposées.
-    if (style?.kind === 'allRounder' || (!style && season.events.length >= R.events)) {
-      return { key: 'allRounder', reason: { key: 'allRounder', values: { count: style?.distinct ?? season.events.length } } };
-    }
-    if (style?.kind === 'specialist' && style.topEvent !== '333') {
-      const share = style.events.find((e) => e.event === style.topEvent)?.best?.share;
-      return { key: 'specialist', reason: share != null ? { key: 'specialistTop', values: { event: style.topEvent, share } } : { key: 'specialist', values: { event: style.topEvent } } };
-    }
+    out.push({ key: 'organizer', reason: { key: `organizer_${role}`, values: { count: staff.length, year } } });
   }
 
   const period = training?.activity.dominantPeriod ?? null;
   if (hasTimer && training && period && training.practiceMs / 3.6e6 >= R.grinderHours) {
-    return { key: `grinder_${period}`, reason: { key: 'grinder', values: { hours: Math.round(training.practiceMs / 3.6e6) } } };
+    out.push({ key: `grinder_${period}`, reason: { key: 'grinder', values: { hours: Math.round(training.practiceMs / 3.6e6) } } });
   }
-  if (comps >= R.competitions) return { key: 'compAddict', reason: { key: 'compAddict', values: { count: comps, year } } };
+  if (comps >= R.competitions) out.push({ key: 'compAddict', reason: { key: 'compAddict', values: { count: comps, year } } });
   if (hasTimer && training) {
     const share = training.drillSolves / training.totalSolves;
-    if (share >= R.drillShare && training.drillSolves >= R.drillSolves) return { key: 'drillAddict', reason: { key: 'drillAddict', values: { share } } };
-    if (period) return { key: `period_${period}`, reason: { key: 'period', values: { share: training.activity.periodShare[period] } } };
+    if (share >= R.drillShare && training.drillSolves >= R.drillSolves) out.push({ key: 'drillAddict', reason: { key: 'drillAddict', values: { share } } });
+    if (period) out.push({ key: `period_${period}`, reason: { key: 'period', values: { share: training.activity.periodShare[period] } } });
   }
-  if (comps > 0) return { key: 'rising', reason: { key: 'rising', values: { count: comps } } };
-  return { key: 'chill', reason: null };
+  if (comps > 0) out.push({ key: 'rising', reason: { key: 'rising', values: { count: comps } } });
+  return out;
 }
 
 /** Victoires en finale dans les compétitions de l'année. */

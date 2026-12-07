@@ -1,15 +1,32 @@
-import { useMemo } from 'react';
+import { createContext, useContext, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EVENTS, isEventId } from '../lib/events';
 import { formatMs, formatWcaResult } from '../lib/format';
 
+/**
+ * Genre WCA de la personne ('m', 'f', 'o') : sert de contexte i18next pour
+ * accorder les rares mots genrés (organisateur, délégué, polyvalent).
+ * Sans genre connu ou pour 'o', on garde la forme inclusive.
+ */
+export const GenderCtx = createContext<string | undefined>(undefined);
+
+/** Nombre formaté avec le séparateur de milliers de la locale, mais toujours un point décimal (comme les temps). */
+function dotDecimal(nf: Intl.NumberFormat, n: number): string {
+  return nf
+    .formatToParts(n)
+    .map((p) => (p.type === 'decimal' ? '.' : p.value))
+    .join('');
+}
+
 /** Formatage dépendant de la langue, partagé par les écrans et les cartes. */
 export function useFmt() {
   const { t, i18n } = useTranslation();
+  const gender = useContext(GenderCtx);
   const locale = i18n.language === 'fr' ? 'fr-FR' : 'en-US';
   return useMemo(() => {
     const nf = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
-    const pf = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 });
+    const pfRaw = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 });
+    const pf = { format: (n: number) => dotDecimal(pfRaw, n) };
     const month = new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' });
     const dayMonth = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', timeZone: 'UTC' });
     const weekday = new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' });
@@ -19,7 +36,11 @@ export function useFmt() {
     const mondayUtc = Date.UTC(2024, 0, 1);
     return {
       locale,
+      /** Contexte i18next du genre : 'm', 'f', ou undefined (forme inclusive). */
+      g: gender === 'm' || gender === 'f' ? gender : undefined,
       int: (n: number) => nf.format(n),
+      /** Décimal avec point : "4.7", "1 234.5". */
+      dec: (n: number, digits = 1) => dotDecimal(new Intl.NumberFormat(locale, { maximumFractionDigits: digits }), n),
       pct: (share: number) => pf.format(share),
       /** "29 h" au-delà de 10 h, sinon "8 h 52 min". */
       duration: (ms: number) => {
@@ -45,8 +66,8 @@ export function useFmt() {
         return `${n}${suffix}`;
       },
       /**
-       * Part du classement mondial : "21 %" au-dessus de 1 %, puis "0,4 %",
-       * puis "0,05 %", pour que le sommet ne s'affiche jamais "0 %".
+       * Part du classement mondial : "21 %" au-dessus de 1 %, puis "0.4 %",
+       * puis "0.05 %", pour que le sommet ne s'affiche jamais "0 %".
        */
       top: (share: number) => {
         if (share >= 0.01) return pf.format(Math.ceil(share * 100) / 100);
@@ -54,12 +75,12 @@ export function useFmt() {
         const step = 10 ** (digits + 2);
         const rounded = Math.ceil(share * step) / step;
         if (rounded >= 0.01) return pf.format(rounded);
-        return new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: digits, minimumFractionDigits: digits }).format(rounded);
+        return dotDecimal(new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: digits, minimumFractionDigits: digits }), rounded);
       },
       /** Liste naturelle : "mars et mai" / "March and May". */
       list: (items: string[]) => new Intl.ListFormat(locale, { type: 'conjunction' }).format(items),
     };
-  }, [locale, t]);
+  }, [locale, t, gender]);
 }
 
 export type Fmt = ReturnType<typeof useFmt>;

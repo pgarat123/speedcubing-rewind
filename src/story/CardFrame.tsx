@@ -1,5 +1,5 @@
-import { motion } from 'motion/react';
-import { createContext, useContext, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { YEAR } from '../config';
 import { Close, Download } from '../ui/icons';
@@ -129,6 +129,76 @@ export function CardFrame({ theme, chrome, children, cardRef }: { theme: Theme; 
   );
 }
 
+/** Délai d'apparition d'un `Reveal` de cette étape, en secondes. */
+export const stepDelay = (step: number) => 0.12 + step * 0.12;
+
+/**
+ * Chiffre qui défile jusqu'à sa valeur quand la carte apparaît : compteur
+ * montant (compétitions, km), ou descendant en échelle log pour un
+ * classement (« top 100 % » → « top 7 % »). Sans animation si l'utilisateur
+ * a demandé de réduire les mouvements.
+ */
+export function CountUp({
+  value,
+  format,
+  from = 0,
+  step = 1,
+  duration = 1200,
+  log = false,
+}: {
+  value: number;
+  format: (v: number) => string;
+  from?: number;
+  /** Étape du Reveal qui contient le chiffre : le défilement commence avec lui. */
+  step?: number;
+  duration?: number;
+  log?: boolean;
+}) {
+  const reduce = useReducedMotion();
+  const [v, setV] = useState(reduce ? value : from);
+  useEffect(() => {
+    if (reduce || value === from) {
+      setV(value);
+      return;
+    }
+    let raf = 0;
+    const start = performance.now() + stepDelay(step) * 1000;
+    const tick = (now: number) => {
+      const k = Math.min(1, Math.max(0, (now - start) / duration));
+      const e = 1 - (1 - k) ** 3;
+      setV(log && from > 0 && value > 0 ? Math.exp(Math.log(from) + (Math.log(value) - Math.log(from)) * e) : from + (value - from) * e);
+      if (k < 1) raf = requestAnimationFrame(tick);
+      else setV(value);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value, from, step, duration, log, reduce]);
+  // Largeur réservée dès le départ (la plus large des deux bornes) : le texte
+  // autour ne bouge pas, et Hero mesure la bonne taille au premier rendu.
+  return (
+    <span className="inline-grid tabular-nums">
+      <span aria-hidden="true" className="invisible col-start-1 row-start-1">{format(value)}</span>
+      <span aria-hidden="true" className="invisible col-start-1 row-start-1">{format(from)}</span>
+      <span className="col-start-1 row-start-1">{format(v)}</span>
+    </span>
+  );
+}
+
+/** Ligne d'une liste qui entre après la précédente (arrêts, compétitions, PR). */
+export function Stagger({ i, step = 2, children, className, style }: { i: number; step?: number; children: ReactNode; className?: string; style?: CSSProperties }) {
+  return (
+    <motion.div
+      className={className}
+      style={style}
+      initial={{ opacity: 0, x: -14 }}
+      animate={{ opacity: 1, x: 0 }}
+      transition={{ duration: 0.4, delay: stepDelay(step) + 0.15 + Math.min(i, 12) * 0.06, ease: [0.2, 0.8, 0.2, 1] }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
 /** Apparition en fondu montant, décalée selon `step`. */
 export function Reveal({ step = 0, children, className, style }: { step?: number; children: ReactNode; className?: string; style?: CSSProperties }) {
   return (
@@ -137,7 +207,7 @@ export function Reveal({ step = 0, children, className, style }: { step?: number
       style={style}
       initial={{ opacity: 0, y: 18 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, delay: 0.12 + step * 0.12, ease: [0.2, 0.8, 0.2, 1] }}
+      transition={{ duration: 0.5, delay: stepDelay(step), ease: [0.2, 0.8, 0.2, 1] }}
     >
       {children}
     </motion.div>

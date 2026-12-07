@@ -9,6 +9,7 @@ import { useApp } from '../state/app';
 import { buildStory, crossEvents } from '../story/build';
 import { autoMainEvent, resolveMainEvent } from '../story/mainEvent';
 import Player from '../story/Player';
+import { GenderCtx } from '../story/fmt';
 
 export default function Story() {
   const { go, wca, timer, home, firstName, mainEventChoice, excluded } = useApp();
@@ -38,7 +39,9 @@ export default function Story() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <Player cards={cards} onClose={() => go(timer.status === 'ready' ? 'sessions' : 'home')} />
+      <GenderCtx.Provider value={wca.status === 'ready' ? wca.data.person.person.gender : undefined}>
+        <Player cards={cards} onClose={() => go(timer.status === 'ready' ? 'sessions' : 'home')} />
+      </GenderCtx.Provider>
     </MotionConfig>
   );
 }

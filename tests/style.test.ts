@@ -16,11 +16,20 @@ describe('computeStyle', () => {
     expect(s.rate).toBeCloseTo(0.1);
   });
 
-  it('repère un touche-à-tout qui fait la plupart des épreuves proposées', () => {
-    const results = ['333', '222', '444', '333oh', 'pyram'].flatMap((e) => [res('A', e), res('B', e)]);
-    const s = computeStyle(season([comp('A', ['333', '222', '444', '333oh', 'pyram', 'skewb']), comp('B', ['333', '222', '444', '333oh', 'pyram'])]), results, null, null)!;
+  it('repère un polyvalent : beaucoup d\'épreuves et la plupart de celles proposées', () => {
+    const ev = ['333', '222', '444', '555', '333oh', 'pyram', 'skewb', 'minx'];
+    const results = ev.flatMap((e) => [res('A', e), res('B', e)]);
+    const s = computeStyle(season([comp('A', [...ev, 'sq1']), comp('B', ev)]), results, null, null)!;
     expect(s.kind).toBe('allRounder');
-    expect(s.rate).toBeCloseTo(10 / 11);
+    expect(s.rate).toBeCloseTo(16 / 17);
+  });
+
+  it("10 épreuves en n'en faisant que la moitié à chaque compétition : équilibré", () => {
+    const ev = ['333', '222', '444', '555', '666', '777', '333oh', 'pyram', 'skewb', 'minx'];
+    const results = [...ev.slice(0, 5).map((e) => res('A', e)), ...ev.slice(5).map((e) => res('B', e))];
+    const s = computeStyle(season([comp('A', ev), comp('B', ev)]), results, null, null)!;
+    expect(s.distinct).toBe(10);
+    expect(s.kind).toBe('balanced');
   });
 
   it('trouve la meilleure épreuve au classement mondial', () => {

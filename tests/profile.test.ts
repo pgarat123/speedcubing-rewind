@@ -4,6 +4,7 @@ import { biggestCompetition } from '../src/story/build';
 import type { Season } from '../src/lib/wca/season';
 import type { WcaData } from '../src/lib/wca/load';
 import type { TrainingStats } from '../src/lib/stats/training';
+import type { Style } from '../src/lib/wca/style';
 
 const comp = (id: string) => ({ competition: { id } as never, days: 1 });
 const season = (o: Partial<Season>): Season =>
@@ -21,25 +22,32 @@ const training = (o: { hours?: number; drills?: number; total?: number; period?:
 describe('pickProfile', () => {
   it('met en avant le trait le plus rare', () => {
     expect(pickProfile(null, season({}), wca(3), 2026).key).toBe('podiums');
-    expect(pickProfile(null, season({ travelKm: 7200 }), wca(0), 2026)).toEqual({ key: 'globetrotter', reason: { key: 'globetrotter', values: { km: 7200, countries: 1 } } });
+    expect(pickProfile(null, season({ travelKm: 7200 }), wca(0), 2026)).toEqual({ key: 'globetrotter', reason: { key: 'globetrotter', values: { km: 7200, countries: 1 } }, also: [] });
     expect(pickProfile(null, season({ prs: Array(20).fill({}) }), wca(0), 2026).key).toBe('prMachine');
     expect(pickProfile(null, season({ events: Array(9).fill({}) }), wca(0), 2026).key).toBe('allRounder');
   });
 
-  it("passe l'organisation de plusieurs compétitions avant tout", () => {
-    const staffed = (n: number, delegate = false) => ({ ...wca(3), staff: Array(n).fill({ organizer: true, delegate }) }) as WcaData;
-    expect(pickProfile(null, season({}), staffed(3), 2026)).toEqual({ key: 'organizer', reason: { key: 'organizer_organized', values: { count: 3, year: 2026 } } });
-    expect(pickProfile(null, season({}), staffed(2, true), 2026).reason!.key).toBe('organizer_both');
-    expect(pickProfile(null, season({}), staffed(1), 2026).key).toBe('podiums');
+  it("place l'organisation après les traits de compétiteur, et cite les autres traits", () => {
+    const staffed = (wins: number, n: number, delegate = false) => ({ ...wca(wins), staff: Array(n).fill({ organizer: true, delegate }) }) as WcaData;
+    expect(pickProfile(null, season({}), staffed(0, 3), 2026)).toEqual({ key: 'organizer', reason: { key: 'organizer_organized', values: { count: 3, year: 2026 } }, also: [] });
+    expect(pickProfile(null, season({}), staffed(0, 2, true), 2026).reason!.key).toBe('organizer_both');
+    const p = pickProfile(null, season({ prs: Array(20).fill({}) }), staffed(3, 3), 2026);
+    expect([p.key, p.also.map((a) => a.key)]).toEqual(['podiums', ['prMachine', 'organizer']]);
+  });
+
+  it('met une épreuve du top 0,1 % mondial avant tout', () => {
+    const style = { kind: 'allRounder', distinct: 12, bestEvent: { event: '333fm', best: { kind: 'average', value: 2200, share: 0.0008 } } } as unknown as Style;
+    const p = pickProfile(null, season({}), wca(5), 2026, style);
+    expect(p).toEqual({ key: 'elite', reason: { key: 'elite', values: { event: '333fm', share: 0.0008 } }, also: [{ key: 'podiums', event: undefined }, { key: 'allRounder', event: undefined }] });
   });
 
   it('se rabat sur l\'entraînement puis sur le volume de compétitions', () => {
     expect(pickProfile(training({ hours: 33 }), season({}), wca(0), 2026).key).toBe('grinder_night');
     expect(pickProfile(null, season({ competitions: Array.from({ length: 9 }, (_, i) => comp(`C${i}`)) }), wca(0), 2026).key).toBe('compAddict');
     expect(pickProfile(training({ drills: 800 }), null, null, 2026).key).toBe('drillAddict');
-    expect(pickProfile(training({ period: 'morning' }), null, null, 2026)).toEqual({ key: 'period_morning', reason: { key: 'period', values: { share: 0.2 } } });
+    expect(pickProfile(training({ period: 'morning' }), null, null, 2026)).toEqual({ key: 'period_morning', reason: { key: 'period', values: { share: 0.2 } }, also: [] });
     expect(pickProfile(null, season({}), wca(0), 2026).key).toBe('rising');
-    expect(pickProfile(null, null, null, 2026)).toEqual({ key: 'chill', reason: null });
+    expect(pickProfile(null, null, null, 2026)).toEqual({ key: 'chill', reason: null, also: [] });
   });
 });
 

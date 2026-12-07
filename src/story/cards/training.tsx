@@ -2,7 +2,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import type { TimeGroup } from '../../lib/stats/training';
 import { useApp } from '../../state/app';
 import type { CardSpec } from '../build';
-import { CardFrame, cleanName, Eyebrow, Hero, Reveal, ScrollList, Spacer, THEMES, type ChromeProps } from '../CardFrame';
+import { CardFrame, CountUp, cleanName, Eyebrow, Hero, Reveal, ScrollList, Spacer, THEMES, type ChromeProps } from '../CardFrame';
 import { useFmt } from '../fmt';
 
 type Props<K extends CardSpec['id']> = { card: Extract<CardSpec, { id: K }>; chrome: ChromeProps };
@@ -45,7 +45,7 @@ export function TrainingCard({ card, chrome }: Props<'training'>) {
     <CardFrame theme={THEMES.inkTime} chrome={chrome}>
       <Eyebrow>{t('cards.training.eyebrow')}</Eyebrow>
       <Reveal step={1} className="mt-2.5">
-        <Hero size={116} style={{ color: '#FF8A1F' }}>{f.duration(tr.practiceMs)}</Hero>
+        <Hero size={116} style={{ color: '#FF8A1F' }}><CountUp value={tr.practiceMs} format={(v) => f.duration(v)} duration={1500} /></Hero>
       </Reveal>
       <Reveal step={2}>
         <p className="mt-4 text-[21px] leading-[1.2] font-bold">{t('cards.training.sub', { count: tr.sittings, n: f.int(tr.sittings), chrono: f.duration(tr.chronoMs.total) })}</p>
@@ -192,9 +192,6 @@ export function ProgressCard({ card, chrome }: Props<'progress'>) {
   const months = e.monthlyMean.map((v, m) => ({ m, v })).filter((x): x is { m: number; v: number } => x.v !== null);
   const first = months[0];
   const last = months[months.length - 1];
-  // Mois le plus rapide, mis en avant quand la fin d'année est plus lente que le début.
-  const bestMonth = months.reduce<(typeof months)[number] | undefined>((b, x) => (!b || x.v < b.v ? x : b), undefined);
-  const shortMonth = new Intl.DateTimeFormat(f.locale, { month: 'short', timeZone: 'UTC' });
 
   const pbs: [string, number | null][] = [
     [t('common.single'), e.single],
@@ -225,30 +222,11 @@ export function ProgressCard({ card, chrome }: Props<'progress'>) {
         </div>
       </Reveal>
 
-      {months.length >= 2 && (
-        <Reveal step={4} className="mt-6">
-          <p className="mb-2 text-xs font-bold tracking-[0.1em] text-[#0E3B21]">{t('cards.progress.monthly')}</p>
-          {/* Une case par mois avec sa moyenne : le mois le plus rapide ressort en clair. */}
-          <div className="grid grid-cols-6 gap-1.5">
-            {e.monthlyMean.map((v, m) => {
-              const best = bestMonth?.m === m;
-              return (
-                <div key={m} className={`rounded-lg px-1 py-1.5 text-center ${best ? 'bg-paper text-ink' : v === null ? 'bg-[rgba(15,15,18,.12)] text-[#0E3B21]' : 'bg-ink text-paper'}`}>
-                  <div className={`text-[10px] font-bold ${best ? '' : 'opacity-70'}`}>{shortMonth.format(Date.UTC(2024, m, 15))}</div>
-                  <div className="font-mono text-[13px] font-bold">{v === null ? '–' : f.time(v)}</div>
-                </div>
-              );
-            })}
-          </div>
-        </Reveal>
-      )}
       <Spacer />
-      {first && last && first !== last && (
-        <Reveal step={5}>
+      {first && last && first !== last && last.v < first.v && (
+        <Reveal step={4}>
           <p className="m-0 rounded-[14px] bg-ink px-4 py-3.5 text-base leading-[1.35] font-semibold text-paper">
-            {last.v < first.v
-              ? t('cards.progress.delta', { from: f.time(first.v), m1: f.month(first.m), to: f.time(last.v), m2: f.month(last.m) })
-              : t('cards.progress.bestMonth', { month: f.month(bestMonth!.m), time: f.time(bestMonth!.v) })}
+            {t('cards.progress.delta', { from: f.time(first.v), m1: f.month(first.m), to: f.time(last.v), m2: f.month(last.m) })}
           </p>
         </Reveal>
       )}
@@ -308,7 +286,7 @@ export function DrillsCard({ card, chrome }: Props<'drills'>) {
     <CardFrame theme={THEMES.graphite} chrome={chrome}>
       <Eyebrow>{t('cards.drills.eyebrow')}</Eyebrow>
       <Reveal step={1} className="mt-2.5">
-        <Hero size={116} style={{ color: '#FFD23F' }}>{f.pct(share)}</Hero>
+        <Hero size={116} style={{ color: '#FFD23F' }}><CountUp value={share} format={(v) => f.pct(v)} /></Hero>
       </Reveal>
       <Reveal step={2}>
         <p className="mt-3 text-[24px] leading-[1.15] font-extrabold [font-stretch:110%]">{t('cards.drills.share')}</p>

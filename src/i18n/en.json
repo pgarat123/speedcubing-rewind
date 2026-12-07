@@ -43,7 +43,7 @@
     "leadWca": "Your timer export unlocks 4 more cards, including home vs competition.",
     "leadNoWca": "Drop your timer export to see how you practiced this year.",
     "drop": "Drop your timer export",
-    "dropHint": "csTimer, Twisty Timer, CubeDesk, CubeTime or CSV · several files allowed",
+    "dropHint": "csTimer, Twisty Timer, CubeDesk, CubeTime or CSV. You can drop several.",
     "parsing": "Reading {{name}}…",
     "fileReady_one": "{{n}} solve in {{year}}",
     "fileReady_other": "{{n}} solves in {{year}}",
@@ -91,7 +91,12 @@
     "otherYears_one": "{{count}} session has no solves in {{year}}: it's loaded but doesn't count.",
     "otherYears_other": "{{count}} sessions have no solves in {{year}}: they're loaded but don't count.",
     "cityError": "Search unavailable right now, try again.",
-    "cityChosen": "City saved for the On the road card."
+    "cityChosen": "City saved for the On the road card.",
+    "progress": {
+      "read": "Opening {{name}}…",
+      "parse": "Reading {{name}}…",
+      "classify": "Sorting sessions…"
+    }
   },
   "sessions": {
     "title": "What's in your sessions?",
@@ -161,9 +166,8 @@
       "countries_other": "{{count}} countries",
       "comps_one": "{{count}} competition",
       "comps_other": "{{count}} competitions",
-      "summary": "{{cities}}, {{countries}}, {{comps}}.",
+      "summary": "{{cities}}, {{countries}}.",
       "single": "One competition, in {{city}}.",
-      "home": "your city · start",
       "stopMany": "{{months}} · {{count}} competitions",
       "farthest": "your farthest",
       "footHome": "As the crow flies, round trips from your city.",
@@ -212,13 +216,7 @@
       "more_one": "And {{count}} more PR this year.",
       "more_other": "And {{count}} more PRs this year.",
       "groupCount_one": "{{count}} PR",
-      "groupCount_other": "{{count}} PRs",
-      "streak": {
-        "main_other": "{{event}} streak: a PR at {{count}} competitions in a row.",
-        "mainAll_other": "{{event}} streak: a PR at every one of your {{count}} competitions this year.",
-        "any_other": "Streak: at least one PR at {{count}} competitions in a row.",
-        "anyAll_other": "Streak: at least one PR at every one of your {{count}} competitions this year."
-      }
+      "groupCount_other": "{{count}} PRs"
     },
     "highlight": {
       "eyebrow": "YOUR BIG MOMENT",
@@ -245,9 +243,9 @@
         "finals_one": "{{count}} final this year:"
       },
       "recordLine": {
-        "national": "National record ({{country}}) for {{event}} {{kind}}.",
-        "continental": "{{continent}} record for {{event}} {{kind}}.",
-        "world": "World record for {{event}} {{kind}}."
+        "national": "National record ({{country}}) in {{event}} ({{kind}}).",
+        "continental": "{{continent}} record in {{event}} ({{kind}}).",
+        "world": "World record in {{event}} ({{kind}})."
       },
       "continent": {
         "ER": "European",
@@ -297,25 +295,19 @@
     },
     "progress": {
       "eyebrow": "YOUR PROGRESS AT HOME",
-      "best": "best ao{{n}} in {{event}}.",
-      "bests": "YOUR PBs",
-      "monthly": "MONTHLY MEAN",
-      "delta": "From {{from}} in {{m1}} to {{to}} in {{m2}}.",
-      "bestMonth": "Your best month: {{month}}, with a {{time}} mean."
+      "best": "best ao{{n}} of the year in {{event}}.",
+      "bests": "YOUR PBs THIS YEAR",
+      "delta": "Your monthly mean went from {{from}} in {{m1}} to {{to}} in {{m2}}."
     },
     "homeVsComp": {
       "eyebrow": "HOME VS COMPETITION · {{event}}",
-      "home": "At home",
-      "homeHint": "mean over the 30 days before each competition",
-      "comp": "In competition",
-      "compHint": "mean of your official averages",
-      "slower": "In competition, you lose {{delta}} s per average compared to home.",
-      "faster": "In competition, you gain {{delta}} s per average compared to home. Rare!",
+      "slower": "Pressure costs you {{pct}} more time per average.",
+      "faster": "You're {{pct}} faster in competition than at home. Rare!",
       "same": "As fast in competition as at home: pressure doesn't get to you.",
       "list": "COMPETITION BY COMPETITION",
       "row": "home {{home}} · comp {{comp}}",
-      "slowerShort": "lost",
-      "fasterShort": "gained"
+      "gapLabel": "per average in competition, compared to home.",
+      "calmest": "Your calmest competition: {{place}} ({{delta}})."
     },
     "recap": {
       "eyebrow": "{{name}} · YOUR YEAR {{year}}",
@@ -338,7 +330,8 @@
         "rising": "On the rise.",
         "chill": "Easygoing, no pressure.",
         "specialist": "Specialist.",
-        "organizer": "Community pillar."
+        "organizer": "Community pillar.",
+        "elite": "{{event}} ace."
       },
       "tiles": {
         "competitions_one": "competition",
@@ -392,8 +385,10 @@
         "organizer_delegated_one": "{{n}} competition delegated in {{year}}.",
         "organizer_delegated_other": "{{n}} competitions delegated in {{year}}.",
         "organizer_both_one": "{{n}} competition organized or delegated in {{year}}.",
-        "organizer_both_other": "{{n}} competitions organized or delegated in {{year}}."
-      }
+        "organizer_both_other": "{{n}} competitions organized or delegated in {{year}}.",
+        "elite": "Top {{pct}} worldwide in {{event}}."
+      },
+      "also": "Also: {{list}}."
     },
     "jump": {
       "eyebrow": "BIGGEST LEAP",
@@ -401,7 +396,7 @@
       "line": "{{event}} {{kind}}: from the top {{from}} to the top {{to}} worldwide.",
       "first": "Your first {{event}} {{kind}}: straight into the top {{to}} worldwide.",
       "others": "YOUR OTHER JUMPS",
-      "foot": "Current world ranking of each event. Jumps are ranked by the share of competitors ahead of you that you passed: top 0.2% to top 0.1% counts as much as top 80% to top 40%.",
+      "foot": "Current world ranking of each event. Jumps are sorted by the share of competitors ahead of you that you passed: top 0.2% to top 0.1% counts as much as top 80% to top 40%.",
       "passed": "You passed <0>{{pct}}</0> of the competitors who were ahead of you."
     },
     "month": {
@@ -437,22 +432,6 @@
       "eyebrow": "YOUR OTHER HAT",
       "label_one": "competition\nbehind the scenes.",
       "label_other": "competitions\nbehind the scenes.",
-      "all": {
-        "organizer_one": "As organizer.",
-        "organizer_other": "All as organizer.",
-        "delegate_one": "As delegate.",
-        "delegate_other": "All as delegate.",
-        "both_one": "As organizer and delegate at once.",
-        "both_other": "All as organizer and delegate at once."
-      },
-      "part": {
-        "organizer_one": "{{count}} as organizer",
-        "organizer_other": "{{count}} as organizer",
-        "delegate_one": "{{count}} as delegate",
-        "delegate_other": "{{count}} as delegate",
-        "both_one": "{{count}} as both",
-        "both_other": "{{count}} as both"
-      },
       "role": {
         "organizer": "Organizer",
         "delegate": "Delegate",

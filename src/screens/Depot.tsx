@@ -183,7 +183,7 @@ function DropZone({ onFiles, hasFiles }: { onFiles: (f: File[]) => void; hasFile
       }}
       onDragLeave={() => setOver(false)}
       onDrop={onDrop}
-      className={`mt-5 flex h-[136px] cursor-pointer flex-col items-center justify-center gap-2.5 rounded-[18px] border-2 border-dashed text-center transition focus-within:border-record ${
+      className={`mt-5 flex min-h-[136px] cursor-pointer py-5 flex-col items-center justify-center gap-2.5 rounded-[18px] border-2 border-dashed text-center transition focus-within:border-record ${
         over ? 'border-record bg-[#22221A]' : 'border-[#4A4A54] bg-[#16161B] hover:border-quiet'
       }`}
     >
@@ -214,7 +214,20 @@ function FileStatus() {
   if (timer.status === 'none') return null;
   const label = (names: string[]) => (names.length === 1 ? names[0] : t('depot.files', { count: names.length }));
   if (timer.status === 'parsing') {
-    return <p role="status" className="mt-2.5 text-sm text-quiet">{t('depot.parsing', { name: label(timer.fileNames) })}</p>;
+    // Barre d'avancement : lecture des fichiers, puis analyse de chaque session.
+    const p = timer.progress;
+    const share = p && p.total ? p.done / p.total : 0;
+    return (
+      <div role="status" className="mt-3 flex flex-col gap-2">
+        <div className="flex items-baseline justify-between gap-3 text-sm text-quiet">
+          <span className="truncate">{p ? t(`depot.progress.${p.phase}`, { name: label(timer.fileNames) }) : t('depot.parsing', { name: label(timer.fileNames) })}</span>
+          {p && p.total > 1 && <span className="shrink-0 font-mono text-xs">{p.done}/{p.total}</span>}
+        </div>
+        <div className="h-1.5 overflow-hidden rounded-full bg-graphite">
+          <div className={`h-full rounded-full bg-record transition-[width] duration-300 ${p ? '' : 'w-1/3 animate-pulse'}`} style={p ? { width: `${Math.max(6, share * 100)}%` } : undefined} />
+        </div>
+      </div>
+    );
   }
   const clear = (
     <button type="button" onClick={clearFiles} className="ml-auto shrink-0 cursor-pointer text-[13px] font-bold text-quiet underline hover:text-paper">

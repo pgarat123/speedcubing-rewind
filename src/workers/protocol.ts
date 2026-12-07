@@ -18,15 +18,26 @@ export interface SessionSummary {
   yearBestMs: number | null;
 }
 
+/** Avancement : lecture des fichiers, puis analyse des sessions. */
+export interface ParseProgress {
+  phase: 'read' | 'parse' | 'classify';
+  done: number;
+  total: number;
+}
+
 export type ParseResponse =
   | { ok: true; data: TimerExport; summaries: SessionSummary[]; files: string[]; failed: MergedImport['failed'] }
   | { ok: false; code: TimerParseErrorCode; failed: MergedImport['failed'] };
 
 /** Lit et analyse un ou plusieurs exports dans un Web Worker. */
-export function parseInWorker(files: NamedText[], year: number): Promise<ParseResponse> {
+export function parseInWorker(files: NamedText[], year: number, onProgress?: (p: ParseProgress) => void): Promise<ParseResponse> {
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL('./parse.worker.ts', import.meta.url), { type: 'module' });
-    worker.onmessage = (e: MessageEvent<ParseResponse>) => {
+    worker.onmessage = (e: MessageEvent<ParseResponse | { progress: ParseProgress }>) => {
+      if ('progress' in e.data) {
+        onProgress?.(e.data.progress);
+        return;
+      }
       resolve(e.data);
       worker.terminate();
     };

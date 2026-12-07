@@ -13,7 +13,7 @@ import type { WcaMe } from '../lib/wca/types';
 import type { MainEventChoice } from '../story/mainEvent';
 import type { Exclusions } from '../lib/timer/exclude';
 import type { NamedText } from '../lib/timer/import';
-import { parseInWorker, type SessionSummary } from '../workers/protocol';
+import { parseInWorker, type ParseProgress, type SessionSummary } from '../workers/protocol';
 
 export type Screen = 'home' | 'depot' | 'sessions' | 'story';
 
@@ -26,7 +26,7 @@ export type WcaState =
 
 export type TimerState =
   | { status: 'none' }
-  | { status: 'parsing'; fileNames: string[] }
+  | { status: 'parsing'; fileNames: string[]; progress?: ParseProgress }
   | {
       status: 'ready';
       fileNames: string[];
@@ -159,12 +159,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const addFiles = useCallback((files: File[]) => {
     if (!files.length) return;
     const names = [...new Set([...filesRef.current.map((f) => f.name), ...files.map((f) => f.name)])];
-    setTimer({ status: 'parsing', fileNames: names });
-    Promise.all(files.map(async (f) => ({ name: f.name, text: await f.text() })))
+    setTimer({ status: 'parsing', fileNames: names, progress: { phase: 'read', done: 0, total: files.length } });
+    let read = 0;
+    const onProgress = (progress: ParseProgress) => setTimer({ status: 'parsing', fileNames: names, progress });
+    Promise.all(
+      files.map(async (f) => {
+        const text = await f.text();
+        onProgress({ phase: 'read', done: ++read, total: files.length });
+        return { name: f.name, text };
+      }),
+    )
       .then((added) => {
         const merged = [...filesRef.current.filter((f) => !added.some((a) => a.name === f.name)), ...added];
         filesRef.current = merged;
-        return parseInWorker(merged, YEAR);
+        return parseInWorker(merged, YEAR, onProgress);
       })
       .then((res) => {
         if (!res.ok) {

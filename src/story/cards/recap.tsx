@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { YEAR } from '../../config';
 import { Download, Share } from '../../ui/icons';
 import type { CardSpec, RecapTile } from '../build';
-import { CardFrame, Eyebrow, Hero, Reveal, ScrollList, Spacer, THEMES, type ChromeProps, FitTitle } from '../CardFrame';
+import { CardFrame, CountUp, Eyebrow, Hero, Stagger, Reveal, ScrollList, Spacer, THEMES, type ChromeProps, FitTitle } from '../CardFrame';
 import { useFmt, type Fmt } from '../fmt';
 import { exportCard } from '../exportCard';
 import { cityName } from './wca';
@@ -17,7 +17,6 @@ export function HomeVsCompCard({ card, chrome }: Props<'homeVsComp'>) {
   const c = card.cross;
   const delta = c.meanDeltaMs ?? 0;
   const home = c.homeMeanMs ?? 0;
-  const comp = c.compMeanMs ?? 0;
   const abs = f.time(Math.abs(delta));
   // Moins de 5 centièmes d'écart : on parle d'égalité.
   const verdict = Math.abs(delta) < 50 ? 'same' : delta > 0 ? 'slower' : 'faster';
@@ -29,20 +28,18 @@ export function HomeVsCompCard({ card, chrome }: Props<'homeVsComp'>) {
   return (
     <CardFrame theme={THEMES.comp} chrome={chrome}>
       <Eyebrow>{t('cards.homeVsComp.eyebrow', { event: f.event(c.event) })}</Eyebrow>
-      <Reveal step={1} className="mt-4 grid grid-cols-2 gap-2">
-        {[
-          { k: 'home', v: home, bg: '#F6F4EE' },
-          { k: 'comp', v: comp, bg: '#0F0F12' },
-        ].map((b) => (
-          <div key={b.k} className="rounded-2xl px-3.5 py-3" style={{ background: b.bg, color: b.bg === '#0F0F12' ? '#F6F4EE' : '#0F0F12' }}>
-            <div className="text-[13px] font-extrabold">{t(`cards.homeVsComp.${b.k}`)}</div>
-            <div className="mt-1 font-mono text-[34px] leading-none font-bold tracking-[-0.03em]">{f.time(b.v)}</div>
-            <div className="mt-1.5 text-[11px] leading-[1.3] font-semibold opacity-70">{t(`cards.homeVsComp.${b.k}Hint`)}</div>
-          </div>
-        ))}
+      {/* L'écart compte plus que les moyennes globales, qui bougent toute l'année. */}
+      <Reveal step={1} className="mt-3">
+        <Hero size={120} mono>{verdict === 'same' ? '±0' : <CountUp value={Math.abs(delta)} format={(v) => `${delta > 0 ? '+' : '−'}${f.time(v)}`} />}</Hero>
+        <p className="mt-2 text-[20px] leading-[1.2] font-extrabold [font-stretch:110%]">{t('cards.homeVsComp.gapLabel')}</p>
       </Reveal>
       <Reveal step={2}>
-        <p className="mt-5 text-[22px] leading-[1.2] font-bold">{t(`cards.homeVsComp.${verdict}`, { delta: abs })}</p>
+        <p className="mt-4 text-[17px] leading-[1.3] font-bold">{t(`cards.homeVsComp.${verdict}`, { delta: abs, pct: f.pct(Math.abs(delta) / home) })}</p>
+        {c.bestComposure && c.bestComposure.deltaMs < delta && (
+          <p className="mt-3 rounded-xl bg-ink px-3.5 py-2.5 text-[14px] leading-[1.35] font-semibold text-paper">
+            {t('cards.homeVsComp.calmest', { place: place(c.bestComposure.competitionId), delta: `${c.bestComposure.deltaMs >= 0 ? '+' : '−'}${f.time(Math.abs(c.bestComposure.deltaMs))}` })}
+          </p>
+        )}
       </Reveal>
       <Reveal step={3} className="mt-5 flex min-h-0 flex-1 flex-col">
         <p className="mb-1 text-xs font-bold tracking-[0.1em] text-[#3D1410]">{t('cards.homeVsComp.list')}</p>
@@ -91,21 +88,25 @@ const TILE_COLORS: Record<RecapTile['key'], string> = {
 };
 const LIGHT_TEXT = new Set(['#0F0F12', '#2457E6']);
 
-function tileValue(f: Fmt, t: TFunction, tile: RecapTile): { text: string; mono: boolean } {
+/** Valeur d'une tuile : nombre animé (compteur, ou top % qui descend) ou texte fixe. */
+type TileValue = { mono: boolean } & ({ text: string } | { value: number; format: (v: number) => string; log?: boolean; from?: number });
+
+function tileValue(f: Fmt, t: TFunction, tile: RecapTile): TileValue {
+  const int = (v: number) => f.int(Math.round(v));
   switch (tile.key) {
     case 'practice':
-      return { text: f.duration(tile.value), mono: false };
+      return { value: tile.value, format: (v) => f.duration(v), mono: false };
     case 'single':
     case 'average':
       return { text: f.time(tile.value), mono: true };
     case 'streak':
-      return { text: t('cards.recap.tiles.streakValue', { count: tile.value }), mono: false };
+      return { value: tile.value, format: (v) => t('cards.recap.tiles.streakValue', { count: Math.round(v) }), mono: false };
     case 'longest':
       return { text: f.event(tile.event ?? ''), mono: false };
     case 'best':
-      return { text: `top ${f.top(tile.value)}`, mono: false };
+      return { value: tile.value, from: 1, log: true, format: (v) => `top ${f.top(v)}`, mono: false };
     default:
-      return { text: f.int(tile.value), mono: false };
+      return { value: tile.value, format: int, mono: false };
   }
 }
 
@@ -133,7 +134,12 @@ export function RecapCard({ card, chrome }: Props<'recap'>) {
   const f = useFmt();
   const ref = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
-  const profile = t(`cards.recap.profile.${card.profile.key}`);
+  const title = (key: string, event?: string) => t(`cards.recap.profile.${key}`, { context: f.g, event: event ? f.event(event) : undefined });
+  const profile = title(card.profile.key, typeof card.profile.reason?.values.event === 'string' ? card.profile.reason.values.event : undefined);
+  // « Aussi : polyvalent et pilier de la communauté. » (titres sans leur point final, en minuscule).
+  const also = card.profile.also.length
+    ? t('cards.recap.also', { list: f.list(card.profile.also.map((a) => { const s = title(a.key, a.event).replace(/\.$/, ''); return s.charAt(0).toLowerCase() + s.slice(1); })) })
+    : null;
   const r = card.profile.reason;
   // Valeurs mises en forme selon la langue (km, parts en %).
   const reason = r
@@ -144,7 +150,7 @@ export function RecapCard({ card, chrome }: Props<'recap'>) {
         countries: r.values.countries,
         hours: r.values.hours,
         year: r.values.year,
-        pct: typeof r.values.share === 'number' ? (r.key === 'specialistTop' ? f.top(r.values.share) : f.pct(r.values.share)) : undefined,
+        pct: typeof r.values.share === 'number' ? (r.key === 'specialistTop' || r.key === 'elite' ? f.top(r.values.share) : f.pct(r.values.share)) : undefined,
         event: typeof r.values.event === 'string' ? f.event(r.values.event) : undefined,
         range: card.period ? t(`cards.when.range.${card.period}`) : '',
       })
@@ -171,18 +177,19 @@ export function RecapCard({ card, chrome }: Props<'recap'>) {
       <Reveal step={1}>
         <FitTitle size={46} className="mt-2.5 leading-[.95] font-black tracking-[-0.03em] [font-stretch:125%]">{profile}</FitTitle>
         {reason && <p className="mt-2.5 text-[15px] leading-[1.3] font-semibold text-[#5A5A64]">{reason}</p>}
+        {also && <p className="mt-1 text-[13px] leading-[1.3] font-bold text-[#0F0F12]">{also}</p>}
       </Reveal>
       <Reveal step={2} className="mt-[18px] grid gap-2" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
-        {card.tiles.map((tile) => {
+        {card.tiles.map((tile, i) => {
           const bg = TILE_COLORS[tile.key];
           const v = tileValue(f, t, tile);
           return (
-            <div key={tile.key} className="flex aspect-square flex-col justify-end gap-1 overflow-hidden rounded-2xl p-3" style={{ background: bg, color: LIGHT_TEXT.has(bg) ? '#F6F4EE' : '#0F0F12' }}>
+            <Stagger key={tile.key} i={i} className="flex aspect-square flex-col justify-end gap-1 overflow-hidden rounded-2xl p-3" style={{ background: bg, color: LIGHT_TEXT.has(bg) ? '#F6F4EE' : '#0F0F12' }}>
               <Hero size={v.mono ? 23 : 25} mono={v.mono} className={v.mono ? '' : '[font-stretch:112%]! tracking-[-0.02em]!'}>
-                {v.text}
+                {'text' in v ? v.text : <CountUp value={v.value} from={v.from} log={v.log} step={2} format={v.format} />}
               </Hero>
               <span className="text-xs leading-[1.2] font-bold">{tileLabel(t, f, tile)}</span>
-            </div>
+            </Stagger>
           );
         })}
       </Reveal>

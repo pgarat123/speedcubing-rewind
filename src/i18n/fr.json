@@ -43,7 +43,7 @@
     "leadWca": "Ton export de timer débloque 4 cartes de plus, dont maison vs compétition.",
     "leadNoWca": "Dépose l'export de ton timer pour découvrir ton année d'entraînement.",
     "drop": "Dépose l'export de ton timer",
-    "dropHint": "csTimer, Twisty Timer, CubeDesk, CubeTime ou CSV · plusieurs fichiers possibles",
+    "dropHint": "csTimer, Twisty Timer, CubeDesk, CubeTime ou CSV. Tu peux en déposer plusieurs.",
     "parsing": "Lecture de {{name}}…",
     "fileReady_one": "{{n}} solve en {{year}}",
     "fileReady_other": "{{n}} solves en {{year}}",
@@ -91,7 +91,12 @@
     "otherYears_one": "{{count}} session n'a aucun solve en {{year}} : elle est lue mais ne compte pas.",
     "otherYears_other": "{{count}} sessions n'ont aucun solve en {{year}} : elles sont lues mais ne comptent pas.",
     "cityError": "Recherche impossible pour l'instant, réessaie.",
-    "cityChosen": "Ville enregistrée pour la carte Sur la route."
+    "cityChosen": "Ville enregistrée pour la carte Sur la route.",
+    "progress": {
+      "read": "Ouverture de {{name}}…",
+      "parse": "Lecture de {{name}}…",
+      "classify": "Tri des sessions…"
+    }
   },
   "sessions": {
     "title": "Qu'y a-t-il dans tes sessions ?",
@@ -161,9 +166,8 @@
       "countries_other": "{{count}} pays",
       "comps_one": "{{count}} compétition",
       "comps_other": "{{count}} compétitions",
-      "summary": "{{cities}}, {{countries}}, {{comps}}.",
+      "summary": "{{cities}}, {{countries}}.",
       "single": "Une compétition, à {{city}}.",
-      "home": "ta ville · départ",
       "stopMany": "{{months}} · {{count}} compétitions",
       "farthest": "ta plus lointaine",
       "footHome": "Distance à vol d'oiseau, aller et retour depuis ta ville.",
@@ -189,9 +193,11 @@
     "events": {
       "eyebrow": "TES ÉPREUVES",
       "style": {
-        "allRounder": "Polyvalent.",
+        "allRounder": "Polyvalent·e.",
         "balanced": "Profil équilibré.",
-        "specialist": "Spécialiste {{event}}."
+        "specialist": "Spécialiste {{event}}.",
+        "allRounder_m": "Polyvalent.",
+        "allRounder_f": "Polyvalente."
       },
       "line_one": "{{count}} épreuve cette année, {{avg}} par compétition.",
       "line_other": "{{count}} épreuves cette année, {{avg}} par compétition.",
@@ -212,13 +218,7 @@
       "more_one": "Et {{count}} autre PR cette année.",
       "more_other": "Et {{count}} autres PR cette année.",
       "groupCount_one": "{{count}} PR",
-      "groupCount_other": "{{count}} PR",
-      "streak": {
-        "main_other": "Série en {{event}} : un PR à {{count}} compétitions d'affilée.",
-        "mainAll_other": "Série en {{event}} : un PR à chacune de tes {{count}} compétitions de l'année.",
-        "any_other": "Série : au moins un PR à {{count}} compétitions d'affilée.",
-        "anyAll_other": "Série : au moins un PR à chacune de tes {{count}} compétitions de l'année."
-      }
+      "groupCount_other": "{{count}} PR"
     },
     "highlight": {
       "eyebrow": "TON MOMENT FORT",
@@ -245,9 +245,9 @@
         "finals_one": "{{count}} finale cette année :"
       },
       "recordLine": {
-        "national": "Record national ({{country}}) de {{event}} en {{kind}}.",
-        "continental": "Record {{continent}} de {{event}} en {{kind}}.",
-        "world": "Record du monde de {{event}} en {{kind}}."
+        "national": "Record {{ofCountry}} de {{event}} ({{kind}}).",
+        "continental": "Record {{continent}} de {{event}} ({{kind}}).",
+        "world": "Record du monde de {{event}} ({{kind}})."
       },
       "continent": {
         "ER": "d'Europe",
@@ -297,25 +297,19 @@
     },
     "progress": {
       "eyebrow": "TA PROGRESSION MAISON",
-      "best": "meilleure ao{{n}} en {{event}}.",
-      "bests": "TES PB",
-      "monthly": "MOYENNE PAR MOIS",
-      "delta": "De {{from}} en {{m1}} à {{to}} en {{m2}}.",
-      "bestMonth": "Ton meilleur mois : {{month}}, avec {{time}} de moyenne."
+      "best": "meilleure ao{{n}} de l'année en {{event}}.",
+      "bests": "TES PB DE L'ANNÉE",
+      "delta": "Ta moyenne du mois est passée de {{from}} en {{m1}} à {{to}} en {{m2}}."
     },
     "homeVsComp": {
       "eyebrow": "MAISON VS COMPÉTITION · {{event}}",
-      "home": "À la maison",
-      "homeHint": "moyenne des 30 jours avant chaque compétition",
-      "comp": "En compétition",
-      "compHint": "moyenne de tes moyennes officielles",
-      "slower": "En compétition, tu perds {{delta}} s par moyenne par rapport à la maison.",
-      "faster": "En compétition, tu gagnes {{delta}} s par moyenne par rapport à la maison. Rare !",
+      "slower": "Le stress te coûte {{pct}} de temps en plus sur une moyenne.",
+      "faster": "Tu vas {{pct}} plus vite en compétition qu'à la maison. Rare !",
       "same": "Aussi rapide en compétition qu'à la maison : le stress ne te touche pas.",
       "list": "COMPÉTITION PAR COMPÉTITION",
       "row": "maison {{home}} · compétition {{comp}}",
-      "slowerShort": "perdu",
-      "fasterShort": "gagné"
+      "gapLabel": "par moyenne en compétition, par rapport à la maison.",
+      "calmest": "Ta compétition la plus sereine : {{place}} ({{delta}})."
     },
     "recap": {
       "eyebrow": "{{name}} · TON ANNÉE {{year}}",
@@ -324,7 +318,7 @@
         "podiums": "Collection de podiums.",
         "globetrotter": "Globe-trotter.",
         "prMachine": "Machine à PR.",
-        "allRounder": "Polyvalent.",
+        "allRounder": "Polyvalent·e.",
         "grinder_night": "Grinder nocturne.",
         "grinder_morning": "Grinder matinal.",
         "grinder_afternoon": "Grinder de l'aprem.",
@@ -338,7 +332,10 @@
         "rising": "En pleine progression.",
         "chill": "Tranquille, sans pression.",
         "specialist": "Spécialiste.",
-        "organizer": "Pilier de la communauté."
+        "organizer": "Pilier de la communauté.",
+        "allRounder_m": "Polyvalent.",
+        "allRounder_f": "Polyvalente.",
+        "elite": "Une pointure en {{event}}."
       },
       "tiles": {
         "competitions_one": "compétition",
@@ -392,8 +389,10 @@
         "organizer_delegated_one": "{{n}} compétition déléguée en {{year}}.",
         "organizer_delegated_other": "{{n}} compétitions déléguées en {{year}}.",
         "organizer_both_one": "{{n}} compétition organisée ou déléguée en {{year}}.",
-        "organizer_both_other": "{{n}} compétitions organisées ou déléguées en {{year}}."
-      }
+        "organizer_both_other": "{{n}} compétitions organisées ou déléguées en {{year}}.",
+        "elite": "Top {{pct}} mondial en {{event}}."
+      },
+      "also": "Aussi : {{list}}."
     },
     "jump": {
       "eyebrow": "PLUS GROSSE PROGRESSION",
@@ -401,7 +400,7 @@
       "line": "{{event}}, {{kind}} : du top {{from}} au top {{to}} mondial.",
       "first": "Ton premier PR en {{event}} ({{kind}}) : direct dans le top {{to}} mondial.",
       "others": "TES AUTRES PROGRESSIONS",
-      "foot": "Classement mondial actuel de chaque épreuve. Les progressions sont rangées selon la part des compétiteurs devant toi que tu as dépassés : du top 0,2 % au top 0,1 % vaut autant que du top 80 % au top 40 %.",
+      "foot": "Classement mondial actuel de chaque épreuve. Les progressions sont triées selon la part des compétiteurs devant toi que tu as dépassés : du top 0.2 % au top 0.1 % vaut autant que du top 80 % au top 40 %.",
       "passed": "Tu as dépassé <0>{{pct}}</0> des compétiteurs qui étaient devant toi."
     },
     "month": {
@@ -437,26 +436,16 @@
       "eyebrow": "TON AUTRE CASQUETTE",
       "label_one": "compétition\nen coulisses.",
       "label_other": "compétitions\nen coulisses.",
-      "all": {
-        "organizer_one": "Comme organisateur·rice.",
-        "organizer_other": "Toutes comme organisateur·rice.",
-        "delegate_one": "Comme délégué·e.",
-        "delegate_other": "Toutes comme délégué·e.",
-        "both_one": "Comme organisateur·rice et délégué·e à la fois.",
-        "both_other": "Toutes comme organisateur·rice et délégué·e à la fois."
-      },
-      "part": {
-        "organizer_one": "{{count}} comme organisateur·rice",
-        "organizer_other": "{{count}} comme organisateur·rice",
-        "delegate_one": "{{count}} comme délégué·e",
-        "delegate_other": "{{count}} comme délégué·e",
-        "both_one": "{{count}} où tu étais les deux",
-        "both_other": "{{count}} où tu étais les deux"
-      },
       "role": {
         "organizer": "Organisateur·rice",
+        "organizer_m": "Organisateur",
+        "organizer_f": "Organisatrice",
         "delegate": "Délégué·e",
-        "both": "Organisateur·rice et délégué·e"
+        "delegate_m": "Délégué",
+        "delegate_f": "Déléguée",
+        "both": "Organisateur·rice et délégué·e",
+        "both_m": "Organisateur et délégué",
+        "both_f": "Organisatrice et déléguée"
       },
       "people": "{{n}} compétiteurs accueillis.",
       "competitors": "{{count}} compétiteurs"

@@ -66,7 +66,7 @@ export interface MergedImport {
  * Twisty Timer...) et fusionne leurs sessions. Les ids de session sont
  * préfixés par le nom du fichier pour rester stables d'un import à l'autre.
  */
-export function parseTimerExports(files: readonly NamedText[]): MergedImport {
+export function parseTimerExports(files: readonly NamedText[], onFile?: (done: number, total: number) => void): MergedImport {
   const sessions: TimerExport['sessions'] = [];
   const ok: string[] = [];
   const failed: MergedImport['failed'] = [];
@@ -80,6 +80,7 @@ export function parseTimerExports(files: readonly NamedText[]): MergedImport {
     } catch (e) {
       failed.push({ name: f.name, code: e instanceof TimerParseError ? e.code : 'unknown_format' });
     }
+    onFile?.(ok.length + failed.length, files.length);
   }
   if (!ok.length) throw new TimerParseError(failed[0]?.code ?? 'empty', 'Aucun fichier lisible.');
   return { data: { source: source!, sessions }, ok, failed };

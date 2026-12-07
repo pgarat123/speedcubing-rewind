@@ -11,6 +11,8 @@ export interface WcaMe {
     wca_id: string | null;
     name: string;
     country_iso2: string;
+    /** 'm', 'f' ou 'o' (autre), tel que renseigné sur le profil WCA. */
+    gender?: string;
     avatar?: { url: string; thumb_url: string };
   };
 }
@@ -27,6 +29,8 @@ export interface WcaPersonResponse {
     wca_id: string;
     name: string;
     country_iso2: string;
+    /** 'm', 'f' ou 'o' (autre), tel que renseigné sur le profil WCA. */
+    gender?: string;
     avatar?: { url: string; thumb_url: string };
   };
   competition_count: number;
