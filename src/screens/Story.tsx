@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { YEAR } from '../config';
 import { homeVsComp } from '../lib/stats/cross';
 import { collectSolves, computeTrainingStats } from '../lib/stats/training';
+import { applyExclusions } from '../lib/timer/exclude';
 import { computeSeason } from '../lib/wca/season';
 import { useApp } from '../state/app';
 import { buildStory, crossEvents } from '../story/build';
@@ -10,19 +11,21 @@ import { autoMainEvent, resolveMainEvent } from '../story/mainEvent';
 import Player from '../story/Player';
 
 export default function Story() {
-  const { go, wca, timer, home, firstName, mainEventChoice } = useApp();
+  const { go, wca, timer, home, firstName, mainEventChoice, excluded } = useApp();
 
   const cards = useMemo(() => {
     const wcaData = wca.status === 'ready' ? wca.data : null;
     const assignments = timer.status === 'ready' ? Object.values(timer.assignments) : [];
-    const training = timer.status === 'ready' ? computeTrainingStats(timer.data, assignments, YEAR) : null;
+    // Les solves retirés à la main à l'écran Sessions ne comptent nulle part.
+    const timerData = timer.status === 'ready' ? applyExclusions(timer.data, excluded) : null;
+    const training = timer.status === 'ready' ? computeTrainingStats(timerData!, assignments, YEAR) : null;
     const mainEvent = resolveMainEvent(mainEventChoice, autoMainEvent(wcaData, timer.status === 'ready' ? timer : null, YEAR));
     const season = wcaData
       ? computeSeason(wcaData.results, wcaData.competitions, YEAR, { home: home ?? undefined, mainEvent, percentiles: wcaData.percentiles })
       : null;
     let cross = null;
     if (wcaData && timer.status === 'ready') {
-      const tagged = collectSolves(timer.data, assignments).tagged;
+      const tagged = collectSolves(timerData!, assignments).tagged;
       // Épreuve principale d'abord ; si elle n'a pas de quoi comparer, le 3x3.
       for (const ev of crossEvents(training, mainEvent)) {
         cross = homeVsComp(ev, tagged, wcaData.results, wcaData.competitions, YEAR);
@@ -31,7 +34,7 @@ export default function Story() {
     }
     const name = wcaData ? (wcaData.person.person.name.split(' ')[0] ?? '') : firstName.trim();
     return buildStory({ name, wca: wcaData, season, training, cross, home, mainEvent, year: YEAR });
-  }, [wca, timer, home, firstName, mainEventChoice]);
+  }, [wca, timer, home, firstName, mainEventChoice, excluded]);
 
   return (
     <MotionConfig reducedMotion="user">

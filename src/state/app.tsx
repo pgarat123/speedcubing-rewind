@@ -10,6 +10,7 @@ import { loadWcaData, type WcaData } from '../lib/wca/load';
 import { completeWcaLogin, logout, storedToken } from '../lib/wca/oauth';
 import type { WcaMe } from '../lib/wca/types';
 import type { MainEventChoice } from '../story/mainEvent';
+import type { Exclusions } from '../lib/timer/exclude';
 import type { NamedText } from '../lib/timer/import';
 import { parseInWorker, type SessionSummary } from '../workers/protocol';
 
@@ -60,6 +61,9 @@ interface AppState {
   setFirstName: (n: string) => void;
   mainEventChoice: MainEventChoice;
   setMainEventChoice: (c: MainEventChoice) => void;
+  /** Solves retirés à la main, par session. */
+  excluded: Exclusions;
+  setExcluded: (sessionId: string, keys: string[]) => void;
 }
 
 const Ctx = createContext<AppState | null>(null);
@@ -77,6 +81,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [home, setHome] = useState<Place | null>(null);
   const [firstName, setFirstName] = useState('');
   const [mainEventChoice, setMainEventChoice] = useState<MainEventChoice>('auto');
+  const [excluded, setExcludedState] = useState<Exclusions>({});
+  const setExcluded = useCallback((sessionId: string, keys: string[]) => setExcludedState((e) => ({ ...e, [sessionId]: keys })), []);
   const started = useRef(false);
 
   const go = useCallback((s: Screen) => {
@@ -199,6 +205,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const clearFiles = useCallback(() => {
     filesRef.current = [];
     assignmentsRef.current = {};
+    setExcludedState({});
     setTimer({ status: 'none' });
   }, []);
 
@@ -208,8 +215,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<AppState>(
-    () => ({ screen, go, wca, loadWcaId, disconnectWca, timer, addFiles, clearFiles, setAssignment, home, setHome, firstName, setFirstName, mainEventChoice, setMainEventChoice }),
-    [screen, go, wca, loadWcaId, disconnectWca, timer, addFiles, clearFiles, setAssignment, home, firstName, mainEventChoice],
+    () => ({ screen, go, wca, loadWcaId, disconnectWca, timer, addFiles, clearFiles, setAssignment, home, setHome, firstName, setFirstName, mainEventChoice, setMainEventChoice, excluded, setExcluded }),
+    [screen, go, wca, loadWcaId, disconnectWca, timer, addFiles, clearFiles, setAssignment, home, firstName, mainEventChoice, excluded, setExcluded],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

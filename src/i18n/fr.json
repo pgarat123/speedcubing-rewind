@@ -23,7 +23,7 @@
     "miniPractice": "de pratique",
     "miniPrs": "PR battus",
     "devTitle": "Mode dev : charger un WCA ID public sans connexion",
-    "devPlaceholder": "Ex. 2016GARA01",
+    "devPlaceholder": "Ex. 2023GARA03",
     "devLoad": "Charger",
     "noClientId": "La connexion WCA n'est pas configurée (VITE_WCA_CLIENT_ID manquant).",
     "continueAs": "Continuer en tant que {{name}}",
@@ -108,7 +108,11 @@
     "chipAria": "Type de la session {{name}} : {{type}}. Changer",
     "cta": "Voir ma story",
     "noneInYear": "Aucune session n'a de solves en {{year}}.",
-    "best": "meilleur"
+    "best": "meilleur",
+    "editHint": "Touche une session pour voir ses solves et retirer les mauvais.",
+    "editAria": "Voir et nettoyer les solves de {{name}}",
+    "removed_one": "{{count}} retiré",
+    "removed_other": "{{count}} retirés"
   },
   "story": {
     "tapToAdvance": "Touche l'écran pour avancer",
@@ -357,5 +361,21 @@
       "main": "{{n}} solves de {{name}} : ton vrai main.",
       "list": "TES DRILLS LES PLUS JOUÉS"
     }
+  },
+  "editor": {
+    "lead": "Coche les solves à retirer de tes stats : chrono oublié, solve de test, mauvais puzzle…",
+    "close": "Fermer",
+    "sort": "Trier les solves",
+    "fastest": "Plus rapides",
+    "slowest": "Plus lents",
+    "recent": "Plus récents",
+    "removed": "retiré",
+    "kept": "gardé",
+    "more_one": "Voir {{count}} solve de plus",
+    "more_other": "Voir {{count}} solves de plus",
+    "count_one": "{{count}} solve retiré",
+    "count_other": "{{count}} solves retirés",
+    "reset": "Tout garder",
+    "save": "Valider"
   }
 }

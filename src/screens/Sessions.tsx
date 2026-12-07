@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { YEAR } from '../config';
 import { EVENT_IDS, EVENTS, isEventId } from '../lib/events';
@@ -7,14 +8,23 @@ import { useApp } from '../state/app';
 import { ArrowRight, ChevronDown } from '../ui/icons';
 import { primaryButton, ScreenFrame, StepHeader } from '../ui/parts';
 import type { SessionSummary } from '../workers/protocol';
+import { liveSummary, type LiveSummary } from '../lib/timer/exclude';
+import SessionEditor from './SessionEditor';
 
 /** FMC et MBLD ne se chronomètrent pas comme les autres : on ne les propose pas. */
 const PICKABLE = EVENT_IDS.filter((e) => e !== '333fm' && e !== '333mbf');
 
 export default function Sessions() {
   const { t } = useTranslation();
-  const { go, wca, timer, setAssignment } = useApp();
+  const { go, wca, timer, setAssignment, excluded, setExcluded } = useApp();
+  const [editing, setEditing] = useState<string | null>(null);
   if (timer.status !== 'ready') return null;
+  const sessionById = new Map(timer.data.sessions.map((x) => [x.id, x]));
+  const live = (id: string): LiveSummary | null => {
+    const session = sessionById.get(id);
+    return session ? liveSummary(session, YEAR, excluded[id]) : null;
+  };
+  const editedSession = editing ? sessionById.get(editing) : undefined;
   const withWca = wca.status !== 'off';
 
   const rows = timer.summaries.filter((s) => s.yearSolves > 0);
@@ -34,6 +44,7 @@ export default function Sessions() {
       <p className="mt-2.5 text-[15px] leading-[1.45] text-[#D6D5DC]">
         {rows.length ? t('sessions.lead', { count: rows.length, year: YEAR }) : t('sessions.noneInYear', { year: YEAR })}
       </p>
+      {rows.length > 0 && <p className="mt-1.5 text-[13px] text-quiet">{t('sessions.editHint')}</p>}
 
       <div className="mt-1 grow">
         {groups.map((g) => (
@@ -42,11 +53,27 @@ export default function Sessions() {
               {t(`sessions.${g.key}`)}
             </h2>
             {g.rows.map((s) => (
-              <Row key={s.guess.sessionId} s={s} assignment={timer.assignments[s.guess.sessionId]!} onChange={setAssignment} />
+              <Row
+                key={s.guess.sessionId}
+                s={s}
+                live={live(s.guess.sessionId)}
+                assignment={timer.assignments[s.guess.sessionId]!}
+                onChange={setAssignment}
+                onEdit={() => setEditing(s.guess.sessionId)}
+              />
             ))}
           </section>
         ))}
       </div>
+
+      {editedSession && (
+        <SessionEditor
+          session={editedSession}
+          excluded={excluded[editedSession.id] ?? []}
+          onSave={(keys) => setExcluded(editedSession.id, keys)}
+          onClose={() => setEditing(null)}
+        />
+      )}
 
       <div className="sticky bottom-0 -mx-6 bg-gradient-to-b from-transparent to-ink to-30% px-6 pt-8 pb-1">
         <button type="button" className={primaryButton} onClick={() => go('story')}>
@@ -58,7 +85,19 @@ export default function Sessions() {
   );
 }
 
-function Row({ s, assignment, onChange }: { s: SessionSummary; assignment: SessionAssignment; onChange: (a: SessionAssignment) => void }) {
+function Row({
+  s,
+  live,
+  assignment,
+  onChange,
+  onEdit,
+}: {
+  s: SessionSummary;
+  live: LiveSummary | null;
+  assignment: SessionAssignment;
+  onChange: (a: SessionAssignment) => void;
+  onEdit: () => void;
+}) {
   const { t } = useTranslation();
   const f = useFmt();
   const value = assignment.kind === 'event' && assignment.event ? assignment.event : assignment.kind;
@@ -68,24 +107,26 @@ function Row({ s, assignment, onChange }: { s: SessionSummary; assignment: Sessi
 
   return (
     <div className="flex items-center gap-3 border-b border-graphite py-2.5">
-      <div className="min-w-0 flex-1">
-        <div className="truncate text-base font-bold">{s.name}</div>
+      {/* Toucher la session ouvre la fenêtre de nettoyage de ses solves. */}
+      <button type="button" onClick={onEdit} aria-label={t('sessions.editAria', { name: s.name })} className="min-w-0 flex-1 cursor-pointer text-left">
+        <div className="truncate text-base font-bold underline decoration-line decoration-1 underline-offset-4">{s.name}</div>
         <div className="mt-0.5 text-[13px] text-quiet">
-          {t('sessions.solves', { count: s.yearSolves })} ·{' '}
+          {t('sessions.solves', { count: live?.solves ?? s.yearSolves })} ·{' '}
           <span className="whitespace-nowrap">
-            {t('common.mean')} <b className="font-mono font-medium text-[#D6D5DC]">{f.time(s.yearMeanMs)}</b>
+            {t('common.mean')} <b className="font-mono font-medium text-[#D6D5DC]">{f.time(live ? live.meanMs : s.yearMeanMs)}</b>
           </span>{' '}
           ·{' '}
           <span className="whitespace-nowrap">
-            {t('sessions.best')} <b className="font-mono font-medium text-[#D6D5DC]">{f.time(s.yearBestMs)}</b>
+            {t('sessions.best')} <b className="font-mono font-medium text-[#D6D5DC]">{f.time(live ? live.bestMs : s.yearBestMs)}</b>
           </span>
+          {live && live.removed > 0 && <span className="ml-1 whitespace-nowrap text-comp">· {t('sessions.removed', { count: live.removed })}</span>}
         </div>
         {g.needsReview && g.reason && (
           <div className="mt-1.5 text-xs leading-[1.35] text-[#FFB066]">
             {t(`sessions.warn.${g.reason}`, { event: g.scrambleEvent ? EVENTS[g.scrambleEvent].short : '', mean: f.time(s.yearMeanMs) })}
           </div>
         )}
-      </div>
+      </button>
       {/* Un vrai <select> pour le clavier et les lecteurs d'écran, habillé en pastille. */}
       <label className={`relative flex h-10 min-w-[92px] shrink-0 items-center justify-between gap-1.5 rounded-[10px] pr-2.5 pl-3.5 text-sm font-extrabold focus-within:ring-2 focus-within:ring-record ${
         isEvent ? 'bg-paper text-ink' : assignment.kind === 'drill' ? 'border-[1.5px] border-record text-record' : 'border-[1.5px] border-line text-quiet'

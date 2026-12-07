@@ -23,7 +23,7 @@
     "miniPractice": "of practice",
     "miniPrs": "PRs broken",
     "devTitle": "Dev mode: load a public WCA ID without signing in",
-    "devPlaceholder": "e.g. 2016GARA01",
+    "devPlaceholder": "e.g. 2023GARA03",
     "devLoad": "Load",
     "noClientId": "WCA sign-in is not configured (VITE_WCA_CLIENT_ID is missing).",
     "continueAs": "Continue as {{name}}",
@@ -108,7 +108,11 @@
     "chipAria": "Type of session {{name}}: {{type}}. Change",
     "cta": "See my story",
     "noneInYear": "No session has solves in {{year}}.",
-    "best": "best"
+    "best": "best",
+    "editHint": "Tap a session to see its solves and remove bad ones.",
+    "editAria": "See and clean up the solves of {{name}}",
+    "removed_one": "{{count}} removed",
+    "removed_other": "{{count}} removed"
   },
   "story": {
     "tapToAdvance": "Tap the screen to continue",
@@ -357,5 +361,21 @@
       "main": "{{n}} solves of {{name}}: your real main.",
       "list": "YOUR MOST PLAYED DRILLS"
     }
+  },
+  "editor": {
+    "lead": "Tick the solves to remove from your stats: timer left running, test solve, wrong puzzle…",
+    "close": "Close",
+    "sort": "Sort solves",
+    "fastest": "Fastest",
+    "slowest": "Slowest",
+    "recent": "Most recent",
+    "removed": "removed",
+    "kept": "kept",
+    "more_one": "Show {{count}} more solve",
+    "more_other": "Show {{count}} more solves",
+    "count_one": "{{count}} solve removed",
+    "count_other": "{{count}} solves removed",
+    "reset": "Keep all",
+    "save": "Done"
   }
 }
