@@ -199,31 +199,39 @@ function mostCommon(xs: string[]): string {
 export function EventsCard({ card, chrome }: Props<'events'>) {
   const { t } = useTranslation();
   const f = useFmt();
-  const s = card.season;
-  const events = s.events;
-  const max = Math.max(...events.map((e) => e.attempts));
+  const st = card.style;
+  const avg = (n: number) => n.toLocaleString(f.locale, { maximumFractionDigits: 1 });
+  const best = st.bestEvent;
+
   return (
     <CardFrame theme={THEMES.paper} chrome={chrome}>
       <Eyebrow>{t('cards.events.eyebrow')}</Eyebrow>
-      <Reveal step={1} className="mt-2.5">
-        <Hero size={140}>{f.int(s.officialSolves)}</Hero>
+      <Reveal step={1}>
+        <div className="mt-3">
+          <Hero size={52}>{t(`cards.events.style.${st.kind}`, { event: f.event(st.topEvent) })}</Hero>
+        </div>
       </Reveal>
       <Reveal step={2}>
-        <p className="mt-3 text-[26px] leading-[1.1] font-extrabold [font-stretch:110%]">{t('cards.events.label')}</p>
-        <p className="mt-2 text-[17px] leading-[1.35] font-semibold">
-          {t('cards.events.sub', { count: s.events.length, top: f.event(s.events[0]!.event) })}
+        <p className="mt-4 text-[19px] leading-[1.3] font-bold">
+          {st.avgOffered
+            ? t('cards.events.lineOffered', { count: st.distinct, avg: avg(st.avgEntered), offered: avg(st.avgOffered) })
+            : t('cards.events.line', { count: st.distinct, avg: avg(st.avgEntered) })}
         </p>
+        {best?.best?.share != null && (
+          <p className="mt-3 rounded-xl bg-ink px-3.5 py-2.5 text-[15px] leading-[1.35] font-semibold text-paper">
+            {t('cards.events.best', { event: f.event(best.event), pct: sharePct(f, best.best.share) })}
+          </p>
+        )}
       </Reveal>
-      <Reveal step={3} className="mt-6 flex min-h-0 flex-1 flex-col">
+      <Reveal step={3} className="mt-5 flex min-h-0 flex-1 flex-col">
+        <p className="mb-1.5 text-xs font-bold tracking-[0.1em] text-[#5A5A64]">{t('cards.events.list')}</p>
         <ScrollList className="flex-1" fade="#F6F4EE">
-          <div className="flex min-h-full flex-col justify-end gap-3 pb-1">
-            {events.map((e) => (
-              <div key={e.event} className="grid grid-cols-[74px_minmax(0,1fr)_auto] items-center gap-3">
-                <span className="text-[15px] font-bold">{f.event(e.event)}</span>
-                <div className="h-[18px] rounded-md bg-[rgba(15,15,18,.08)]">
-                  <div className="h-full rounded-md bg-comp" style={{ width: `${Math.max(6, (e.attempts / max) * 100)}%` }} />
-                </div>
-                <span className="w-9 text-right font-mono text-[15px] font-bold">{e.attempts}</span>
+          <div className="flex flex-col pb-1">
+            {st.events.map((e) => (
+              <div key={e.event} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-3 border-b border-[rgba(15,15,18,.12)] py-2">
+                <span className="truncate text-[15px] font-bold">{f.event(e.event)}</span>
+                <span className="text-xs font-semibold text-[#5A5A64]">{t('cards.events.comps', { count: e.comps, done: e.comps, offered: e.offered })}</span>
+                <span className="w-[74px] text-right font-mono text-[13px] font-bold">{e.best?.share != null ? `top ${sharePct(f, e.best.share)}` : ''}</span>
               </div>
             ))}
           </div>

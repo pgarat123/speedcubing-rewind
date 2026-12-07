@@ -74,6 +74,7 @@ export function HomeVsCompCard({ card, chrome }: Props<'homeVsComp'>) {
 const TILE_COLORS: Record<RecapTile['key'], string> = {
   competitions: '#FF4D3D',
   prs: '#FFD23F',
+  best: '#0F0F12',
   wins: '#21C16B',
   km: '#2457E6',
   events: '#0F0F12',
@@ -100,6 +101,8 @@ function tileValue(f: Fmt, t: TFunction, tile: RecapTile): { text: string; mono:
       return { text: t('cards.recap.tiles.streakValue', { count: tile.value }), mono: false };
     case 'longest':
       return { text: f.event(tile.event ?? ''), mono: false };
+    case 'best':
+      return { text: `top ${tile.value >= 0.01 ? f.pct(Math.ceil(tile.value * 100) / 100) : f.pct(tile.value)}`, mono: false };
     default:
       return { text: f.int(tile.value), mono: false };
   }
@@ -109,6 +112,8 @@ function tileLabel(t: TFunction, f: Fmt, tile: RecapTile): string {
   switch (tile.key) {
     case 'single':
       return t('cards.recap.tiles.single', { event: f.event(tile.event ?? '') });
+    case 'best':
+      return t('cards.recap.tiles.best', { event: f.event(tile.event ?? '') });
     case 'average':
       return t('cards.recap.tiles.average', { n: tile.avgSize });
     case 'practice':
@@ -133,12 +138,13 @@ export function RecapCard({ card, chrome }: Props<'recap'>) {
   const reason = r
     ? t(`cards.recap.reason.${r.key}`, {
         count: r.values.count,
-        n: r.values.count !== undefined ? f.int(r.values.count) : undefined,
-        km: r.values.km !== undefined ? f.int(r.values.km) : undefined,
+        n: typeof r.values.count === 'number' ? f.int(r.values.count) : undefined,
+        km: typeof r.values.km === 'number' ? f.int(r.values.km) : undefined,
         countries: r.values.countries,
         hours: r.values.hours,
         year: r.values.year,
-        pct: r.values.share !== undefined ? f.pct(r.values.share) : undefined,
+        pct: typeof r.values.share === 'number' ? f.pct(r.values.share >= 0.01 ? Math.ceil(r.values.share * 100) / 100 : r.values.share) : undefined,
+        event: typeof r.values.event === 'string' ? f.event(r.values.event) : undefined,
         range: card.period ? t(`cards.when.range.${card.period}`) : '',
       })
     : null;

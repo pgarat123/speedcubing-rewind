@@ -186,10 +186,19 @@
     },
     "events": {
       "eyebrow": "YOUR EVENTS",
-      "label": "official solves.",
-      "sub_one": "{{count}} event this year.",
-      "sub_other": "{{count}} events, and {{top}} is your most frequent.",
-      "dnf": "{{pct}} DNF"
+      "style": {
+        "allRounder": "All-rounder.",
+        "balanced": "Well balanced.",
+        "specialist": "{{event}} specialist."
+      },
+      "line_one": "{{count}} event this year, {{avg}} per competition.",
+      "line_other": "{{count}} events this year, {{avg}} per competition.",
+      "lineOffered_one": "{{count}} event this year. You do {{avg}} per competition, out of {{offered}} offered.",
+      "lineOffered_other": "{{count}} events this year. You do {{avg}} per competition, out of {{offered}} offered.",
+      "best": "Your best event: {{event}}, top {{pct}} worldwide.",
+      "list": "COMPETITIONS · WORLD RANKING",
+      "comps_one": "{{done}}/{{offered}} comps",
+      "comps_other": "{{done}}/{{offered}} comps"
     },
     "records": {
       "eyebrow": "RECORDS BROKEN",
@@ -319,7 +328,8 @@
         "period_afternoon": "Afternoon crew.",
         "period_evening": "Evening crew.",
         "rising": "On the rise.",
-        "chill": "Easygoing, no pressure."
+        "chill": "Easygoing, no pressure.",
+        "specialist": "Specialist."
       },
       "tiles": {
         "competitions_one": "competition",
@@ -343,7 +353,8 @@
         "wins_other": "finals won",
         "km": "km traveled",
         "events_one": "event",
-        "events_other": "events"
+        "events_other": "events",
+        "best": "in {{event}}, your best"
       },
       "share": "Share",
       "image": "Image",
@@ -362,7 +373,9 @@
         "drillAddict": "{{pct}} of your solves are drills.",
         "period": "{{pct}} of your solves {{range}}.",
         "rising_one": "{{n}} competition this year, and it's only the start.",
-        "rising_other": "{{n}} competitions this year, and it's only the start."
+        "rising_other": "{{n}} competitions this year, and it's only the start.",
+        "specialist": "{{event}} above all.",
+        "specialistTop": "{{event}} above all, and top {{pct}} worldwide."
       }
     },
     "jump": {

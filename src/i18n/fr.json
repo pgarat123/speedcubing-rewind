@@ -186,10 +186,19 @@
     },
     "events": {
       "eyebrow": "TES ÉPREUVES",
-      "label": "solves officielles.",
-      "sub_one": "{{count}} épreuve cette année.",
-      "sub_other": "{{count}} épreuves, et le {{top}} est ta plus fréquente.",
-      "dnf": "{{pct}} de DNF"
+      "style": {
+        "allRounder": "Touche-à-tout.",
+        "balanced": "Profil équilibré.",
+        "specialist": "Spécialiste {{event}}."
+      },
+      "line_one": "{{count}} épreuve cette année, {{avg}} par compétition.",
+      "line_other": "{{count}} épreuves cette année, {{avg}} par compétition.",
+      "lineOffered_one": "{{count}} épreuve cette année. Tu en fais {{avg}} par compétition, sur {{offered}} proposées.",
+      "lineOffered_other": "{{count}} épreuves cette année. Tu en fais {{avg}} par compétition, sur {{offered}} proposées.",
+      "best": "Ta meilleure épreuve : {{event}}, top {{pct}} mondial.",
+      "list": "COMPÉTITIONS · CLASSEMENT MONDIAL",
+      "comps_one": "{{done}}/{{offered}} compét.",
+      "comps_other": "{{done}}/{{offered}} compét."
     },
     "records": {
       "eyebrow": "RECORDS BATTUS",
@@ -319,7 +328,8 @@
         "period_afternoon": "Team aprem.",
         "period_evening": "Team soirée.",
         "rising": "En pleine progression.",
-        "chill": "Tranquille, sans pression."
+        "chill": "Tranquille, sans pression.",
+        "specialist": "Spécialiste."
       },
       "tiles": {
         "competitions_one": "compétition",
@@ -343,7 +353,8 @@
         "wins_other": "victoires en finale",
         "km": "km parcourus",
         "events_one": "épreuve",
-        "events_other": "épreuves"
+        "events_other": "épreuves",
+        "best": "en {{event}}, ta meilleure"
       },
       "share": "Partager",
       "image": "Image",
@@ -362,7 +373,9 @@
         "drillAddict": "{{pct}} de tes solves sont des drills.",
         "period": "{{pct}} de tes solves {{range}}.",
         "rising_one": "{{n}} compétition cette année, et ce n'est que le début.",
-        "rising_other": "{{n}} compétitions cette année, et ce n'est que le début."
+        "rising_other": "{{n}} compétitions cette année, et ce n'est que le début.",
+        "specialist": "Le {{event}} avant tout.",
+        "specialistTop": "Le {{event}} avant tout, et top {{pct}} mondial."
       }
     },
     "jump": {

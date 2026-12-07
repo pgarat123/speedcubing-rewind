@@ -8,13 +8,13 @@ import type { WcaCompetition } from './types';
 interface CatalogFile {
   export_date: string;
   fields: string[];
-  rows: [string, string, string, string, string, string, number, number][];
+  rows: [string, string, string, string, string, string, number, number, string[]?][];
 }
 
 export function parseCatalog(file: CatalogFile): Map<string, WcaCompetition> {
   const map = new Map<string, WcaCompetition>();
-  for (const [id, name, city, country_iso2, start_date, end_date, lat, lon] of file.rows) {
-    map.set(id, { id, name, city, country_iso2, start_date, end_date, latitude_degrees: lat, longitude_degrees: lon, event_ids: [] });
+  for (const [id, name, city, country_iso2, start_date, end_date, lat, lon, events] of file.rows) {
+    map.set(id, { id, name, city, country_iso2, start_date, end_date, latitude_degrees: lat, longitude_degrees: lon, event_ids: events ?? [] });
   }
   return map;
 }

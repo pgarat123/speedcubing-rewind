@@ -37,6 +37,8 @@ def build_competitions(z, year: int, iso2: dict[str, str]) -> list:
         rows.append([
             c["id"], c["name"], c["city_name"], iso2.get(c["country_id"], ""), start, end,
             round(int(c["latitude_microdegrees"]) / 1e6, 4), round(int(c["longitude_microdegrees"]) / 1e6, 4),
+            # Épreuves proposées, pour comparer ce qu'on fait à ce qui était possible.
+            c["event_specs"].split(),
         ])
     rows.sort(key=lambda r: (r[4], r[0]))
     return rows
@@ -67,7 +69,7 @@ def main():
 
     comps = build_competitions(z, year, iso2)
     (OUT / f"competitions-{year}.json").write_text(
-        json.dumps({"export_date": export_date, "fields": ["id", "name", "city", "country_iso2", "start_date", "end_date", "lat", "lon"], "rows": comps}, ensure_ascii=False, separators=(",", ":"))
+        json.dumps({"export_date": export_date, "fields": ["id", "name", "city", "country_iso2", "start_date", "end_date", "lat", "lon", "event_ids"], "rows": comps}, ensure_ascii=False, separators=(",", ":"))
     )
     print(f"{len(comps)} compétitions {year}")
 

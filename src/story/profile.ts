@@ -1,6 +1,7 @@
 import type { TrainingStats } from '../lib/stats/training';
 import type { WcaData } from '../lib/wca/load';
 import type { Season } from '../lib/wca/season';
+import type { Style } from '../lib/wca/style';
 
 /**
  * Profil du récap : ce qui ressort le plus de l'année, avec la raison
@@ -13,6 +14,7 @@ export type ProfileKey =
   | 'globetrotter'
   | 'prMachine'
   | 'allRounder'
+  | 'specialist'
   | 'grinder_night'
   | 'grinder_morning'
   | 'grinder_afternoon'
@@ -29,7 +31,7 @@ export type ProfileKey =
 export interface Profile {
   key: ProfileKey;
   /** Clé de la phrase d'explication (sans préfixe) et ses valeurs, null si rien à dire. */
-  reason: { key: string; values: Record<string, number> } | null;
+  reason: { key: string; values: Record<string, number | string> } | null;
 }
 
 export const PROFILE_RULES = {
@@ -44,7 +46,7 @@ export const PROFILE_RULES = {
   drillSolves: 200,
 } as const;
 
-export function pickProfile(training: TrainingStats | null, season: Season | null, wca: WcaData | null, year: number): Profile {
+export function pickProfile(training: TrainingStats | null, season: Season | null, wca: WcaData | null, year: number, style: Style | null = null): Profile {
   const R = PROFILE_RULES;
   const comps = season?.competitions.length ?? 0;
   const hasTimer = Boolean(training && training.totalSolves > 0);
@@ -56,7 +58,14 @@ export function pickProfile(training: TrainingStats | null, season: Season | nul
       return { key: 'globetrotter', reason: { key: 'globetrotter', values: { km: season.travelKm, countries: season.countries.length } } };
     }
     if (season.prs.length >= R.prs) return { key: 'prMachine', reason: { key: 'prMachine', values: { count: season.prs.length, year } } };
-    if (season.events.length >= R.events) return { key: 'allRounder', reason: { key: 'allRounder', values: { count: season.events.length } } };
+    // Touche-à-tout ou spécialiste : d'après les épreuves faites par rapport à celles proposées.
+    if (style?.kind === 'allRounder' || (!style && season.events.length >= R.events)) {
+      return { key: 'allRounder', reason: { key: 'allRounder', values: { count: style?.distinct ?? season.events.length } } };
+    }
+    if (style?.kind === 'specialist' && style.topEvent !== '333') {
+      const share = style.events.find((e) => e.event === style.topEvent)?.best?.share;
+      return { key: 'specialist', reason: share != null ? { key: 'specialistTop', values: { event: style.topEvent, share } } : { key: 'specialist', values: { event: style.topEvent } } };
+    }
   }
 
   const period = training?.activity.dominantPeriod ?? null;

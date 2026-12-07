@@ -150,7 +150,10 @@ export function Hero({ children, size, className = '', style, mono = false }: { 
     const el = ref.current;
     if (!el) return;
     el.style.fontSize = `${size}px`;
-    const avail = el.parentElement?.clientWidth ?? el.clientWidth;
+    // Largeur utile du parent, padding exclu (sinon le texte déborde dans la marge des tuiles).
+    const parent = el.parentElement;
+    const cs = parent ? getComputedStyle(parent) : null;
+    const avail = parent && cs ? parent.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) : el.clientWidth;
     if (el.scrollWidth > avail) el.style.fontSize = `${Math.floor((size * avail) / el.scrollWidth)}px`;
   });
   return (

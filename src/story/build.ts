@@ -6,6 +6,7 @@ import { percentileJumps, type PercentileJump } from '../lib/wca/percentile';
 import type { Season } from '../lib/wca/season';
 import type { DayPeriod } from '../lib/stats/activity';
 import { countWins, pickProfile, type Profile } from './profile';
+import { computeStyle, type Style } from '../lib/wca/style';
 
 /**
  * Choisit les cartes de la story selon les données disponibles.
@@ -26,7 +27,7 @@ export interface StoryInput {
 
 
 export interface RecapTile {
-  key: 'competitions' | 'prs' | 'wins' | 'km' | 'events' | 'practice' | 'solves' | 'single' | 'average' | 'activeDays' | 'streak' | 'longest' | 'countries' | 'officialSolves';
+  key: 'competitions' | 'prs' | 'best' | 'wins' | 'km' | 'events' | 'practice' | 'solves' | 'single' | 'average' | 'activeDays' | 'streak' | 'longest' | 'countries' | 'officialSolves';
   value: number;
   event?: string;
   avgSize?: 5 | 12 | 100;
@@ -36,7 +37,7 @@ export type CardSpec =
   | { id: 'intro'; name: string; hasWca: boolean; hasTimer: boolean }
   | { id: 'competitions'; season: Season }
   | { id: 'route'; season: Season; home: StoryInput['home'] }
-  | { id: 'events'; season: Season }
+  | { id: 'events'; season: Season; style: Style }
   | { id: 'records'; season: Season; wca: WcaData; mainEvent: EventId }
   | { id: 'jump'; jumps: PercentileJump[] }
   | { id: 'highlight'; season: Season; wca: WcaData }
@@ -60,11 +61,12 @@ export function buildStory(input: StoryInput): CardSpec[] {
   const hasComps = Boolean(season && wca && season.competitions.length > 0);
   const hasTimer = Boolean(training && training.totalSolves > 0);
   const cards: CardSpec[] = [{ id: 'intro', name: input.name, hasWca: hasComps, hasTimer }];
+  const style = hasComps && season && wca ? computeStyle(season, wca.results, wca.person, wca.percentiles) : null;
 
   if (hasComps && season && wca) {
     cards.push({ id: 'competitions', season });
     cards.push({ id: 'route', season, home: input.home });
-    if (season.events.length) cards.push({ id: 'events', season });
+    if (season.events.length && style) cards.push({ id: 'events', season, style });
     cards.push({ id: 'records', season, wca, mainEvent: input.mainEvent });
     const jumps = wca.percentiles ? percentileJumps(wca.percentiles, season.prs) : [];
     if (jumps.length) cards.push({ id: 'jump', jumps });
@@ -84,7 +86,7 @@ export function buildStory(input: StoryInput): CardSpec[] {
 
   if (cross && wca && cross.comparisons.length > 0) cards.push({ id: 'homeVsComp', cross, wca });
 
-  cards.push({ id: 'recap', name: input.name, profile: pickProfile(training, season, wca, input.year), period: training?.activity.dominantPeriod ?? null, tiles: recapTiles(training, season, wca, input.mainEvent) });
+  cards.push({ id: 'recap', name: input.name, profile: pickProfile(training, season, wca, input.year, style), period: training?.activity.dominantPeriod ?? null, tiles: recapTiles(training, season, wca, input.mainEvent, style) });
   return cards;
 }
 
@@ -110,12 +112,14 @@ export function crossEvents(training: TrainingStats | null, mainEvent: EventId):
  * mélange compétition et entraînement ; avec une seule, on puise dans la
  * sienne pour garder une grille pleine.
  */
-function recapTiles(training: TrainingStats | null, season: Season | null, wca: WcaData | null, mainEvent: EventId): RecapTile[] {
+function recapTiles(training: TrainingStats | null, season: Season | null, wca: WcaData | null, mainEvent: EventId, style: Style | null): RecapTile[] {
   const wcaTiles: RecapTile[] = [];
   if (season && season.competitions.length) {
     const wins = wca ? countWins(season, wca) : 0;
     wcaTiles.push({ key: 'competitions', value: season.competitions.length });
     wcaTiles.push({ key: 'prs', value: season.prs.length });
+    // Meilleure épreuve au classement mondial (top X %).
+    if (style?.bestEvent?.best?.share != null) wcaTiles.push({ key: 'best', value: style.bestEvent.best.share, event: style.bestEvent.event });
     if (wins > 0) wcaTiles.push({ key: 'wins', value: wins });
     if (season.travelKm > 0) wcaTiles.push({ key: 'km', value: season.travelKm });
     wcaTiles.push({ key: 'events', value: season.events.length });
