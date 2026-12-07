@@ -75,6 +75,9 @@ export function HomeVsCompCard({ card, chrome }: Props<'homeVsComp'>) {
 const TILE_COLORS: Record<RecapTile['key'], string> = {
   competitions: '#FF4D3D',
   prs: '#FFD23F',
+  wins: '#21C16B',
+  km: '#2457E6',
+  events: '#0F0F12',
   practice: '#FF8A1F',
   solves: '#0F0F12',
   single: '#2457E6',
@@ -127,8 +130,21 @@ export function RecapCard({ card, chrome }: Props<'recap'>) {
   const f = useFmt();
   const ref = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
-  const profileKey = `cards.recap.profile.${card.tier}_${card.period}`;
-  const profile = t(profileKey, { defaultValue: t(`cards.recap.profile.${card.tier}`) });
+  const profile = t(`cards.recap.profile.${card.profile.key}`);
+  const r = card.profile.reason;
+  // Valeurs mises en forme selon la langue (km, parts en %).
+  const reason = r
+    ? t(`cards.recap.reason.${r.key}`, {
+        count: r.values.count,
+        n: r.values.count !== undefined ? f.int(r.values.count) : undefined,
+        km: r.values.km !== undefined ? f.int(r.values.km) : undefined,
+        countries: r.values.countries,
+        hours: r.values.hours,
+        year: r.values.year,
+        pct: r.values.share !== undefined ? f.pct(r.values.share) : undefined,
+        range: card.period ? t(`cards.when.range.${card.period}`) : '',
+      })
+    : null;
 
   async function makeImage(): Promise<File | null> {
     if (!ref.current) return null;
@@ -170,8 +186,9 @@ export function RecapCard({ card, chrome }: Props<'recap'>) {
       </Reveal>
       <Reveal step={1}>
         <h2 className="mt-2.5 text-[46px] leading-[.95] font-black tracking-[-0.03em] [font-stretch:125%]">{profile}</h2>
+        {reason && <p className="mt-2.5 text-[15px] leading-[1.3] font-semibold text-[#5A5A64]">{reason}</p>}
       </Reveal>
-      <Reveal step={2} className="mt-[22px] grid gap-2" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+      <Reveal step={2} className="mt-[18px] grid gap-2" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
         {card.tiles.map((tile) => {
           const bg = TILE_COLORS[tile.key];
           const v = tileValue(f, t, tile);

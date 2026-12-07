@@ -4,6 +4,8 @@ import type { EventStats, TrainingStats } from '../lib/stats/training';
 import type { WcaData } from '../lib/wca/load';
 import { percentileJumps, type PercentileJump } from '../lib/wca/percentile';
 import type { Season } from '../lib/wca/season';
+import type { DayPeriod } from '../lib/stats/activity';
+import { countWins, pickProfile, type Profile } from './profile';
 
 /**
  * Choisit les cartes de la story selon les données disponibles.
@@ -19,13 +21,12 @@ export interface StoryInput {
   home: { label: string; lat: number; lon: number } | null;
   /** Épreuve principale (choisie ou déduite) : met en avant ses résultats. */
   mainEvent: EventId;
+  year: number;
 }
 
-export type ProfileTier = 'grinder' | 'regular' | 'casual' | 'competitor';
-export type ProfilePeriod = 'morning' | 'afternoon' | 'evening' | 'night' | 'none';
 
 export interface RecapTile {
-  key: 'competitions' | 'prs' | 'practice' | 'solves' | 'single' | 'average' | 'activeDays' | 'streak' | 'longest' | 'countries' | 'officialSolves';
+  key: 'competitions' | 'prs' | 'wins' | 'km' | 'events' | 'practice' | 'solves' | 'single' | 'average' | 'activeDays' | 'streak' | 'longest' | 'countries' | 'officialSolves';
   value: number;
   event?: string;
   avgSize?: 5 | 12 | 100;
@@ -46,7 +47,7 @@ export type CardSpec =
   | { id: 'drills'; training: TrainingStats }
   | { id: 'progress'; training: TrainingStats; stats: EventStats }
   | { id: 'homeVsComp'; cross: HomeVsComp; wca: WcaData }
-  | { id: 'recap'; name: string; tier: ProfileTier; period: ProfilePeriod; tiles: RecapTile[] };
+  | { id: 'recap'; name: string; profile: Profile; period: DayPeriod | null; tiles: RecapTile[] };
 
 export const MIN_SOLVES_FOR_PROGRESS = 100;
 export const MIN_SOLVES_FOR_WHEN = 30;
@@ -83,7 +84,7 @@ export function buildStory(input: StoryInput): CardSpec[] {
 
   if (cross && wca && cross.comparisons.length > 0) cards.push({ id: 'homeVsComp', cross, wca });
 
-  cards.push({ id: 'recap', name: input.name, ...profile(training, season), tiles: recapTiles(training, season, input.mainEvent) });
+  cards.push({ id: 'recap', name: input.name, profile: pickProfile(training, season, wca, input.year), period: training?.activity.dominantPeriod ?? null, tiles: recapTiles(training, season, wca, input.mainEvent) });
   return cards;
 }
 
@@ -104,35 +105,38 @@ export function crossEvents(training: TrainingStats | null, mainEvent: EventId):
   return [...new Set([mainEvent, fallback])];
 }
 
-function profile(training: TrainingStats | null, season: Season | null): { tier: ProfileTier; period: ProfilePeriod } {
-  if (!training || training.totalSolves === 0) return { tier: 'competitor', period: 'none' };
-  const hours = training.practiceMs / 3.6e6;
-  const tier: ProfileTier = hours >= 20 ? 'grinder' : hours >= 5 ? 'regular' : season && season.competitions.length >= 3 ? 'competitor' : 'casual';
-  return { tier, period: training.activity.dominantPeriod ?? 'none' };
-}
-
-function recapTiles(training: TrainingStats | null, season: Season | null, mainEvent: EventId): RecapTile[] {
-  const tiles: RecapTile[] = [];
+/**
+ * Tuiles du récap (9 au plus, par lignes de 3). Avec les deux sources, on
+ * mélange compétition et entraînement ; avec une seule, on puise dans la
+ * sienne pour garder une grille pleine.
+ */
+function recapTiles(training: TrainingStats | null, season: Season | null, wca: WcaData | null, mainEvent: EventId): RecapTile[] {
+  const wcaTiles: RecapTile[] = [];
   if (season && season.competitions.length) {
-    tiles.push({ key: 'competitions', value: season.competitions.length });
-    tiles.push({ key: 'prs', value: season.prs.length });
+    const wins = wca ? countWins(season, wca) : 0;
+    wcaTiles.push({ key: 'competitions', value: season.competitions.length });
+    wcaTiles.push({ key: 'prs', value: season.prs.length });
+    if (wins > 0) wcaTiles.push({ key: 'wins', value: wins });
+    if (season.travelKm > 0) wcaTiles.push({ key: 'km', value: season.travelKm });
+    wcaTiles.push({ key: 'events', value: season.events.length });
+    wcaTiles.push({ key: 'officialSolves', value: season.officialSolves });
+    wcaTiles.push({ key: 'countries', value: season.countries.length });
   }
+  const timerTiles: RecapTile[] = [];
   if (training && training.totalSolves) {
-    tiles.push({ key: 'practice', value: training.practiceMs });
-    tiles.push({ key: 'solves', value: training.totalSolves });
+    timerTiles.push({ key: 'practice', value: training.practiceMs });
+    timerTiles.push({ key: 'solves', value: training.totalSolves });
     const main = training.events.find((e) => e.event === mainEvent && e.single !== null) ?? progressEvent(training) ?? training.events[0];
-    if (main?.single) tiles.push({ key: 'single', value: main.single, event: main.event });
+    if (main?.single) timerTiles.push({ key: 'single', value: main.single, event: main.event });
     const avgSize = main?.ao100 ? 100 : main?.ao12 ? 12 : main?.ao5 ? 5 : null;
-    if (main && avgSize) tiles.push({ key: 'average', value: (avgSize === 100 ? main.ao100 : avgSize === 12 ? main.ao12 : main.ao5)!, event: main.event, avgSize });
-    tiles.push({ key: 'activeDays', value: training.activity.activeDays });
-    if (training.activity.longestStreak) tiles.push({ key: 'streak', value: training.activity.longestStreak.days });
+    if (main && avgSize) timerTiles.push({ key: 'average', value: (avgSize === 100 ? main.ao100 : avgSize === 12 ? main.ao12 : main.ao5)!, event: main.event, avgSize });
+    timerTiles.push({ key: 'activeDays', value: training.activity.activeDays });
+    if (training.activity.longestStreak) timerTiles.push({ key: 'streak', value: training.activity.longestStreak.days });
     const longest = training.groups.find((g) => g.kind === 'event');
-    if (longest?.event) tiles.push({ key: 'longest', value: 0, event: longest.event });
+    if (longest?.event) timerTiles.push({ key: 'longest', value: 0, event: longest.event });
   }
-  if (season && season.competitions.length) {
-    tiles.push({ key: 'countries', value: season.countries.length });
-    tiles.push({ key: 'officialSolves', value: season.officialSolves });
-  }
+  // Les deux : 4 tuiles compétition (dont victoires ou km), 5 d'entraînement.
+  const tiles = wcaTiles.length && timerTiles.length ? [...wcaTiles.slice(0, 2), ...timerTiles.slice(0, 4), wcaTiles[2]!, ...timerTiles.slice(4, 6), ...wcaTiles.slice(3)] : [...wcaTiles, ...timerTiles];
   const n = Math.min(9, tiles.length - (tiles.length % 3));
   return tiles.slice(0, Math.max(n, Math.min(3, tiles.length)));
 }

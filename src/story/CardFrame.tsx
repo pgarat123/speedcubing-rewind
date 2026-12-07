@@ -170,7 +170,7 @@ export function ScrollList({ children, className = '', fade }: { children: React
   };
   useLayoutEffect(update, [children]);
   return (
-    <div className={`relative min-h-0 ${className}`}>
+    <div className={`relative min-h-0 overflow-hidden ${className}`}>
       <div
         ref={ref}
         onScroll={() => {
@@ -182,8 +182,9 @@ export function ScrollList({ children, className = '', fade }: { children: React
       >
         {children}
       </div>
-      {edges.top && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-6" style={{ background: `linear-gradient(${fade}, transparent)` }} />}
-      {edges.bottom && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-10" style={{ background: `linear-gradient(transparent, ${fade})` }} />}
+      {/* Les dégradés débordent d'1 px et sont opaques avant le bord : la mise à l'échelle de la carte laissait passer un liseré. */}
+      {edges.top && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-px h-7" style={{ background: `linear-gradient(${fade} 20%, transparent)` }} />}
+      {edges.bottom && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -bottom-px h-12" style={{ background: `linear-gradient(transparent, ${fade} 80%)` }} />}
     </div>
   );
 }

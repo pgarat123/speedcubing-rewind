@@ -6,6 +6,7 @@ import type { CardSpec } from '../build';
 import { CardFrame, Eyebrow, Hero, Reveal, ScrollList, Spacer, THEMES, type ChromeProps } from '../CardFrame';
 import { useFmt, type Fmt } from '../fmt';
 import { groupPrs } from '../prGroups';
+import { distanceScale } from '../distance';
 import { ChevronRight } from '../../ui/icons';
 
 /** "Urnieta, Gipuzkoa" → "Urnieta" : la WCA ajoute parfois la région au nom de ville. */
@@ -122,6 +123,7 @@ export function RouteCard({ card, chrome }: Props<'route'>) {
   const ref = card.home ?? stops[0]!;
   const farthest = stops.length > (card.home ? 0 : 1) ? stops.reduce((a, b) => (dist(ref, b) > dist(ref, a) ? b : a)) : null;
   const single = comps.length === 1 && !card.home;
+  const scale = distanceScale(s.travelKm);
 
   return (
     <CardFrame theme={THEMES.travel} chrome={chrome}>
@@ -146,6 +148,11 @@ export function RouteCard({ card, chrome }: Props<'route'>) {
                 comps: t('cards.route.comps', { count: comps.length }),
               })}
         </p>
+        {!single && scale && (
+          <p className="mt-3 inline-block rounded-xl bg-[rgba(15,15,18,.22)] px-3 py-2 text-[15px] leading-[1.3] font-bold">
+            {t('cards.route.scale', { what: t(`cards.route.ref.${scale.ref}`, { count: scale.times, n: scale.times.toLocaleString(f.locale) }) })}
+          </p>
+        )}
       </Reveal>
 
       <Reveal step={3} className="mt-8 flex min-h-0 flex-1 flex-col">

@@ -30,7 +30,7 @@ export default function Story() {
       }
     }
     const name = wcaData ? (wcaData.person.person.name.split(' ')[0] ?? '') : firstName.trim();
-    return buildStory({ name, wca: wcaData, season, training, cross, home, mainEvent });
+    return buildStory({ name, wca: wcaData, season, training, cross, home, mainEvent, year: YEAR });
   }, [wca, timer, home, firstName, mainEventChoice]);
 
   return (

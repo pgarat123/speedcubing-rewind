@@ -152,7 +152,22 @@
       "footHome": "As the crow flies, round trips from your city.",
       "footChain": "As the crow flies, from one competition to the next.",
       "more_one": "+ {{count}} more city",
-      "more_other": "+ {{count}} more cities"
+      "more_other": "+ {{count}} more cities",
+      "scale": "That's {{what}}.",
+      "ref": {
+        "moon_one": "{{n}} trip to the Moon",
+        "moon_other": "{{n}} trips to the Moon",
+        "earth_one": "{{n}} lap around the Earth",
+        "earth_other": "{{n}} laps around the Earth",
+        "atlantic_one": "{{n}} Atlantic crossing (Paris → New York)",
+        "atlantic_other": "{{n}} Atlantic crossings (Paris → New York)",
+        "europe_one": "{{n}} crossing of Europe (Lisbon → Moscow)",
+        "europe_other": "{{n}} crossings of Europe (Lisbon → Moscow)",
+        "berlin_one": "{{n}} times Paris → Berlin",
+        "berlin_other": "{{n}} times Paris → Berlin",
+        "marathon_one": "{{n}} marathon",
+        "marathon_other": "{{n}} marathons"
+      }
     },
     "events": {
       "eyebrow": "YOUR EVENTS",
@@ -258,16 +273,22 @@
       "eyebrow": "{{name}} · YOUR YEAR {{year}}",
       "eyebrowAnon": "YOUR YEAR {{year}}",
       "profile": {
+        "podiums": "Podium collector.",
+        "globetrotter": "Globetrotter.",
+        "prMachine": "PR machine.",
+        "allRounder": "Jack of all events.",
         "grinder_night": "Night grinder.",
         "grinder_morning": "Morning grinder.",
         "grinder_afternoon": "Afternoon grinder.",
         "grinder_evening": "Evening grinder.",
-        "regular_night": "Night owl.",
-        "regular_morning": "Early bird.",
-        "regular_afternoon": "Afternoon solver.",
-        "regular_evening": "Evening solver.",
-        "casual": "Easygoing cuber.",
-        "competitor": "Competitor at heart."
+        "compAddict": "Competition addict.",
+        "drillAddict": "Drill addict.",
+        "period_night": "Night owl.",
+        "period_morning": "Early bird.",
+        "period_afternoon": "Afternoon crew.",
+        "period_evening": "Evening crew.",
+        "rising": "On the rise.",
+        "chill": "Easygoing, no pressure."
       },
       "tiles": {
         "competitions_one": "competition",
@@ -286,13 +307,32 @@
         "longest": "your longest event",
         "countries_one": "country",
         "countries_other": "countries",
-        "officialSolves": "official solves"
+        "officialSolves": "official solves",
+        "wins_one": "final won",
+        "wins_other": "finals won",
+        "km": "km traveled",
+        "events_one": "event",
+        "events_other": "events"
       },
       "share": "Share",
       "image": "Image",
       "shareText": "My {{year}} in speedcubing",
       "replay": "Watch again",
-      "exporting": "Creating the image…"
+      "exporting": "Creating the image…",
+      "reason": {
+        "podiums_one": "{{n}} final won this year.",
+        "podiums_other": "{{n}} finals won this year.",
+        "globetrotter": "{{km}} km and {{countries}} countries to go cubing.",
+        "prMachine_one": "{{n}} PR broken in {{year}}.",
+        "prMachine_other": "{{n}} PRs broken in {{year}}.",
+        "allRounder": "{{n}} different events in competition.",
+        "grinder": "{{hours}}h of practice this year.",
+        "compAddict": "{{n}} competitions in {{year}}.",
+        "drillAddict": "{{pct}} of your solves are drills.",
+        "period": "{{pct}} of your solves {{range}}.",
+        "rising_one": "{{n}} competition this year, and it's only the start.",
+        "rising_other": "{{n}} competitions this year, and it's only the start."
+      }
     },
     "jump": {
       "eyebrow": "BIGGEST LEAP",

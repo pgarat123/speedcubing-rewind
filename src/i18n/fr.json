@@ -152,7 +152,22 @@
       "footHome": "Distance à vol d'oiseau, aller et retour depuis ta ville.",
       "footChain": "Distance à vol d'oiseau, d'une compétition à la suivante.",
       "more_one": "+ {{count}} autre ville",
-      "more_other": "+ {{count}} autres villes"
+      "more_other": "+ {{count}} autres villes",
+      "scale": "Soit {{what}}.",
+      "ref": {
+        "moon_one": "{{n}} fois la distance Terre-Lune",
+        "moon_other": "{{n}} fois la distance Terre-Lune",
+        "earth_one": "{{n}} tour de la Terre",
+        "earth_other": "{{n}} tours de la Terre",
+        "atlantic_one": "{{n}} traversée de l'Atlantique (Paris → New York)",
+        "atlantic_other": "{{n}} traversées de l'Atlantique (Paris → New York)",
+        "europe_one": "{{n}} traversée de l'Europe (Lisbonne → Moscou)",
+        "europe_other": "{{n}} traversées de l'Europe (Lisbonne → Moscou)",
+        "berlin_one": "{{n}} fois Paris → Berlin",
+        "berlin_other": "{{n}} fois Paris → Berlin",
+        "marathon_one": "{{n}} marathon",
+        "marathon_other": "{{n}} marathons"
+      }
     },
     "events": {
       "eyebrow": "TES ÉPREUVES",
@@ -217,8 +232,8 @@
       "eyebrow": "QUAND TU CUBES",
       "night": "Oiseau de nuit.",
       "morning": "Lève-tôt.",
-      "afternoon": "Cubeur de l'aprem.",
-      "evening": "Cubeur du soir.",
+      "afternoon": "Team aprem.",
+      "evening": "Team soirée.",
       "share": "<0>{{pct}}</0> de tes solves {{range}}.",
       "range": {
         "late": "entre 22 h et minuit",
@@ -258,16 +273,22 @@
       "eyebrow": "{{name}} · TON ANNÉE {{year}}",
       "eyebrowAnon": "TON ANNÉE {{year}}",
       "profile": {
+        "podiums": "Collection de podiums.",
+        "globetrotter": "Globe-trotter.",
+        "prMachine": "Machine à PR.",
+        "allRounder": "Touche-à-tout.",
         "grinder_night": "Grinder nocturne.",
         "grinder_morning": "Grinder matinal.",
         "grinder_afternoon": "Grinder de l'aprem.",
         "grinder_evening": "Grinder du soir.",
-        "regular_night": "Oiseau de nuit.",
-        "regular_morning": "Lève-tôt.",
-        "regular_afternoon": "Cubeur de l'aprem.",
-        "regular_evening": "Cubeur du soir.",
-        "casual": "Cubeur tranquille.",
-        "competitor": "Compétiteur dans l'âme."
+        "compAddict": "Accro aux compétitions.",
+        "drillAddict": "Accro aux drills.",
+        "period_night": "Oiseau de nuit.",
+        "period_morning": "Lève-tôt.",
+        "period_afternoon": "Team aprem.",
+        "period_evening": "Team soirée.",
+        "rising": "En pleine progression.",
+        "chill": "Tranquille, sans pression."
       },
       "tiles": {
         "competitions_one": "compétition",
@@ -286,13 +307,32 @@
         "longest": "ton épreuve la plus longue",
         "countries_one": "pays",
         "countries_other": "pays",
-        "officialSolves": "solves officielles"
+        "officialSolves": "solves officielles",
+        "wins_one": "victoire en finale",
+        "wins_other": "victoires en finale",
+        "km": "km parcourus",
+        "events_one": "épreuve",
+        "events_other": "épreuves"
       },
       "share": "Partager",
       "image": "Image",
       "shareText": "Mon année {{year}} en speedcubing",
       "replay": "Revoir",
-      "exporting": "Création de l'image…"
+      "exporting": "Création de l'image…",
+      "reason": {
+        "podiums_one": "{{n}} victoire en finale cette année.",
+        "podiums_other": "{{n}} victoires en finale cette année.",
+        "globetrotter": "{{km}} km et {{countries}} pays pour aller cuber.",
+        "prMachine_one": "{{n}} PR battu en {{year}}.",
+        "prMachine_other": "{{n}} PR battus en {{year}}.",
+        "allRounder": "{{n}} épreuves différentes en compétition.",
+        "grinder": "{{hours}} h de pratique cette année.",
+        "compAddict": "{{n}} compétitions en {{year}}.",
+        "drillAddict": "{{pct}} de tes solves sont des drills.",
+        "period": "{{pct}} de tes solves {{range}}.",
+        "rising_one": "{{n}} compétition cette année, et ce n'est que le début.",
+        "rising_other": "{{n}} compétitions cette année, et ce n'est que le début."
+      }
     },
     "jump": {
       "eyebrow": "PLUS GROSSE PROGRESSION",
