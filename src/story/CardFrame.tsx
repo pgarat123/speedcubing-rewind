@@ -143,7 +143,7 @@ export function CountUp({
   format,
   from = 0,
   step = 1,
-  duration = 1900,
+  duration = 2400,
   log = false,
 }: {
   value: number;
@@ -165,9 +165,9 @@ export function CountUp({
     const start = performance.now() + stepDelay(step) * 1000;
     const tick = (now: number) => {
       const k = Math.min(1, Math.max(0, (now - start) / duration));
-      // Ease-in-out marqué (quintique) : démarrage doux, accélération au milieu,
-      // longue approche de la valeur finale.
-      const e = k < 0.5 ? 16 * k ** 5 : 1 - (-2 * k + 2) ** 5 / 2;
+      // Ease-out exponentiel : départ rapide, puis longue approche très douce
+      // de la valeur finale.
+      const e = k >= 1 ? 1 : 1 - 2 ** (-10 * k);
       setV(log && from > 0 && value > 0 ? Math.exp(Math.log(from) + (Math.log(value) - Math.log(from)) * e) : from + (value - from) * e);
       if (k < 1) raf = requestAnimationFrame(tick);
       else setV(value);
