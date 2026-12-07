@@ -88,7 +88,9 @@
     "clearFiles": "Remove all",
     "failed_one": "{{count}} file skipped (format not recognized): {{names}}",
     "failed_other": "{{count}} files skipped (format not recognized): {{names}}",
-    "notFound": "This WCA ID doesn't exist. Check it on worldcubeassociation.org."
+    "notFound": "This WCA ID doesn't exist. Check it on worldcubeassociation.org.",
+    "otherYears_one": "{{count}} session has no solves in {{year}}: it's loaded but doesn't count.",
+    "otherYears_other": "{{count}} sessions have no solves in {{year}}: they're loaded but don't count."
   },
   "sessions": {
     "title": "What's in your sessions?",
@@ -115,7 +117,9 @@
     "editHint": "Tap a session to see its solves and remove bad ones.",
     "editAria": "See and clean up the solves of {{name}}",
     "removed_one": "{{count}} removed",
-    "removed_other": "{{count}} removed"
+    "removed_other": "{{count}} removed",
+    "otherYears": "NO SOLVES IN {{year}}",
+    "otherYearsHint": "Loaded fine, but their solves are from another year, so they don't count in your {{year}} story."
   },
   "story": {
     "tapToAdvance": "Tap the screen to continue",

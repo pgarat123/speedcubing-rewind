@@ -229,6 +229,8 @@ function FileStatus() {
     );
   }
   const count = timer.summaries.reduce((s, x) => s + x.yearSolves, 0);
+  // Sessions lues dont aucun solve n'est dans l'année : on le dit, sinon on croit qu'elles manquent.
+  const otherYears = timer.summaries.filter((x) => x.yearSolves === 0 && timer.data.sessions.find((d) => d.id === x.guess.sessionId)?.solves.length).length;
   return (
     <div className="mt-2.5 flex flex-col gap-1">
       <div role="status" className={`flex items-center gap-2 text-sm font-semibold ${count ? 'text-[#7BE3A8]' : 'text-[#FFB066]'}`}>
@@ -238,6 +240,7 @@ function FileStatus() {
         </span>
         {clear}
       </div>
+      {otherYears > 0 && <p className="text-xs leading-[1.4] text-quiet">{t('depot.otherYears', { count: otherYears, year: YEAR })}</p>}
       {timer.failed.length > 0 && (
         <p className="text-xs leading-[1.4] text-[#FFB066]">
           {t('depot.failed', { count: timer.failed.length, names: timer.failed.map((x) => x.name).join(', ') })}

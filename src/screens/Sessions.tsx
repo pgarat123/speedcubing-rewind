@@ -9,6 +9,7 @@ import { ArrowRight, ChevronDown } from '../ui/icons';
 import { primaryButton, ScreenFrame, StepHeader } from '../ui/parts';
 import type { SessionSummary } from '../workers/protocol';
 import { liveSummary, type LiveSummary } from '../lib/timer/exclude';
+import type { TimerSession } from '../lib/timer/types';
 import SessionEditor from './SessionEditor';
 
 /** FMC et MBLD ne se chronomètrent pas comme les autres : on ne les propose pas. */
@@ -65,6 +66,8 @@ export default function Sessions() {
           </section>
         ))}
       </div>
+
+      <OtherYears sessions={timer.data.sessions.filter((x) => x.solves.length > 0 && !rows.some((r) => r.guess.sessionId === x.id))} />
 
       {editedSession && (
         <SessionEditor
@@ -151,5 +154,37 @@ function Row({
         </select>
       </label>
     </div>
+  );
+}
+
+/**
+ * Sessions lues mais sans solve dans l'année racontée : listées à part pour
+ * qu'on ne croie pas qu'elles n'ont pas été chargées.
+ */
+function OtherYears({ sessions }: { sessions: TimerSession[] }) {
+  const { t, i18n } = useTranslation();
+  if (!sessions.length) return null;
+  const monthYear = new Intl.DateTimeFormat(i18n.language === 'fr' ? 'fr-FR' : 'en-US', { month: 'short', year: 'numeric' });
+  return (
+    <section aria-labelledby="grp-other" className="mt-[18px]">
+      <h2 id="grp-other" className="mb-1 text-xs font-extrabold tracking-[0.12em] text-quiet">
+        {t('sessions.otherYears', { year: YEAR })}
+      </h2>
+      <p className="mb-1.5 text-xs leading-[1.4] text-quiet">{t('sessions.otherYearsHint', { year: YEAR })}</p>
+      {sessions.map((x) => {
+        const first = x.solves[0]!.timestamp;
+        const last = x.solves[x.solves.length - 1]!.timestamp;
+        const from = monthYear.format(first);
+        const to = monthYear.format(last);
+        return (
+          <div key={x.id} className="flex items-baseline justify-between gap-3 border-b border-graphite py-2 text-[13px] text-quiet">
+            <span className="min-w-0 truncate font-semibold text-[#D6D5DC]">{x.name}</span>
+            <span className="shrink-0">
+              {t('sessions.solves', { count: x.solves.length })} · {from === to ? from : `${from} – ${to}`}
+            </span>
+          </div>
+        );
+      })}
+    </section>
   );
 }
