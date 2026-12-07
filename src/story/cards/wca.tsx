@@ -233,8 +233,8 @@ export function EventsCard({ card, chrome }: Props<'events'>) {
             {st.events.map((e, i) => (
               <Stagger key={e.event} i={i} step={3} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-3 border-b border-[rgba(15,15,18,.12)] py-2">
                 <span className="truncate text-[15px] font-bold">{f.event(e.event)}</span>
-                <span className="text-xs font-semibold text-[#5A5A64]">{t('cards.events.comps', { count: e.comps, done: e.comps, offered: e.offered })}</span>
-                <span className="w-[74px] text-right font-mono text-[13px] font-bold">
+                <span className="text-xs font-semibold whitespace-nowrap text-[#5A5A64]">{t('cards.events.comps', { count: e.comps, done: e.comps, offered: e.offered })}</span>
+                <span className="min-w-[74px] text-right font-mono text-[13px] font-bold whitespace-nowrap">
                   {e.best?.share != null && <CountUp value={e.best.share} from={1} log step={3} duration={1400} format={(v) => `top ${sharePct(f, v)}`} />}
                 </span>
               </Stagger>
