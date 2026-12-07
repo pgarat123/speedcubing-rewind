@@ -119,7 +119,9 @@
     "removed_one": "{{count}} removed",
     "removed_other": "{{count}} removed",
     "otherYears": "NO SOLVES IN {{year}}",
-    "otherYearsHint": "Loaded fine, but their solves are from another year, so they don't count in your {{year}} story."
+    "otherYearsHint": "Loaded fine, but their solves are from another year, so they don't count in your {{year}} story.",
+    "otherYearsCount_one": "+ {{n}} outside {{year}}",
+    "otherYearsCount_other": "+ {{n}} outside {{year}}"
   },
   "story": {
     "tapToAdvance": "Tap the screen to continue",

@@ -119,7 +119,9 @@
     "removed_one": "{{count}} retiré",
     "removed_other": "{{count}} retirés",
     "otherYears": "SANS SOLVE EN {{year}}",
-    "otherYearsHint": "Bien chargées, mais leurs solves datent d'une autre année : elles ne comptent pas dans ta story {{year}}."
+    "otherYearsHint": "Bien chargées, mais leurs solves datent d'une autre année : elles ne comptent pas dans ta story {{year}}.",
+    "otherYearsCount_one": "+ {{n}} hors {{year}}",
+    "otherYearsCount_other": "+ {{n}} hors {{year}}"
   },
   "story": {
     "tapToAdvance": "Touche l'écran pour avancer",

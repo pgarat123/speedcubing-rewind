@@ -14,7 +14,7 @@ describe('retraits à la main', () => {
   });
 
   it('recalcule le résumé de l\'année', () => {
-    expect(liveSummary(session, 2026)).toEqual({ solves: 3, meanMs: (120 + 12000 + 14000) / 3, bestMs: 120, removed: 0 });
-    expect(liveSummary(session, 2026, [solveKey(session.solves[0]!)])).toEqual({ solves: 2, meanMs: 13000, bestMs: 12000, removed: 1 });
+    expect(liveSummary(session, 2026)).toEqual({ solves: 3, meanMs: (120 + 12000 + 14000) / 3, bestMs: 120, removed: 0, otherYears: 1 });
+    expect(liveSummary(session, 2026, [solveKey(session.solves[0]!)])).toEqual({ solves: 2, meanMs: 13000, bestMs: 12000, removed: 1, otherYears: 1 });
   });
 });

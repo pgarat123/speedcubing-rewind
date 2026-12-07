@@ -123,6 +123,7 @@ function Row({
             {t('sessions.best')} <b className="font-mono font-medium text-[#D6D5DC]">{f.time(live ? live.bestMs : s.yearBestMs)}</b>
           </span>
           {live && live.removed > 0 && <span className="ml-1 whitespace-nowrap text-comp">· {t('sessions.removed', { count: live.removed })}</span>}
+          {live && live.otherYears > 0 && <span className="ml-1 whitespace-nowrap">· {t('sessions.otherYearsCount', { count: live.otherYears, n: f.int(live.otherYears), year: YEAR })}</span>}
         </div>
         {g.needsReview && g.reason && (
           <div className="mt-1.5 text-xs leading-[1.35] text-[#FFB066]">
