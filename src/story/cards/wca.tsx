@@ -395,18 +395,19 @@ export function HighlightCard({ card, chrome }: Props<'highlight'>) {
         <p className="mt-5 text-[30px] leading-[1.08] font-extrabold [font-stretch:110%]">{line}</p>
         {sub && <p className="mt-3 text-[17px] leading-[1.35] font-semibold">{sub}</p>}
       </Reveal>
-      <Spacer />
-      <TallyRow tally={card.tally} />
+      {/* La compétition juste sous le moment fort : en bas de carte, on ne voyait pas le lien. */}
       {comp && (
-        <Reveal step={3}>
-          <div className="rounded-2xl bg-ink px-4 py-3.5 text-paper">
-            <div className="text-lg leading-tight font-bold">{comp.name}</div>
+        <Reveal step={2}>
+          <div className="mt-4 rounded-2xl bg-ink px-4 py-3 text-paper">
+            <div className="text-[17px] leading-tight font-bold">{comp.name}</div>
             <div className="mt-0.5 text-sm text-quiet">
               {cityName(comp.city)} · {f.date(comp.start_date)}
             </div>
           </div>
         </Reveal>
       )}
+      <Spacer />
+      <TallyRow tally={card.tally} />
     </CardFrame>
   );
 }
@@ -428,7 +429,7 @@ function TallyRow({ tally }: { tally: Tally }) {
   const total = tally.gold + tally.silver + tally.bronze;
   if (!total && !tally.records.length) return null;
   return (
-    <Reveal step={3} className="mb-3">
+    <Reveal step={3}>
       <p className="mb-1.5 text-xs font-bold tracking-[0.1em]">{t('cards.highlight.year')}</p>
       <div className="flex flex-wrap items-stretch gap-1.5">
         {total > 0 && (

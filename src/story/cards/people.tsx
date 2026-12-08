@@ -76,7 +76,8 @@ export function CommunityCard({ card, chrome }: Props<'community'>) {
       <Eyebrow>{t('cards.community.eyebrow')}</Eyebrow>
       <Reveal step={1} className="mt-1">
         <Hero size={150}><CountUp value={c.met} format={(v) => f.int(Math.round(v))} duration={1800} /></Hero>
-        <p className="mt-1 text-[28px] leading-[1.05] font-extrabold [font-stretch:110%]">
+        {/* Plus petit que les autres cartes : la phrase tient sur deux lignes. */}
+        <p className="mt-1 text-[22px] leading-[1.15] font-extrabold">
           {t('cards.community.met', { count: c.met })}
           {c.countries > 1 && <>, {t('cards.community.countries', { count: c.countries, n: f.int(c.countries) })}</>}
         </p>
