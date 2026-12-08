@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Close, Info } from './icons';
 import { LiteToggle } from './LiteToggle';
+import { YEAR } from '../config';
+import { loadYearStats } from '../lib/wca/yearStats';
 
 export const FEEDBACK_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSfpveKJ9IWcqjlxEt3D9MJJl0k_mdDjq8ciNEIYGAnuLUIq0Q/viewform?usp=dialog';
 
@@ -10,6 +12,14 @@ export function AboutButton() {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
+  // Date de l'export WCA dont viennent les données (mises à jour chaque nuit).
+  const [exportDate, setExportDate] = useState<string | null>(null);
+  useEffect(() => {
+    if (!open || exportDate) return;
+    void loadYearStats(YEAR).then((s) => {
+      if (s?.export_date) setExportDate(new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(s.export_date)));
+    });
+  }, [open, exportDate]);
 
   useEffect(() => {
     if (!open) return;
@@ -48,6 +58,16 @@ export function AboutButton() {
             <p className="mt-3 text-[15px] leading-[1.5] text-[#D6D5DC]">{t('about.privacy')}</p>
             <p className="mt-3 text-[15px] leading-[1.5] text-[#D6D5DC]">{t('about.data')}</p>
             <p className="mt-3 text-[13px] leading-[1.5] text-quiet">{t('about.fan')}</p>
+            {/* Mention exigée par la WCA pour réutiliser son export de résultats (texte exact, en anglais). */}
+            {exportDate && (
+              <p lang="en" className="mt-2 text-[12px] leading-[1.45] text-quiet">
+                This information is based on competition results owned and maintained by the World Cube Association, published at{' '}
+                <a href="https://worldcubeassociation.org/results" target="_blank" rel="noopener noreferrer" className="underline">
+                  https://worldcubeassociation.org/results
+                </a>{' '}
+                as of {exportDate}.
+              </p>
+            )}
             <LiteToggle className="mt-5" />
             <a
               href={FEEDBACK_URL}

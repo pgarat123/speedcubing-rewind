@@ -1,3 +1,4 @@
+import { rankingKind } from '../events';
 import { topShare, type PercentileTable } from './percentile';
 import type { Season } from './season';
 import type { WcaPersonResponse, WcaResult } from './types';
@@ -16,7 +17,7 @@ export interface EventStyle {
   comps: number;
   /** Compétitions de l'année où elle était proposée (quand on le sait). */
   offered: number;
-  /** Classement mondial du PR actuel (moyenne si elle existe, sinon single). */
+  /** Classement mondial du PR actuel : moyenne si elle existe, sinon single ; toujours le single en blind. */
   best: { kind: 'single' | 'average'; value: number; share: number | null } | null;
 }
 
@@ -79,7 +80,8 @@ export function computeStyle(
   const done = [...perEvent.entries()].filter(([, v]) => v.comps > 0);
   const events: EventStyle[] = done.map(([event, v]) => {
     const pr = person?.personal_records[event];
-    const kind = pr?.average ? 'average' : pr?.single ? 'single' : null;
+    const preferred = rankingKind(event);
+    const kind = pr?.[preferred] ? preferred : pr?.single ? 'single' : pr?.average ? 'average' : null;
     const value = kind ? pr![kind]!.best : null;
     const share = kind && value && percentiles ? topShare(percentiles, event, kind, value) : null;
     return { event, comps: v.comps, offered: Math.max(v.offered, v.comps), best: kind && value ? { kind, value, share } : null };

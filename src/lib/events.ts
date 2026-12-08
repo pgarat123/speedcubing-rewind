@@ -7,6 +7,14 @@ export const EVENT_IDS = [
 
 export type EventId = (typeof EVENT_IDS)[number];
 
+/** Épreuves de blind : le single fait le classement (la moyenne de 3 compte beaucoup moins). */
+const BLIND = new Set(['333bf', '444bf', '555bf', '333mbf']);
+export const isBlind = (event: string) => BLIND.has(event);
+/** Résultat de référence d'une épreuve pour se comparer aux autres : le single en blind, la moyenne ailleurs. */
+export const rankingKind = (event: string): 'single' | 'average' => (isBlind(event) ? 'single' : 'average');
+/** Une moyenne de blind : un PR comme un autre, mais pas de quoi se classer. */
+export const isMinorKind = (event: string, kind: 'single' | 'average') => kind === 'average' && isBlind(event);
+
 export function isEventId(v: string): v is EventId {
   return (EVENT_IDS as readonly string[]).includes(v);
 }

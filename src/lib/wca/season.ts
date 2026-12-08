@@ -1,3 +1,4 @@
+import { isMinorKind, rankingKind } from '../events';
 import { topShare, type PercentileTable } from './percentile';
 import type { WcaCompetition, WcaResult } from './types';
 
@@ -188,7 +189,8 @@ export function pickHighlight(yearResults: readonly WcaResult[], prs: readonly P
   const order = new Map(yearResults.map((r, i) => [r, i]));
   const share = (r: WcaResult) => {
     if (!percentiles) return 1;
-    const avg = r.average > 0 ? topShare(percentiles, r.event_id, 'average', r.average) : null;
+    // Le résultat de référence de l'épreuve d'abord (le single en blind).
+    const avg = r.average > 0 && rankingKind(r.event_id) === 'average' ? topShare(percentiles, r.event_id, 'average', r.average) : null;
     return avg ?? (r.best > 0 ? topShare(percentiles, r.event_id, 'single', r.best) : null) ?? 1;
   };
   const tieBreak = (a: WcaResult, b: WcaResult) =>
@@ -212,8 +214,9 @@ export function pickHighlight(yearResults: readonly WcaResult[], prs: readonly P
   const final = [...finals].sort((a, b) => a.pos - b.pos || tieBreak(a, b))[0];
   if (final) return { type: 'final', event: final.event_id, competitionId: final.competition_id, pos: final.pos, count: finals.length };
 
-  const improved = prs.filter((p) => p.previous !== null);
-  const pr = [...improved].sort((a, b) => Number(b.event === mainEvent) - Number(a.event === mainEvent) || gain(b) - gain(a))[0] ?? prs[0];
+  // Une moyenne de blind ne fait pas le moment fort (sauf s'il n'y a rien d'autre).
+  const improved = prs.filter((p) => p.previous !== null && !isMinorKind(p.event, p.kind));
+  const pr = [...improved].sort((a, b) => Number(b.event === mainEvent) - Number(a.event === mainEvent) || gain(b) - gain(a))[0] ?? prs.find((p) => !isMinorKind(p.event, p.kind)) ?? prs[0];
   return pr ? { type: 'pr', event: pr.event, competitionId: pr.competitionId, pr, count: prs.length } : null;
 }
 

@@ -1,3 +1,4 @@
+import { isMinorKind } from '../events';
 import type { PrBroken } from './season';
 
 /**
@@ -69,6 +70,8 @@ export function mergePrs(prs: readonly PrBroken[]): PrBroken[] {
 export function percentileJumps(table: PercentileTable, prs: readonly PrBroken[]): PercentileJump[] {
   const out: PercentileJump[] = [];
   for (const pr of mergePrs(prs)) {
+    // Moyenne de blind : on ne se compare pas aux autres là-dessus.
+    if (isMinorKind(pr.event, pr.kind)) continue;
     const to = topShare(table, pr.event, pr.kind, pr.value);
     if (to === null) continue;
     const from = pr.previous === null ? null : topShare(table, pr.event, pr.kind, pr.previous);
