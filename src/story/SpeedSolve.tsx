@@ -101,11 +101,12 @@ export function SpeedSolve({ onClose, vibrate }: { onClose: () => void; vibrate:
           e.stopPropagation();
           onClose();
         }}
-        className="absolute top-3 left-3 flex size-11 cursor-pointer items-center justify-center rounded-full text-paper hover:bg-graphite"
+        // Au premier plan : le cube (et sa perspective) couvre toute la carte et prenait les taps sur iPhone.
+        className="absolute top-2 left-2 z-10 flex size-14 cursor-pointer items-center justify-center rounded-full text-paper hover:bg-graphite"
       >
         <ChevronLeft />
       </button>
-      <div aria-hidden="true" className="absolute inset-0" style={{ transform: `translate(${INTRO_CAMERA.x}px, ${INTRO_CAMERA.y}px) scale(${INTRO_CAMERA.s})`, transformOrigin: '50% 50%' }}>
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ transform: `translate(${INTRO_CAMERA.x}px, ${INTRO_CAMERA.y}px) scale(${INTRO_CAMERA.s})`, transformOrigin: '50% 50%' }}>
         <div className="absolute inset-0" style={{ perspective: 900, perspectiveOrigin: '50% 50%' }}>
         <div className="absolute top-1/2 left-1/2" style={{ transformStyle: 'preserve-3d', transform: `rotateX(${TILT.x}deg) rotateY(${TILT.y}deg)` }}>
           {stickers.map((s, j) => (
@@ -129,7 +130,7 @@ export function SpeedSolve({ onClose, vibrate }: { onClose: () => void; vibrate:
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.35, duration: 0.5, ease: [0.2, 0.8, 0.2, 1] }}
-        className="absolute inset-x-0 top-[455px] text-center font-mono text-[72px] leading-none font-bold tracking-[-0.04em] text-paper tabular-nums"
+        className="pointer-events-none absolute inset-x-0 top-[455px] text-center font-mono text-[72px] leading-none font-bold tracking-[-0.04em] text-paper tabular-nums"
       >
         0.00
       </motion.span>

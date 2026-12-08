@@ -78,7 +78,8 @@ export default function Sessions() {
         />
       )}
 
-      <div className="sticky bottom-0 -mx-6 bg-gradient-to-b from-transparent to-ink to-30% px-6 pt-8 pb-1">
+      {/* Marge noire sous le bouton : Safari teinte sa barre avec ce qui touche le bas de l'écran. */}
+      <div className="sticky bottom-0 -mx-6 bg-gradient-to-b from-transparent to-ink to-30% px-6 pt-8 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <button type="button" className={primaryButton} onClick={() => go('story')}>
           {t('sessions.cta')}
           <ArrowRight />

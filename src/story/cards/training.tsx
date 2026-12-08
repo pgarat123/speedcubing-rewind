@@ -2,7 +2,9 @@ import { Trans, useTranslation } from 'react-i18next';
 import type { TimeGroup } from '../../lib/stats/training';
 import { useApp } from '../../state/app';
 import type { CardSpec } from '../build';
-import { CardFrame, CountUp, FitTitle, Stagger, cleanName, Eyebrow, Hero, Reveal, ScrollList, Spacer, THEMES, useCardTheme, type ChromeProps } from '../CardFrame';
+import { motion } from 'motion/react';
+import { STICKER_SHADOW } from '../CubeScene';
+import { CardFrame, CountUp, FitTitle, stepDelay, Stagger, cleanName, Eyebrow, Hero, Reveal, ScrollList, Spacer, THEMES, useCardTheme, type ChromeProps } from '../CardFrame';
 import { useFmt } from '../fmt';
 import { firstFunny } from '../eggs';
 import { bigOrdinal, EggStamp, FunnyLine } from './eggs';
@@ -120,6 +122,15 @@ export function InviteCard({ chrome }: Props<'invite'>) {
 }
 
 const HEAT = ['#1E1E24', '#143C28', '#18683E', '#1D9455', '#21C16B'];
+/**
+ * Niveaux de la heatmap sur une case colorée : la couleur du texte, de plus
+ * en plus franche (le vert sur fond noir d'origine jurait sur le rouge).
+ */
+function heatScale(fg: string, dark: boolean): string[] {
+  if (dark) return HEAT;
+  const [r, g, b] = fg === '#F6F4EE' ? [246, 244, 238] : [15, 15, 18];
+  return [0.1, 0.28, 0.48, 0.7, 1].map((a) => `rgba(${r}, ${g}, ${b}, ${a})`);
+}
 
 export function WhenCard({ card, chrome }: Props<'when'>) {
   const { t } = useTranslation();
@@ -134,6 +145,7 @@ export function WhenCard({ card, chrome }: Props<'when'>) {
   const level = (v: number) => (v === 0 ? 0 : Math.min(4, Math.ceil((v / max) * 4)));
   const fav = a.favoriteWeekday ?? 0;
   const theme = useCardTheme(THEMES.inkHabit);
+  const heat = heatScale(theme.fg, theme === THEMES.inkHabit);
 
   return (
     <CardFrame theme={THEMES.inkHabit} chrome={chrome}>
@@ -154,7 +166,7 @@ export function WhenCard({ card, chrome }: Props<'when'>) {
               <span className="w-4 text-[11px] leading-[13px] font-bold text-quiet uppercase">{f.weekdayShort(d)}</span>
               <div className="grid flex-1 grid-cols-24 gap-[2px]">
                 {row.map((v, h) => (
-                  <div key={h} className="h-[13px] rounded-[3px]" style={{ background: HEAT[level(v)] }} />
+                  <div key={h} className="h-[13px] rounded-[3px]" style={{ background: heat[level(v)] }} />
                 ))}
               </div>
             </div>
@@ -174,7 +186,7 @@ export function WhenCard({ card, chrome }: Props<'when'>) {
 
       <Reveal step={3} className="mt-[18px] flex items-center gap-1 text-[11px] text-quiet">
         <span className="mr-1">{t('cards.when.less')}</span>
-        {HEAT.map((c) => (
+        {heat.map((c) => (
           <span key={c} className="size-[13px] rounded-[3px]" style={{ background: c }} />
         ))}
         <span className="ml-1">{t('cards.when.more')}</span>
@@ -249,6 +261,13 @@ export function ProgressCard({ card, chrome }: Props<'progress'>) {
   );
 }
 
+/** Arrondit vers le haut à 1, 2 ou 5 × 10^k : « 1 case = 200 solves » plutôt que 185. */
+export function niceUnit(x: number): number {
+  if (x <= 1) return 1;
+  const p = 10 ** Math.floor(Math.log10(x));
+  return [1, 2, 5, 10].map((m) => m * p).find((v) => v >= x)!;
+}
+
 export function MonthCard({ card, chrome }: Props<'month'>) {
   const { t } = useTranslation();
   const f = useFmt();
@@ -261,6 +280,7 @@ export function MonthCard({ card, chrome }: Props<'month'>) {
   const theme = useCardTheme(THEMES.time);
   // Le mois en tête ressort en blanc, ou en noir sur une case blanche.
   const peak = theme.bg === '#F6F4EE' ? '#FF4D3D' : '#F6F4EE';
+  const unit = niceUnit(max / 8);
   const bar = theme.fg === '#F6F4EE' ? 'rgba(15,15,18,.55)' : '#0F0F12';
 
   return (
@@ -279,14 +299,27 @@ export function MonthCard({ card, chrome }: Props<'month'>) {
       </Reveal>
       <Spacer />
       <Reveal step={3}>
-        <div role="img" aria-label={t('cards.month.aria')} className="flex h-[200px] items-end gap-[5px]">
+        {/* Des colonnes de cases du cube : chaque case vaut `unit` solves, le mois en tête en a au plus 8. */}
+        <div role="img" aria-label={t('cards.month.aria')} className="flex items-end gap-[5px]">
           {a.perMonth.map((v, i) => (
-            <div key={i} className="flex flex-1 flex-col items-center gap-1.5">
-              <div className="w-full rounded-t-md" style={{ height: `${Math.max(2, (v / max) * 170)}px`, background: i === month ? peak : bar }} />
-              <span className="text-[10px] font-bold uppercase">{f.month(i).charAt(0)}</span>
+            <div key={i} className="flex flex-1 flex-col items-stretch gap-1.5">
+              <div className="flex flex-col-reverse gap-1">
+                {Array.from({ length: v > 0 ? Math.max(1, Math.round(v / unit)) : 0 }, (_, k) => (
+                  <motion.div
+                    key={k}
+                    className="aspect-square rounded-[5px]"
+                    style={{ background: i === month ? peak : bar, boxShadow: STICKER_SHADOW }}
+                    initial={{ opacity: 0, y: -14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: stepDelay(3) + 0.25 + k * 0.06 + i * 0.02, duration: 0.35, ease: [0.2, 0.8, 0.2, 1] }}
+                  />
+                ))}
+              </div>
+              <span className="text-center text-[10px] font-bold uppercase">{f.month(i).charAt(0)}</span>
             </div>
           ))}
         </div>
+        <p className="mt-3 mb-0 text-[12px] font-bold text-quiet">{t('cards.month.unit', { n: f.int(unit) })}</p>
       </Reveal>
     </CardFrame>
   );

@@ -412,7 +412,8 @@
       "solves": "{{n}} solves, dont {{day}} le {{d}}.",
       "solvesOnly": "{{n}} solves dans le mois.",
       "record": "Ton record sur une journée : {{n}} solves le {{date}}.",
-      "aria": "Solves par mois"
+      "aria": "Solves par mois",
+      "unit": "1 case = {{n}} solves"
     },
     "drills": {
       "eyebrow": "TES DRILLS",

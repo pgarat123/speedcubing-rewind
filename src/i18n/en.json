@@ -408,7 +408,8 @@
       "solves": "{{n}} solves, including {{day}} on {{date}}.",
       "solvesOnly": "{{n}} solves that month.",
       "record": "Your one-day record: {{n}} solves on {{date}}.",
-      "aria": "Solves per month"
+      "aria": "Solves per month",
+      "unit": "1 square = {{n}} solves"
     },
     "drills": {
       "eyebrow": "YOUR DRILLS",

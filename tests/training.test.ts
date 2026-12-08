@@ -93,3 +93,13 @@ describe('longestSitting', async () => {
     expect(longestSitting([])).toBeNull();
   });
 });
+
+describe('mois de feu en cases', async () => {
+  const { niceUnit } = await import('../src/story/cards/training');
+  it('une case vaut une quantité ronde', () => {
+    expect(niceUnit(1474 / 8)).toBe(200);
+    expect(niceUnit(12)).toBe(20);
+    expect(niceUnit(0.4)).toBe(1);
+    expect(niceUnit(50)).toBe(50);
+  });
+});
