@@ -8,7 +8,7 @@ import { useFmt, type Fmt } from '../fmt';
 import { mbldDelta } from '../../lib/format';
 import { ofCountryFr } from '../../lib/countryFr';
 import { groupPrs } from '../prGroups';
-import { distanceScale } from '../distance';
+import { cubesEndToEnd } from '../distance';
 import { ChevronRight } from '../../ui/icons';
 import { PuzzleArt } from '../PuzzleArt';
 import type { StaffedCompetition } from '../../lib/wca/staff';
@@ -71,14 +71,7 @@ export function CompetitionsCard({ card, chrome }: Props<'competitions'>) {
         <p className="mt-4 text-[22px] leading-[1.2] font-bold">{t('cards.competitions.days', { count: card.season.competitionDays })}</p>
         {card.cmp && (
           <p className="mt-2 text-[16px] leading-[1.35] font-semibold text-quiet">
-            {n === 1 ? (
-              t('cards.competitions.cmpOne', { pct: f.pct(card.cmp.same), year: YEAR })
-            ) : (
-              <>
-                {t('cards.competitions.cmp', { mean: f.dec(card.cmp.mean), year: YEAR })}{' '}
-                <b className="text-paper">{t('cards.competitions.more', { pct: f.pct(card.cmp.below) })}</b>
-              </>
-            )}
+            {t(n === 1 ? 'cards.competitions.cmpOne' : 'cards.competitions.cmp', { pct: f.pct(n === 1 ? card.cmp.same : card.cmp.below), mean: f.dec(card.cmp.mean) })}
           </p>
         )}
       </Reveal>
@@ -136,7 +129,6 @@ export function RouteCard({ card, chrome }: Props<'route'>) {
   const ref = card.home ?? stops[0]!;
   const farthest = stops.length > (card.home ? 0 : 1) ? stops.reduce((a, b) => (dist(ref, b) > dist(ref, a) ? b : a)) : null;
   const single = comps.length === 1 && !card.home;
-  const scale = distanceScale(s.travelKm);
 
   return (
     <CardFrame theme={THEMES.travel} chrome={chrome}>
@@ -160,9 +152,9 @@ export function RouteCard({ card, chrome }: Props<'route'>) {
                 countries: t('cards.route.countries', { count: s.countries.length }),
               })}
         </p>
-        {!single && scale && (
+        {!single && s.travelKm > 0 && (
           <p className="mt-3 inline-block rounded-xl bg-[rgba(15,15,18,.22)] px-3 py-2 text-[15px] leading-[1.3] font-bold">
-            {t('cards.route.scale', { what: t(`cards.route.ref.${scale.ref}`, { count: scale.times, n: f.dec(scale.times) }) })}
+            {t('cards.route.cubes', { n: f.int(cubesEndToEnd(s.travelKm)) })}
           </p>
         )}
       </Reveal>
@@ -433,21 +425,29 @@ const recordColor = (code: string) => (code === 'NR' ? '#21C16B' : code === 'WR'
 function TallyRow({ tally }: { tally: Tally }) {
   const { t } = useTranslation();
   const medals = MEDALS.filter(([k]) => tally[k] > 0);
-  if (!medals.length && !tally.records.length) return null;
+  const total = tally.gold + tally.silver + tally.bronze;
+  if (!total && !tally.records.length) return null;
   return (
     <Reveal step={3} className="mb-3">
       <p className="mb-1.5 text-xs font-bold tracking-[0.1em]">{t('cards.highlight.year')}</p>
-      <div className="flex flex-wrap gap-1.5">
-        {medals.map(([k, color]) => (
-          <span key={k} className="flex items-center gap-1.5 rounded-full bg-ink py-1 pr-3 pl-1.5 text-[14px] font-bold text-paper">
-            <span className="h-4 w-4 rounded-full" style={{ background: color }} />
-            {t(`cards.highlight.medal.${k}`, { count: tally[k] })}
-          </span>
-        ))}
+      <div className="flex flex-wrap items-stretch gap-1.5">
+        {total > 0 && (
+          <div className="rounded-2xl bg-ink px-3.5 py-2 text-paper">
+            <div className="text-[17px] leading-tight font-extrabold">{t('cards.highlight.medals', { count: total })}</div>
+            <div className="mt-1 flex flex-wrap gap-x-2.5 gap-y-0.5 text-[13px] font-semibold text-quiet">
+              {medals.map(([k, color]) => (
+                <span key={k} className="flex items-center gap-1">
+                  <span className="h-2.5 w-2.5 rounded-full" style={{ background: color }} />
+                  {t(`cards.highlight.medal.${k}`, { count: tally[k] })}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
         {tally.records.map((r) => (
-          <span key={r.code} className="rounded-full bg-ink px-3 py-1 font-mono text-[14px] font-bold text-paper">
-            {r.count} <span style={{ color: recordColor(r.code) }}>{r.code}</span>
-          </span>
+          <div key={r.code} className="flex items-center rounded-2xl bg-ink px-3.5 py-2 font-mono text-[17px] font-bold text-paper">
+            {r.count}&nbsp;<span style={{ color: recordColor(r.code) }}>{r.code}</span>
+          </div>
         ))}
       </div>
     </Reveal>

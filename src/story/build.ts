@@ -10,7 +10,7 @@ import { countWins, pickProfile, type Profile } from './profile';
 import { computeStyle, type Style } from '../lib/wca/style';
 import type { Community } from '../lib/wca/community';
 import { displayName } from '../lib/wca/community';
-import { compareCompetitions, compareSeniority, wrAt, type Comparison, type YearStatsFile } from '../lib/wca/yearStats';
+import { compareCompetitions, wrAt, type Comparison, type YearStatsFile } from '../lib/wca/yearStats';
 
 /**
  * Choisit les cartes de la story selon les données disponibles.
@@ -139,7 +139,7 @@ export function tallyOf(season: Season, wca: WcaData): Tally {
 
 /** Faits d'histoire de la carte ancienneté, du plus drôle au plus sérieux. */
 export type SeniorityFact =
-  | { key: 'unborn' | 'notYet'; name: string; value: number }
+  | { key: 'unborn' | 'notYet'; name: string }
   | { key: 'wr'; value: number; name: string; now: number; nowName: string }
   | { key: 'scene'; year: number; comps: number; people: number; compsNow: number; peopleNow: number }
   | { key: 'newcomer'; share: number }
@@ -149,7 +149,6 @@ export interface Seniority {
   startYear: number;
   /** 1 pour une première saison. */
   seasons: number;
-  cmp: Comparison | null;
   first: { name: string; date: string } | null;
   facts: SeniorityFact[];
 }
@@ -170,11 +169,12 @@ export function computeSeniority(wca: WcaData, stats: YearStatsFile | null, year
   const facts: SeniorityFact[] = [];
   if (stats) {
     const last = stats.wr333[stats.wr333.length - 1];
-    const holder = last ? { name: displayName(last[2]), wcaId: last[3], value: last[1], start: Number(last[3].slice(0, 4)) } : null;
+    // Nom complet, nom local compris (« Xuanyi Geng (耿暄一) ») : tout le monde le connaît.
+    const holder = last ? { name: displayName(last[2]), fullName: last[2], wcaId: last[3], value: last[1], start: Number(last[3].slice(0, 4)) } : null;
     if (holder && holder.wcaId !== wcaId) {
       const born = BIRTH_YEARS[holder.wcaId];
-      if (born && startYear < born) facts.push({ key: 'unborn', name: holder.name, value: holder.value });
-      else if (startYear < holder.start) facts.push({ key: 'notYet', name: holder.name, value: holder.value });
+      if (born && startYear < born) facts.push({ key: 'unborn', name: holder.fullName });
+      else if (startYear < holder.start) facts.push({ key: 'notYet', name: holder.fullName });
     }
     if (seasons > 1) {
       const then = wrAt(stats, first?.date ?? `${startYear}-01-01`);
@@ -189,7 +189,7 @@ export function computeSeniority(wca: WcaData, stats: YearStatsFile | null, year
       if (fell) facts.push({ key: 'wrFell', value: fell[1], name: displayName(fell[2]) });
     }
   }
-  return { startYear, seasons, cmp: stats && seasons > 1 ? compareSeniority(stats, startYear) : null, first, facts: facts.slice(0, 3) };
+  return { startYear, seasons, first, facts: facts.slice(0, 3) };
 }
 
 export type RoundName = 'final' | 'first' | 'second' | 'semi';

@@ -13,7 +13,7 @@ function factText(t: TFunction, f: Fmt, x: SeniorityFact): string {
   switch (x.key) {
     case 'unborn':
     case 'notYet':
-      return t(`cards.seniority.fact.${x.key}`, { name: x.name, value: wr(x.value) });
+      return t(`cards.seniority.fact.${x.key}`, { name: x.name });
     case 'wr':
       return t('cards.seniority.fact.wr', { value: wr(x.value), name: x.name, now: wr(x.now) });
     case 'scene':
@@ -37,21 +37,15 @@ export function SeniorityCard({ card, chrome }: Props<'seniority'>) {
         <span style={{ color: theme.accent }}>{t('cards.seniority.eyebrow')}</span>
       </Eyebrow>
       <Reveal step={1} className="mt-1">
-        <Hero size={140} style={{ color: theme.accent }}>
+        <Hero size={170} style={{ color: theme.accent }}>
           {fresh ? t('cards.seniority.firstBig') : <CountUp value={s.seasons} format={(v) => String(Math.round(v))} />}
         </Hero>
-        <p className="mt-1 text-[26px] leading-[1.05] font-extrabold [font-stretch:110%]">{t(fresh ? 'cards.seniority.firstLabel' : 'cards.seniority.label', { count: s.seasons })}</p>
+        <p className="mt-1 text-[28px] leading-[1.05] font-extrabold [font-stretch:110%]">{t(fresh ? 'cards.seniority.firstLabel' : 'cards.seniority.label', { count: s.seasons })}</p>
       </Reveal>
       <Reveal step={2}>
         <p className="mt-3 text-[17px] leading-[1.3] font-bold">
           {s.first ? t('cards.seniority.since', { name: s.first.name, date: f.date(s.first.date) }) : t('cards.seniority.sinceYear', { year: s.startYear })}
         </p>
-        {s.cmp && (
-          <p className="mt-2 text-[15px] leading-[1.35] font-semibold" style={{ color: theme.quiet }}>
-            {t('cards.seniority.cmp', { mean: f.dec(s.cmp.mean), year: YEAR })}{' '}
-            {s.cmp.below >= 0.01 && <b className="text-paper">{t('cards.seniority.before', { pct: f.pct(s.cmp.below) })}</b>}
-          </p>
-        )}
       </Reveal>
       <Spacer />
       {s.facts.length > 0 && (
@@ -84,7 +78,7 @@ export function CommunityCard({ card, chrome }: Props<'community'>) {
         <Hero size={150}><CountUp value={c.met} format={(v) => f.int(Math.round(v))} duration={1800} /></Hero>
         <p className="mt-1 text-[28px] leading-[1.05] font-extrabold [font-stretch:110%]">
           {t('cards.community.met', { count: c.met })}
-          {c.countries > 1 && <> {t('cards.community.countries', { count: c.countries })}</>}
+          {c.countries > 1 && <>, {t('cards.community.countries', { count: c.countries, n: f.int(c.countries) })}</>}
         </p>
       </Reveal>
       <Reveal step={2}>

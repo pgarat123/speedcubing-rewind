@@ -45,16 +45,6 @@ export function compareCompetitions(stats: YearStatsFile, count: number): Compar
   return compare(stats.comps_hist, count, stats.competitors);
 }
 
-/**
- * Saisons de compétition (2026 pour un début en 2026 : 1re saison), comparées
- * aux compétiteurs de l'année. below : part de ceux qui ont commencé après.
- */
-export function compareSeniority(stats: YearStatsFile, startYear: number): Comparison {
-  const seasons: Record<string, number> = {};
-  for (const [y, n] of Object.entries(stats.start_hist)) seasons[String(stats.year - Number(y) + 1)] = n;
-  return compare(seasons, stats.year - startYear + 1, stats.competitors);
-}
-
 /** Record du monde du 3x3 en vigueur à une date (YYYY-MM-DD), null avant le premier. */
 export function wrAt(stats: YearStatsFile, date: string): { value: number; name: string; wcaId: string; date: string } | null {
   let cur: YearStatsFile['wr333'][number] | null = null;

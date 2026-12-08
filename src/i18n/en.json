@@ -157,9 +157,8 @@
       "first": "First",
       "last": "Last",
       "only": "Your competition",
-      "cmp": "The average {{year}} competitor: {{mean}}.",
-      "more": "You did more than {{pct}} of them.",
-      "cmpOne": "Like {{pct}} of {{year}} competitors, just one this year."
+      "cmp": "You did more competitions than {{pct}} of competitors this year (average: {{mean}}).",
+      "cmpOne": "Like {{pct}} of competitors this year, a single competition (average: {{mean}})."
     },
     "route": {
       "eyebrow": "ON THE ROAD",
@@ -177,21 +176,7 @@
       "footChain": "As the crow flies, from one competition to the next.",
       "more_one": "+ {{count}} more city",
       "more_other": "+ {{count}} more cities",
-      "scale": "That's {{what}}.",
-      "ref": {
-        "moon_one": "{{n}} trip to the Moon",
-        "moon_other": "{{n}} trips to the Moon",
-        "earth_one": "{{n}} lap around the Earth",
-        "earth_other": "{{n}} laps around the Earth",
-        "atlantic_one": "{{n}} Atlantic crossing (Paris → New York)",
-        "atlantic_other": "{{n}} Atlantic crossings (Paris → New York)",
-        "europe_one": "{{n}} crossing of Europe (Lisbon → Moscow)",
-        "europe_other": "{{n}} crossings of Europe (Lisbon → Moscow)",
-        "berlin_one": "{{n}} times Paris → Berlin",
-        "berlin_other": "{{n}} times Paris → Berlin",
-        "marathon_one": "{{n}} marathon",
-        "marathon_other": "{{n}} marathons"
-      }
+      "cubes": "That's {{n}} 3x3 cubes laid end to end."
     },
     "events": {
       "eyebrow": "YOUR EVENTS",
@@ -263,7 +248,9 @@
         "gold": "{{count}} gold",
         "silver": "{{count}} silver",
         "bronze": "{{count}} bronze"
-      }
+      },
+      "medals_one": "{{count}} medal",
+      "medals_other": "{{count}} medals"
     },
     "training": {
       "eyebrow": "YOUR TRAINING STATS",
@@ -402,7 +389,7 @@
     "jump": {
       "eyebrow": "BIGGEST LEAP",
       "top": "top {{pct}}",
-      "line": "{{event}} {{kind}}: from the top {{from}} to the top {{to}} worldwide.",
+      "line": "{{event}} ({{kind}}): from the top {{from}} to the top {{to}} worldwide.",
       "first": "Your first {{event}} {{kind}}: straight into the top {{to}} worldwide.",
       "others": "YOUR OTHER JUMPS",
       "foot": "Current world ranking of each event. Jumps are sorted by the share of competitors ahead of you that you passed: top 0.2% to top 0.1% counts as much as top 80% to top 40%.",
@@ -457,13 +444,11 @@
       "firstLabel": "season of competing. Welcome!",
       "since": "It all started at {{name}}, on {{date}}.",
       "sinceYear": "It all started in {{year}}.",
-      "cmp": "The average {{year}} competitor: {{mean}} seasons.",
-      "before": "You started before {{pct}} of them.",
       "facts": "BACK WHEN YOU STARTED",
       "factsFresh": "YOUR FIRST YEAR",
       "fact": {
-        "unborn": "{{name}}, who holds the 3x3 world record ({{value}}), wasn't even born yet.",
-        "notYet": "{{name}}, who holds the 3x3 world record ({{value}}), hadn't been to a single competition yet.",
+        "unborn": "{{name}} wasn't even born yet.",
+        "notYet": "{{name}} hadn't been to a single competition yet.",
         "wr": "The 3x3 world record was {{value}} ({{name}}). Today: {{now}}.",
         "scene": "In {{year}}: {{comps}} competitions and {{people}} competitors worldwide. In {{now}}: {{compsNow}} and {{peopleNow}}.",
         "newcomer": "Like you, {{pct}} of {{year}} competitors were in their first season.",
@@ -474,8 +459,8 @@
       "eyebrow": "YOUR COMMUNITY",
       "met_one": "cuber met",
       "met_other": "cubers met",
-      "countries_one": "from {{count}} country.",
-      "countries_other": "from {{count}} countries.",
+      "countries_one": "{{n}} nationality.",
+      "countries_other": "{{n}} different nationalities.",
       "repeat_one": "{{n}} was at several of your competitions.",
       "repeat_other": "{{n}} were at several of your competitions.",
       "partners": "YOUR COMPETITION BUDDIES",

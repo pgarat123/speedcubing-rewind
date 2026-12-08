@@ -157,9 +157,8 @@
       "first": "La première",
       "last": "La dernière",
       "only": "Ta compétition",
-      "cmp": "La moyenne des compétiteurs de {{year}} : {{mean}}.",
-      "more": "Tu en as fait plus que {{pct}} d'entre eux.",
-      "cmpOne": "Comme {{pct}} des compétiteurs de {{year}}, une seule pour cette année."
+      "cmp": "Tu as fait plus de compétitions que {{pct}} des compétiteurs cette année (moyenne : {{mean}}).",
+      "cmpOne": "Comme {{pct}} des compétiteurs cette année, une seule compétition (moyenne : {{mean}})."
     },
     "route": {
       "eyebrow": "SUR LA ROUTE",
@@ -177,21 +176,7 @@
       "footChain": "Distance à vol d'oiseau, d'une compétition à la suivante.",
       "more_one": "+ {{count}} autre ville",
       "more_other": "+ {{count}} autres villes",
-      "scale": "Soit {{what}}.",
-      "ref": {
-        "moon_one": "{{n}} fois la distance Terre-Lune",
-        "moon_other": "{{n}} fois la distance Terre-Lune",
-        "earth_one": "{{n}} tour de la Terre",
-        "earth_other": "{{n}} tours de la Terre",
-        "atlantic_one": "{{n}} traversée de l'Atlantique (Paris → New York)",
-        "atlantic_other": "{{n}} traversées de l'Atlantique (Paris → New York)",
-        "europe_one": "{{n}} traversée de l'Europe (Lisbonne → Moscou)",
-        "europe_other": "{{n}} traversées de l'Europe (Lisbonne → Moscou)",
-        "berlin_one": "{{n}} fois Paris → Berlin",
-        "berlin_other": "{{n}} fois Paris → Berlin",
-        "marathon_one": "{{n}} marathon",
-        "marathon_other": "{{n}} marathons"
-      }
+      "cubes": "Soit {{n}} cubes 3x3 mis bout à bout."
     },
     "events": {
       "eyebrow": "TES ÉPREUVES",
@@ -262,10 +247,12 @@
       },
       "year": "TON ANNÉE",
       "medal": {
-        "gold": "{{count}} en or",
-        "silver": "{{count}} en argent",
-        "bronze": "{{count}} en bronze"
-      }
+        "gold": "{{count}} or",
+        "silver": "{{count}} argent",
+        "bronze": "{{count}} bronze"
+      },
+      "medals_one": "{{count}} médaille",
+      "medals_other": "{{count}} médailles"
     },
     "training": {
       "eyebrow": "TES STATS D'ENTRAÎNEMENT",
@@ -406,7 +393,7 @@
     "jump": {
       "eyebrow": "PLUS GROSSE PROGRESSION",
       "top": "top {{pct}}",
-      "line": "{{event}}, {{kind}} : du top {{from}} au top {{to}} mondial.",
+      "line": "{{event}} ({{kind}}) : du top {{from}} au top {{to}} mondial.",
       "first": "Ton premier PR en {{event}} ({{kind}}) : direct dans le top {{to}} mondial.",
       "others": "TES AUTRES PROGRESSIONS",
       "foot": "Classement mondial actuel de chaque épreuve. Les progressions sont triées selon la part des compétiteurs devant toi que tu as dépassés : du top 0.2 % au top 0.1 % vaut autant que du top 80 % au top 40 %.",
@@ -467,13 +454,11 @@
       "firstLabel": "saison de compétitions. Bienvenue !",
       "since": "Tout a commencé à {{name}}, le {{date}}.",
       "sinceYear": "Tout a commencé en {{year}}.",
-      "cmp": "La moyenne des compétiteurs de {{year}} : {{mean}} saisons.",
-      "before": "Tu as commencé avant {{pct}} d'entre eux.",
       "facts": "À TES DÉBUTS",
       "factsFresh": "TA PREMIÈRE ANNÉE",
       "fact": {
-        "unborn": "{{name}}, qui détient le record du monde de 3x3 ({{value}}), n'était même pas né.",
-        "notYet": "{{name}}, qui détient le record du monde de 3x3 ({{value}}), n'avait pas encore fait une seule compétition.",
+        "unborn": "{{name}} n'était pas encore né.",
+        "notYet": "{{name}} n'avait pas encore fait une seule compétition.",
         "wr": "Le record du monde de 3x3 était de {{value}} ({{name}}). Aujourd'hui : {{now}}.",
         "scene": "En {{year}} : {{comps}} compétitions et {{people}} compétiteurs dans le monde. En {{now}} : {{compsNow}} et {{peopleNow}}.",
         "newcomer": "Comme toi, {{pct}} des compétiteurs de {{year}} faisaient leur première saison.",
@@ -484,8 +469,8 @@
       "eyebrow": "TA COMMUNAUTÉ",
       "met_one": "cubeur croisé",
       "met_other": "cubeurs croisés",
-      "countries_one": "d'{{count}} pays.",
-      "countries_other": "de {{count}} pays.",
+      "countries_one": "{{n}} nationalité.",
+      "countries_other": "{{n}} nationalités différentes.",
       "repeat_one": "{{n}} était là à plusieurs de tes compétitions.",
       "repeat_other": "{{n}} étaient là à plusieurs de tes compétitions.",
       "partners": "TES PARTENAIRES DE COMPÉTITION",

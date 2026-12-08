@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { computeCommunity, displayName, type CompetitorRow } from '../src/lib/wca/community';
-import { compareCompetitions, compareSeniority, wrAt, type YearStatsFile } from '../src/lib/wca/yearStats';
+import { compareCompetitions, wrAt, type YearStatsFile } from '../src/lib/wca/yearStats';
 import { computeSeniority, tallyOf } from '../src/story/build';
 import type { WcaData } from '../src/lib/wca/load';
 import type { Season } from '../src/lib/wca/season';
@@ -69,12 +69,6 @@ describe('repères de l’année', () => {
     expect(compareCompetitions(stats, 1).same).toBeCloseTo(0.5);
   });
 
-  it('compte les saisons : un début en 2015 fait 12 saisons en 2026', () => {
-    const c = compareSeniority(stats, 2015);
-    expect(c.below).toBeCloseTo(0.8);
-    expect(c.mean).toBeCloseTo((2 * 12 + 4 * 3 + 4 * 1) / 10);
-  });
-
   it('retrouve le record du monde en vigueur à une date', () => {
     expect(wrAt(stats, '2015-01-10')?.name).toBe('Mats Valk');
     expect(wrAt(stats, '2015-04-25')?.value).toBe(558);
@@ -89,6 +83,7 @@ describe('carte ancienneté', () => {
     const s = computeSeniority({ ...person('2015DUPO01'), firstCompetition: { id: 'X', name: 'X', date: '2015-01-10' } }, stats, 2026)!;
     expect(s.seasons).toBe(12);
     expect(s.facts.map((f) => f.key)).toEqual(['unborn', 'wr', 'scene']);
+    expect(s.facts[0]).toEqual({ key: 'unborn', name: 'Xuanyi Geng (耿暄一)' });
     expect(s.facts[1]).toMatchObject({ value: 563, name: 'Mats Valk', now: 251 });
   });
 
@@ -100,7 +95,6 @@ describe('carte ancienneté', () => {
   it('première saison : part des débutants et record tombé dans l’année', () => {
     const s = computeSeniority(person('2026NEWB01'), stats, 2026)!;
     expect(s.seasons).toBe(1);
-    expect(s.cmp).toBeNull();
     expect(s.facts.map((f) => f.key)).toEqual(['newcomer', 'wrFell']);
   });
 
