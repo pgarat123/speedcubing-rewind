@@ -396,10 +396,6 @@
         "elite": "Top {{pct}} mondial en {{event}}."
       },
       "also": "Bonus : {{list}}.",
-      "formatLabel": "Format de l'image",
-      "formatStory": "9:16",
-      "formatSquare": "1:1",
-      "squareHint": "Format carré, pour un post Instagram ou Discord.",
       "link": "Lien",
       "linkCopied": "Lien copié",
       "linkTitle": "Copier le lien de cette story",
@@ -571,8 +567,7 @@
     "makeYours": "Faire ma propre story"
   },
   "lite": {
-    "title": "Animations simplifiées",
-    "hint": "Cube moins détaillé et sans vibrations. S'active tout seul si ton téléphone rame."
+    "title": "Animations simplifiées"
   },
   "eggs": {
     "sixSeven": "{{time}} en {{event}} ({{kind}}) : six seven !",

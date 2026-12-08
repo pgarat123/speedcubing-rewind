@@ -45,14 +45,34 @@ const apply = (m: Mat, v: Vec): Vec => [0, 1, 2].map((i) => m[i]![0] * v[0] + m[
 export const mul = (a: Mat, b: Mat): Mat => [0, 1, 2].map((i) => [0, 1, 2].map((j) => a[i]![0] * b[0]![j]! + a[i]![1] * b[1]![j]! + a[i]![2] * b[2]![j]!)) as Mat;
 const key = (p: Vec, n: Vec) => `${p.join(',')}|${n.join(',')}`;
 
-/** Quart de tour horaire de chaque face, vue de l'extérieur : axe de rotation (CSS), couche, angle. */
-export const MOVE_SPEC: Record<FaceId, { axis: 'x' | 'y' | 'z'; index: 0 | 1 | 2; layer: number; deg: number }> = {
-  U: { axis: 'y', index: 1, layer: -1, deg: -90 },
-  D: { axis: 'y', index: 1, layer: 1, deg: 90 },
-  R: { axis: 'x', index: 0, layer: 1, deg: 90 },
-  L: { axis: 'x', index: 0, layer: -1, deg: -90 },
-  F: { axis: 'z', index: 2, layer: 1, deg: 90 },
-  B: { axis: 'z', index: 2, layer: -1, deg: -90 },
+/**
+ * Quart de tour horaire de chaque mouvement, vu de l'extérieur : axe de
+ * rotation (CSS), couches qui tournent (coordonnée sur cet axe), angle.
+ * Faces (R), mouvements larges (r ou Rw), tranches (M, E, S) et rotations du
+ * cube entier (x, y, z).
+ */
+type Spec = { axis: 'x' | 'y' | 'z'; index: 0 | 1 | 2; layers: number[]; deg: number };
+const spec = (axis: Spec['axis'], layers: number[], deg: number): Spec => ({ axis, index: axis === 'x' ? 0 : axis === 'y' ? 1 : 2, layers, deg });
+const ALL = [-1, 0, 1];
+export const MOVE_SPEC: Record<string, Spec> = {
+  U: spec('y', [-1], -90),
+  D: spec('y', [1], 90),
+  R: spec('x', [1], 90),
+  L: spec('x', [-1], -90),
+  F: spec('z', [1], 90),
+  B: spec('z', [-1], -90),
+  u: spec('y', [-1, 0], -90),
+  d: spec('y', [1, 0], 90),
+  r: spec('x', [1, 0], 90),
+  l: spec('x', [-1, 0], -90),
+  f: spec('z', [1, 0], 90),
+  b: spec('z', [-1, 0], -90),
+  M: spec('x', [0], -90),
+  E: spec('y', [0], 90),
+  S: spec('z', [0], 90),
+  x: spec('x', ALL, 90),
+  y: spec('y', ALL, -90),
+  z: spec('z', ALL, 90),
 };
 
 export interface Sticker {
@@ -61,33 +81,63 @@ export interface Sticker {
   c: ColorKey;
 }
 
-/** Un mouvement : face, et nombre de quarts de tour horaires (1, 2 ou 3 = prime). */
+/** Un mouvement : son nom (R, r, M, x…) et le nombre de quarts de tour horaires (1, 2 ou 3 = prime). */
 export interface Move {
-  face: FaceId;
+  name: string;
   turns: 1 | 2 | 3;
 }
 
+/** "R U2' Rw x'" → mouvements. Rw s'écrit aussi r. */
 export function parseMoves(alg: string): Move[] {
   return alg
     .trim()
     .split(/\s+/)
     .filter(Boolean)
-    .map((mv) => ({ face: mv[0] as FaceId, turns: mv.endsWith('2') ? 2 : mv.endsWith("'") ? 3 : 1 }));
+    .map((tok) => {
+      const m = /^([UDRLFBudrlfbMESxyz])(w?)(2?)('?)$/.exec(tok);
+      if (!m) throw new Error(`Mouvement inconnu : ${tok}`);
+      const name = m[2] ? m[1]!.toLowerCase() : m[1]!;
+      return { name, turns: m[3] ? 2 : m[4] ? 3 : 1 };
+    });
 }
 
+/** Rotation du cube entier (x, y, z) : pas un coup de la résolution. */
+export const isRotation = (m: Move) => m.name === 'x' || m.name === 'y' || m.name === 'z';
+
 /** L'inverse d'une suite de mouvements : elle défait le mélange. */
-export const invertMoves = (moves: readonly Move[]): Move[] => [...moves].reverse().map((m) => ({ face: m.face, turns: (4 - m.turns) as Move['turns'] }));
+export const invertMoves = (moves: readonly Move[]): Move[] => [...moves].reverse().map((m) => ({ name: m.name, turns: (4 - m.turns) as Move['turns'] }));
+
+/** Rotation CSS d'un mouvement : axe, couches, angle (un prime tourne de -90°, pas de 270°). */
+export function turnOf(m: Move): { axis: Spec['axis']; index: Spec['index']; layers: number[]; deg: number } {
+  const s = MOVE_SPEC[m.name]!;
+  return { axis: s.axis, index: s.index, layers: s.layers, deg: m.turns === 3 ? -s.deg : s.deg * m.turns };
+}
 
 /** Applique un mouvement aux stickers (en place). */
 export function applyMove(stickers: Sticker[], move: Move): void {
-  const spec = MOVE_SPEC[move.face];
-  const m = rot(spec.axis, spec.deg * move.turns);
+  const t = turnOf(move);
+  const m = rot(t.axis, t.deg);
   for (const s of stickers) {
-    if (s.p[spec.index] !== spec.layer) continue;
+    if (!t.layers.includes(s.p[t.index])) continue;
     s.p = apply(m, s.p);
     s.n = apply(m, s.n);
   }
 }
+
+/**
+ * La vraie résolution du 2.51 de Xuanyi Geng (record du monde, Guangzhou
+ * Grand Open 2026), reconstruite par Stewy sur reco.nz (solve 14240), avec
+ * les temps de chaque étape.
+ */
+export const RECORD_SOLUTION = {
+  inspection: "x' z'",
+  steps: [
+    { moves: "U' r' R2 U' R2' D' R2 U R' U' D'", ms: 870 }, // xxcross
+    { moves: "R' U' R", ms: 190 }, // 3e paire
+    { moves: "L' U' L", ms: 170 }, // 4e paire, ZBLS
+    { moves: "R' U R U R' U2' R U R D R' U2 R D' R'", ms: 1280 }, // ZBLL
+  ],
+};
 
 /** Les 54 stickers d'un cube résolu (orientation WCA), puis mélangé. */
 export function cubeStickers(scramble = SCRAMBLE): Sticker[] {

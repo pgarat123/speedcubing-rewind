@@ -392,10 +392,6 @@
         "elite": "Top {{pct}} worldwide in {{event}}."
       },
       "also": "Bonus: {{list}}.",
-      "formatLabel": "Image format",
-      "formatStory": "9:16",
-      "formatSquare": "1:1",
-      "squareHint": "Square format, for an Instagram or Discord post.",
       "link": "Link",
       "linkCopied": "Link copied",
       "linkTitle": "Copy the link to this story",
@@ -561,8 +557,7 @@
     "makeYours": "Make my own story"
   },
   "lite": {
-    "title": "Simpler animations",
-    "hint": "Less detailed cube, no vibration. Turns on by itself if your phone struggles."
+    "title": "Simpler animations"
   },
   "eggs": {
     "sixSeven": "{{time}} in {{event}} ({{kind}}): six seven!",

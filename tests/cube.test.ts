@@ -76,14 +76,45 @@ describe('la story en cube', () => {
   });
 });
 
-describe('easter egg : la résolution en 2.51', async () => {
-  const { applyMove, cubeStickers, invertMoves, parseMoves, SCRAMBLE } = await import('../src/story/cube');
-  it('défaire le mélange rend un cube résolu', () => {
+describe('easter egg : la vraie résolution du 2.51', async () => {
+  const { applyMove, cubeStickers, invertMoves, parseMoves, RECORD_SOLUTION, isRotation } = await import('../src/story/cube');
+  const solved = (st: ReturnType<typeof cubeStickers>) => {
+    // Chaque face (normale) n'a plus qu'une couleur, quelle que soit l'orientation finale.
+    const byNormal = new Map<string, Set<string>>();
+    for (const k of st) byNormal.set(String(k.n), (byNormal.get(String(k.n)) ?? new Set()).add(k.c));
+    return [...byNormal.values()].every((c) => c.size === 1);
+  };
+
+  it('la solution de Xuanyi (reco.nz) résout le mélange', () => {
     const s = cubeStickers();
-    for (const m of invertMoves(parseMoves(SCRAMBLE))) applyMove(s, m);
-    const solved = cubeStickers('');
-    const sig = (x: typeof s) => x.map((k) => `${k.p}|${k.n}|${k.c}`).sort();
-    expect(sig(s)).toEqual(sig(solved));
-    expect(invertMoves(parseMoves("R U' F2"))).toEqual([{ face: 'F', turns: 2 }, { face: 'U', turns: 1 }, { face: 'R', turns: 3 }]);
+    expect(solved(s)).toBe(false);
+    for (const m of parseMoves(RECORD_SOLUTION.inspection)) applyMove(s, m);
+    for (const step of RECORD_SOLUTION.steps) for (const m of parseMoves(step.moves)) applyMove(s, m);
+    expect(solved(s)).toBe(true);
+  });
+
+  it('32 coups en 2.51 s, les rotations à part', () => {
+    const moves = RECORD_SOLUTION.steps.flatMap((st) => parseMoves(st.moves));
+    expect(moves.filter((m) => !isRotation(m))).toHaveLength(32);
+    expect(RECORD_SOLUTION.steps.reduce((a, st) => a + st.ms, 0)).toBe(2510);
+  });
+
+  it('lit les mouvements larges, primes et doubles', () => {
+    expect(parseMoves("r' Rw U2' x")).toEqual([{ name: 'r', turns: 3 }, { name: 'r', turns: 1 }, { name: 'U', turns: 2 }, { name: 'x', turns: 1 }]);
+    expect(invertMoves(parseMoves("R U' F2"))).toEqual([{ name: 'F', turns: 2 }, { name: 'U', turns: 1 }, { name: 'R', turns: 3 }]);
+  });
+
+  it('M = r′ R, x = r L′ : les conventions des tranches et rotations tiennent', () => {
+    const a = cubeStickers();
+    const b = cubeStickers();
+    for (const m of parseMoves("M")) applyMove(a, m);
+    for (const m of parseMoves("r' R")) applyMove(b, m);
+    const sig = (x: typeof a) => x.map((k) => `${k.p}|${k.n}|${k.c}`).sort();
+    expect(sig(a)).toEqual(sig(b));
+    const c = cubeStickers();
+    const d = cubeStickers();
+    for (const m of parseMoves("x")) applyMove(c, m);
+    for (const m of parseMoves("r L'")) applyMove(d, m);
+    expect(sig(c)).toEqual(sig(d));
   });
 });

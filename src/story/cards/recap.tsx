@@ -1,10 +1,8 @@
 import type { TFunction } from 'i18next';
-import { motion } from 'motion/react';
-import { useContext, useRef, useState, type MouseEvent, type RefObject } from 'react';
+import { useContext, useRef, useState, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { YEAR } from '../../config';
 import { ArrowRight, Check, Download, LinkIcon, Share } from '../../ui/icons';
-import { Logo } from '../../ui/parts';
 import { sharedLink, useApp } from '../../state/app';
 import type { CardSpec, RecapTile } from '../build';
 import { CardFrame, CountUp, Eyebrow, Hero, Reveal, ScrollList, Spacer, THEMES, useCardTheme, type ChromeProps, FitTitle } from '../CardFrame';
@@ -138,8 +136,6 @@ export function lowerFirst(s: string): string {
   return /^\p{Lu}{2}/u.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1);
 }
 
-type Format = 'story' | 'square';
-
 /** Côté de la grille du récap, en px de carte. */
 const GRID = 340;
 
@@ -183,18 +179,16 @@ export function RecapCard({ card, chrome }: Props<'recap'>) {
   const { t } = useTranslation();
   const { exitShared } = useApp();
   const ref = useRef<HTMLDivElement>(null);
-  const squareRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
-  const [format, setFormat] = useState<Format>('story');
   const [copied, setCopied] = useState(false);
   const { profile, reason, also } = useRecapTexts(card);
 
   async function run(mode: 'share' | 'download') {
-    const node = format === 'square' ? squareRef.current : ref.current;
+    const node = ref.current;
     if (!node) return;
     setBusy(true);
     try {
-      await exportCard(node, `speedcubing-rewind-${YEAR}${format === 'square' ? '-carre' : ''}.png`, mode, t('cards.recap.shareText', { year: YEAR }));
+      await exportCard(node, `speedcubing-rewind-${YEAR}.png`, mode, t('cards.recap.shareText', { year: YEAR }));
     } finally {
       setBusy(false);
     }
@@ -215,47 +209,18 @@ export function RecapCard({ card, chrome }: Props<'recap'>) {
   };
   return (
     <CardFrame theme={THEMES.paper} chrome={chrome} cardRef={ref}>
-      <Reveal className="mt-4 flex items-center justify-between gap-3">
-        <p className="min-w-0 truncate text-[13px] font-extrabold tracking-[0.14em]">
+      <Reveal>
+        <p className="mt-4 truncate text-[13px] font-extrabold tracking-[0.14em]">
           {card.name ? t('cards.recap.eyebrow', { name: card.name.toUpperCase(), year: YEAR }) : t('cards.recap.eyebrowAnon', { year: YEAR })}
         </p>
-        {!card.shared && (
-          <div role="group" aria-label={t('cards.recap.formatLabel')} className="-my-1 flex shrink-0 rounded-lg bg-[rgba(15,15,18,.08)] p-[3px]" data-export-ignore="true">
-            {(['story', 'square'] as const).map((k) => (
-              <button
-                key={k}
-                type="button"
-                aria-pressed={format === k}
-                onClick={stop(() => setFormat(k))}
-                className={`h-7 cursor-pointer rounded-md px-2 font-mono text-[12px] font-bold ${format === k ? 'bg-ink text-paper' : 'text-[#5A5A64]'}`}
-              >
-                {t(k === 'story' ? 'cards.recap.formatStory' : 'cards.recap.formatSquare')}
-              </button>
-            ))}
-          </div>
-        )}
       </Reveal>
-      {format === 'story' ? (
-        <>
-          <Reveal step={1}>
-            <FitTitle size={42} className="mt-2.5 leading-[.95] font-black tracking-[-0.03em] [font-stretch:125%]">{profile}</FitTitle>
-            {reason && <p className="mt-2.5 text-[15px] leading-[1.3] font-semibold text-[#5A5A64]">{reason}</p>}
-            {also && <p className="mt-1 text-[13px] leading-[1.3] font-bold text-[#0F0F12]">{also}</p>}
-          </Reveal>
-          {/* Une face du cube : la scène vient s'y poser exactement, d'où l'absence d'animation d'entrée. */}
-          <RecapFace tiles={card.tiles} />
-        </>
-      ) : (
-        <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.35, ease: [0.2, 0.8, 0.2, 1] }} className="mt-5" data-export-ignore="true">
-          {/* Aperçu à l'échelle de l'image carrée exportée (405 px de côté, 1080 px une fois exportée). */}
-          <div className="overflow-hidden rounded-2xl shadow-[0_12px_32px_rgba(15,15,18,.22)]" style={{ width: SQUARE * PREVIEW, height: SQUARE * PREVIEW }}>
-            <div style={{ transform: `scale(${PREVIEW})`, transformOrigin: 'top left' }}>
-              <RecapSquare card={card} nodeRef={squareRef} profile={profile} />
-            </div>
-          </div>
-          <p className="mt-3 text-[13px] leading-[1.35] font-semibold text-[#5A5A64]">{t('cards.recap.squareHint')}</p>
-        </motion.div>
-      )}
+      <Reveal step={1}>
+        <FitTitle size={42} className="mt-2.5 leading-[.95] font-black tracking-[-0.03em] [font-stretch:125%]">{profile}</FitTitle>
+        {reason && <p className="mt-2.5 text-[15px] leading-[1.3] font-semibold text-[#5A5A64]">{reason}</p>}
+        {also && <p className="mt-1 text-[13px] leading-[1.3] font-bold text-[#0F0F12]">{also}</p>}
+      </Reveal>
+      {/* Une face du cube : la scène vient s'y poser exactement, d'où l'absence d'animation d'entrée. */}
+      <RecapFace tiles={card.tiles} />
       <Spacer />
       {card.shared ? (
         <div className="grid grid-cols-[1fr_48px] gap-2" data-export-ignore="true">
@@ -322,53 +287,4 @@ function useRecapTexts(card: Extract<CardSpec, { id: 'recap' }>) {
       })
     : null;
   return { profile, reason, also };
-}
-
-/** Côté de l'image carrée, en px de carte (1080 px une fois exportée). */
-const SQUARE = 405;
-/** Échelle de l'aperçu dans la carte : largeur utile de la carte (405 − 2 × 28). */
-const PREVIEW = 349 / SQUARE;
-
-/**
- * Récap au format carré 1:1, pour un post : titre et 6 tuiles au plus,
- * sans animation (c'est une image fixe), avec l'adresse du site.
- */
-function RecapSquare({ card, nodeRef, profile }: { card: Extract<CardSpec, { id: 'recap' }>; nodeRef: RefObject<HTMLDivElement | null>; profile: string }) {
-  const { t } = useTranslation();
-  const f = useFmt();
-  const n = card.tiles.length;
-  // Deux rangées de trois au plus : l'image reste lisible en miniature.
-  const tiles = card.tiles.slice(0, n >= 6 ? 6 : n >= 3 ? 3 : n);
-  const cols = Math.min(3, tiles.length);
-  const colors = useTileColors(card.tiles);
-  return (
-    <div ref={nodeRef} className="flex flex-col bg-paper p-[22px] text-ink" style={{ width: SQUARE, height: SQUARE }}>
-      <div className="flex items-center justify-between gap-3">
-        <p className="min-w-0 truncate text-[11px] font-extrabold tracking-[0.14em]">
-          {card.name ? t('cards.recap.eyebrow', { name: card.name.toUpperCase(), year: YEAR }) : t('cards.recap.eyebrowAnon', { year: YEAR })}
-        </p>
-        <Logo />
-      </div>
-      <FitTitle size={34} className="mt-2 leading-[.95] font-black tracking-[-0.03em] [font-stretch:125%]">{profile}</FitTitle>
-      <div className="grow" />
-      <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
-        {tiles.map((tile, i) => {
-          const bg = colors[i]!;
-          const v = tileValue(f, t, tile);
-          return (
-            <div key={tile.key} className="flex h-[98px] flex-col justify-end gap-1 overflow-hidden rounded-xl p-2.5" style={{ background: bg, color: LIGHT_TEXT.has(bg) ? '#F6F4EE' : '#0F0F12' }}>
-              <Hero size={v.mono ? 21 : 23} mono={v.mono} className={v.mono ? '' : '[font-stretch:112%]! tracking-[-0.02em]!'}>
-                {'text' in v ? v.text : v.format(v.value)}
-              </Hero>
-              <span className="min-h-[2.4em] text-[11px] leading-[1.2] font-bold">{tileLabel(t, f, tile)}</span>
-            </div>
-          );
-        })}
-      </div>
-      <div className="mt-3 flex items-center justify-between text-[10px] font-extrabold tracking-[0.14em]">
-        <span>SPEEDCUBING REWIND {YEAR}</span>
-        <span className="font-mono tracking-normal text-[#5A5A64]">{window.location.host}</span>
-      </div>
-    </div>
-  );
 }
