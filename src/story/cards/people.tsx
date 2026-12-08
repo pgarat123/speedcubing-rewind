@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { YEAR } from '../../config';
 import type { CardSpec, SeniorityFact } from '../build';
-import { CardFrame, CountUp, Eyebrow, Hero, Reveal, ScrollList, Spacer, Stagger, THEMES, type ChromeProps } from '../CardFrame';
+import { CardFrame, CountUp, Eyebrow, Hero, Reveal, ScrollList, Spacer, Stagger, THEMES, useCardTheme, type ChromeProps } from '../CardFrame';
 import { useFmt, type Fmt } from '../fmt';
 import type { TFunction } from 'i18next';
 
@@ -29,7 +29,7 @@ export function SeniorityCard({ card, chrome }: Props<'seniority'>) {
   const { t } = useTranslation();
   const f = useFmt();
   const s = card.seniority;
-  const theme = THEMES.graphite;
+  const theme = useCardTheme(THEMES.graphite);
   const fresh = s.seasons === 1;
   return (
     <CardFrame theme={theme} chrome={chrome}>
@@ -53,7 +53,7 @@ export function SeniorityCard({ card, chrome }: Props<'seniority'>) {
           <p className="mb-2 text-xs font-bold tracking-[0.1em]" style={{ color: theme.quiet }}>{t(fresh ? 'cards.seniority.factsFresh' : 'cards.seniority.facts')}</p>
           <div className="flex flex-col gap-2">
             {s.facts.map((x, i) => (
-              <Stagger key={x.key} i={i} step={3} gap={0.5} className="rounded-2xl bg-ink px-3.5 py-2.5 text-[14px] leading-[1.35] font-semibold">
+              <Stagger key={x.key} i={i} step={3} gap={0.5} className="rounded-2xl bg-ink px-3.5 py-2.5 text-[14px] leading-[1.35] font-semibold text-paper">
                 {factText(t, f, x)}
               </Stagger>
             ))}
@@ -68,7 +68,7 @@ export function CommunityCard({ card, chrome }: Props<'community'>) {
   const { t } = useTranslation();
   const f = useFmt();
   const c = card.community;
-  const theme = THEMES.record;
+  const theme = useCardTheme(THEMES.record);
   const always = c.always.slice(0, 3).map((p) => p.name);
   const extra = c.always.length - always.length;
   return (

@@ -1,16 +1,17 @@
 import type { TFunction } from 'i18next';
 import { motion } from 'motion/react';
-import { useRef, useState, type MouseEvent, type RefObject } from 'react';
+import { useContext, useRef, useState, type MouseEvent, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { YEAR } from '../../config';
 import { ArrowRight, Check, Download, LinkIcon, Share } from '../../ui/icons';
 import { Logo } from '../../ui/parts';
 import { sharedLink, useApp } from '../../state/app';
 import type { CardSpec, RecapTile } from '../build';
-import { CardFrame, CountUp, Eyebrow, Hero, Stagger, Reveal, ScrollList, Spacer, THEMES, type ChromeProps, FitTitle } from '../CardFrame';
+import { CardFrame, CountUp, Eyebrow, Hero, Reveal, ScrollList, Spacer, THEMES, useCardTheme, type ChromeProps, FitTitle } from '../CardFrame';
 import { useFmt, type Fmt } from '../fmt';
 import { exportCard, shareLink } from '../exportCard';
 import { cityName } from './wca';
+import { CubeLayoutCtx, faceGeometry, STICKER_SHADOW } from '../CubeScene';
 
 type Props<K extends CardSpec['id']> = { card: Extract<CardSpec, { id: K }>; chrome: ChromeProps };
 
@@ -28,6 +29,7 @@ export function HomeVsCompCard({ card, chrome }: Props<'homeVsComp'>) {
     return x ? `${cityName(x.city)}, ${f.monthOf(x.start_date)}` : id;
   };
 
+  const theme = useCardTheme(THEMES.comp);
   return (
     <CardFrame theme={THEMES.comp} chrome={chrome}>
       <Eyebrow>{t('cards.homeVsComp.eyebrow', { event: f.event(c.event) })}</Eyebrow>
@@ -40,8 +42,8 @@ export function HomeVsCompCard({ card, chrome }: Props<'homeVsComp'>) {
         <p className="mt-4 text-[17px] leading-[1.3] font-bold">{t(`cards.homeVsComp.${verdict}`, { delta: abs, pct: f.pct(Math.abs(delta) / home) })}</p>
       </Reveal>
       <Reveal step={3} className="mt-5 flex min-h-0 flex-1 flex-col">
-        <p className="mb-1 text-xs font-bold tracking-[0.1em] text-[#3D1410]">{t('cards.homeVsComp.list')}</p>
-        <ScrollList className="flex-1" fade="#FF4D3D">
+        <p className="mb-1 text-xs font-bold tracking-[0.1em] text-quiet">{t('cards.homeVsComp.list')}</p>
+        <ScrollList className="flex-1" fade={theme.bg}>
           {c.comparisons.map((x, i) => {
             const slower = x.deltaMs >= 0;
             return (
@@ -52,7 +54,7 @@ export function HomeVsCompCard({ card, chrome }: Props<'homeVsComp'>) {
               >
                 <div className="min-w-0">
                   <div className="truncate text-[15px] font-bold">{place(x.competitionId)}</div>
-                  <div className="font-mono text-xs text-[#3D1410]">{t('cards.homeVsComp.row', { home: f.time(x.homeMs), comp: f.time(x.compMs) })}</div>
+                  <div className="font-mono text-xs text-quiet">{t('cards.homeVsComp.row', { home: f.time(x.homeMs), comp: f.time(x.compMs) })}</div>
                 </div>
                 <div className="text-right">
                   <div className="rounded-md bg-ink px-[7px] py-[3px] font-mono text-[13px] font-bold text-paper">{`${slower ? '+' : '−'}${f.time(Math.abs(x.deltaMs))}`}</div>
@@ -62,7 +64,7 @@ export function HomeVsCompCard({ card, chrome }: Props<'homeVsComp'>) {
           })}
         </ScrollList>
       </Reveal>
-      <p className="mt-3 mb-0 text-[12px] leading-[1.4] font-semibold text-[#3D1410]">{t('cards.homeVsComp.how')}</p>
+      <p className="mt-3 mb-0 text-[12px] leading-[1.4] font-semibold text-quiet">{t('cards.homeVsComp.how')}</p>
     </CardFrame>
   );
 }
@@ -85,7 +87,7 @@ const TILE_COLORS: Record<RecapTile['key'], string> = {
   countries: '#2457E6',
   officialSolves: '#FF4D3D',
 };
-const LIGHT_TEXT = new Set(['#0F0F12', '#2457E6']);
+const LIGHT_TEXT = new Set(['#0F0F12', '#2457E6', '#26262D']);
 
 /** Valeur d'une tuile : nombre animé (compteur, ou top % qui descend) ou texte fixe. */
 type TileValue = { mono: boolean } & ({ text: string } | { value: number; format: (v: number) => string; log?: boolean; from?: number });
@@ -135,9 +137,45 @@ export function lowerFirst(s: string): string {
 
 type Format = 'story' | 'square';
 
-export function RecapCard({ card, chrome }: Props<'recap'>) {
+/** Côté de la grille du récap, en px de carte. */
+const GRID = 340;
+
+/** Couleurs des cases du récap : la face du cube qui lui revient, sinon les couleurs des tuiles. */
+function useTileColors(tiles: readonly RecapTile[]): string[] {
+  const layout = useContext(CubeLayoutCtx);
+  return Array.from({ length: 9 }, (_, i) => layout?.recapColors?.[i] ?? (tiles[i] ? TILE_COLORS[tiles[i]!.key] : '#26262D'));
+}
+
+/** Les 9 cases du récap sur le corps noir du cube, les chiffres de l'année dans les premières. */
+function RecapFace({ tiles }: { tiles: readonly RecapTile[] }) {
   const { t } = useTranslation();
   const f = useFmt();
+  const colors = useTileColors(tiles);
+  const g = faceGeometry(GRID);
+  return (
+    <div data-recap-grid className="mx-auto mt-[18px] grid shrink-0 grid-cols-3 bg-ink" style={{ width: GRID, height: GRID, padding: g.gap, gap: g.gap, borderRadius: g.radius }}>
+      {colors.map((bg, i) => {
+        const tile = tiles[i];
+        const v = tile ? tileValue(f, t, tile) : null;
+        return (
+          <div key={i} className="flex min-w-0 flex-col justify-end gap-1 overflow-hidden p-2.5" style={{ background: bg, color: LIGHT_TEXT.has(bg) ? '#F6F4EE' : '#0F0F12', borderRadius: g.stickerRadius, boxShadow: STICKER_SHADOW }}>
+            {tile && v && (
+              <>
+                <Hero size={v.mono ? 22 : 24} mono={v.mono} className={v.mono ? '' : '[font-stretch:112%]! tracking-[-0.02em]!'}>
+                  {'text' in v ? v.text : <CountUp value={v.value} from={v.from} log={v.log} step={1 + i * 0.6} format={v.format} />}
+                </Hero>
+                <span className="min-h-[2.4em] text-[11.5px] leading-[1.2] font-bold">{tileLabel(t, f, tile)}</span>
+              </>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+export function RecapCard({ card, chrome }: Props<'recap'>) {
+  const { t } = useTranslation();
   const { exitShared } = useApp();
   const ref = useRef<HTMLDivElement>(null);
   const squareRef = useRef<HTMLDivElement>(null);
@@ -166,7 +204,6 @@ export function RecapCard({ card, chrome }: Props<'recap'>) {
     }
   }
 
-  const cols = card.tiles.length >= 3 ? 3 : card.tiles.length;
   const stop = (fn: () => void) => (e: MouseEvent) => {
     e.stopPropagation();
     fn();
@@ -196,25 +233,12 @@ export function RecapCard({ card, chrome }: Props<'recap'>) {
       {format === 'story' ? (
         <>
           <Reveal step={1}>
-            <FitTitle size={46} className="mt-2.5 leading-[.95] font-black tracking-[-0.03em] [font-stretch:125%]">{profile}</FitTitle>
+            <FitTitle size={42} className="mt-2.5 leading-[.95] font-black tracking-[-0.03em] [font-stretch:125%]">{profile}</FitTitle>
             {reason && <p className="mt-2.5 text-[15px] leading-[1.3] font-semibold text-[#5A5A64]">{reason}</p>}
             {also && <p className="mt-1 text-[13px] leading-[1.3] font-bold text-[#0F0F12]">{also}</p>}
           </Reveal>
-          <Reveal step={2} className="mt-[18px] grid gap-2" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
-            {card.tiles.map((tile, i) => {
-              const bg = TILE_COLORS[tile.key];
-              const v = tileValue(f, t, tile);
-              return (
-                <Stagger key={tile.key} i={i} gap={0.24} className="flex aspect-square flex-col justify-end gap-1 overflow-hidden rounded-2xl p-3" style={{ background: bg, color: LIGHT_TEXT.has(bg) ? '#F6F4EE' : '#0F0F12' }}>
-                  <Hero size={v.mono ? 23 : 25} mono={v.mono} className={v.mono ? '' : '[font-stretch:112%]! tracking-[-0.02em]!'}>
-                    {'text' in v ? v.text : <CountUp value={v.value} from={v.from} log={v.log} step={2 + i * 1.2} format={v.format} />}
-                  </Hero>
-                  {/* Libellé sur deux lignes réservées : les chiffres d'une même rangée restent alignés. */}
-                  <span className="min-h-[2.4em] text-xs leading-[1.2] font-bold">{tileLabel(t, f, tile)}</span>
-                </Stagger>
-              );
-            })}
-          </Reveal>
+          {/* Une face du cube : la scène vient s'y poser exactement, d'où l'absence d'animation d'entrée. */}
+          <RecapFace tiles={card.tiles} />
         </>
       ) : (
         <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.35, ease: [0.2, 0.8, 0.2, 1] }} className="mt-5" data-export-ignore="true">
@@ -311,6 +335,7 @@ function RecapSquare({ card, nodeRef, profile }: { card: Extract<CardSpec, { id:
   // Deux rangées de trois au plus : l'image reste lisible en miniature.
   const tiles = card.tiles.slice(0, n >= 6 ? 6 : n >= 3 ? 3 : n);
   const cols = Math.min(3, tiles.length);
+  const colors = useTileColors(card.tiles);
   return (
     <div ref={nodeRef} className="flex flex-col bg-paper p-[22px] text-ink" style={{ width: SQUARE, height: SQUARE }}>
       <div className="flex items-center justify-between gap-3">
@@ -322,8 +347,8 @@ function RecapSquare({ card, nodeRef, profile }: { card: Extract<CardSpec, { id:
       <FitTitle size={34} className="mt-2 leading-[.95] font-black tracking-[-0.03em] [font-stretch:125%]">{profile}</FitTitle>
       <div className="grow" />
       <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
-        {tiles.map((tile) => {
-          const bg = TILE_COLORS[tile.key];
+        {tiles.map((tile, i) => {
+          const bg = colors[i]!;
           const v = tileValue(f, t, tile);
           return (
             <div key={tile.key} className="flex h-[98px] flex-col justify-end gap-1 overflow-hidden rounded-xl p-2.5" style={{ background: bg, color: LIGHT_TEXT.has(bg) ? '#F6F4EE' : '#0F0F12' }}>

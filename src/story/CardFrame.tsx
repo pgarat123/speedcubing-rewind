@@ -34,6 +34,23 @@ export const THEMES = {
 const ThemeCtx = createContext<Theme>(THEMES.ink);
 export const useTheme = () => useContext(ThemeCtx);
 
+/** Couleur de la case du cube de la carte affichée : elle devient son fond. */
+export const CardColorCtx = createContext<string | null>(null);
+/** Thème de chaque couleur de case (texte foncé, sauf sur le bleu). */
+const BY_STICKER: Record<string, Theme> = {
+  '#F6F4EE': { ...THEMES.paper, accent: '#0F0F12' },
+  '#FFD23F': THEMES.record,
+  '#FF4D3D': THEMES.comp,
+  '#FF8A1F': THEMES.time,
+  '#2457E6': THEMES.travel,
+  '#21C16B': THEMES.habit,
+};
+/** Le thème de la carte : celui de sa case dans le cube, sinon le sien. */
+export function useCardTheme(own: Theme): Theme {
+  const c = useContext(CardColorCtx);
+  return (c && BY_STICKER[c]) || own;
+}
+
 export interface ChromeProps {
   index: number;
   total: number;
@@ -45,8 +62,9 @@ export interface ChromeProps {
 }
 
 /** Carte 9:16 de 405 × 720 px avec la barre de progression, le logo texte et le bouton fermer. */
-export function CardFrame({ theme, chrome, children, cardRef }: { theme: Theme; chrome: ChromeProps; children: ReactNode; cardRef?: React.RefObject<HTMLDivElement | null> }) {
+export function CardFrame({ theme: own, chrome, children, cardRef }: { theme: Theme; chrome: ChromeProps; children: ReactNode; cardRef?: React.RefObject<HTMLDivElement | null> }) {
   const { t } = useTranslation();
+  const theme = useCardTheme(own);
   const ownRef = useRef<HTMLDivElement>(null);
   const ref = cardRef ?? ownRef;
   const [exporting, setExporting] = useState(false);
@@ -60,7 +78,8 @@ export function CardFrame({ theme, chrome, children, cardRef }: { theme: Theme; 
       <div
         ref={ref}
         className="relative flex flex-col overflow-hidden px-7 pt-[76px] pb-7"
-        style={{ width: CARD_W, height: CARD_H, background: theme.bg, color: theme.fg }}
+        // --color-quiet : le texte secondaire suit le fond (les encadrés sombres le remettent en gris clair).
+        style={{ width: CARD_W, height: CARD_H, background: theme.bg, color: theme.fg, '--color-quiet': theme.quiet } as CSSProperties}
       >
         <div className="absolute inset-x-0 top-0 flex flex-col gap-3 px-4 pt-3.5">
           <div className="flex gap-[3px]" data-export-ignore="true" role="progressbar" aria-valuemin={1} aria-valuemax={chrome.total} aria-valuenow={chrome.index + 1} aria-label={t('story.progress', { n: chrome.index + 1, total: chrome.total })}>

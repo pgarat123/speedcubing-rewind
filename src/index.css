@@ -27,3 +27,11 @@ body { margin: 0; background: var(--color-ink); color: var(--color-paper); font-
 @media (prefers-reduced-motion: reduce) {
   .seg-fill { animation-duration: 0.01s; animation-delay: var(--seg-duration, 8s); }
 }
+
+/*
+ * Encadré sombre sur une carte colorée : texte clair par défaut, secondaire
+ * gris clair. En couche « base », une classe de couleur de texte l'emporte.
+ */
+@layer base {
+  .bg-ink, .bg-graphite { color: var(--color-paper); --color-quiet: #A8A8B3; }
+}

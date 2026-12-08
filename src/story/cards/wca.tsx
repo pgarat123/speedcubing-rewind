@@ -5,7 +5,7 @@ import { YEAR } from '../../config';
 import { haversineKm, isMultiLocation, type PrBroken } from '../../lib/wca/season';
 import type { WcaCompetition } from '../../lib/wca/types';
 import type { CardSpec, Tally } from '../build';
-import { CardFrame, CountUp, Eyebrow, Hero, Reveal, ScrollList, Spacer, Stagger, THEMES, type ChromeProps } from '../CardFrame';
+import { CardFrame, CountUp, Eyebrow, Hero, Reveal, ScrollList, Spacer, Stagger, THEMES, useCardTheme, type ChromeProps } from '../CardFrame';
 import { useFmt, type Fmt } from '../fmt';
 import { mbldDelta } from '../../lib/format';
 import { ofCountryFr } from '../../lib/countryFr';
@@ -13,7 +13,7 @@ import { groupPrs } from '../prGroups';
 import { cubesEndToEnd } from '../distance';
 import { ChevronRight } from '../../ui/icons';
 import { PuzzleArt } from '../PuzzleArt';
-import { CubeLayoutCtx, CubeScene, INTRO_CAMERA, TILT, useStillCube } from '../CubeScene';
+import { CubeLayoutCtx, CubeScene, IDENTITY, INTRO_CAMERA, TILT, useStillCube } from '../CubeScene';
 import type { StaffedCompetition } from '../../lib/wca/staff';
 
 /** "Urnieta, Gipuzkoa" → "Urnieta" : la WCA ajoute parfois la région au nom de ville. */
@@ -30,7 +30,7 @@ function IntroCube() {
   const m = useStillCube(INTRO_CAMERA, TILT);
   return (
     <motion.div className="pointer-events-none absolute inset-0" initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6, ease: [0.2, 0.8, 0.2, 1] }}>
-      <CubeScene layout={layout} base={0} solved={false} m={m} />
+      <CubeScene layout={layout} base={IDENTITY} turn={null} m={m} />
     </motion.div>
   );
 }
@@ -78,12 +78,13 @@ export function CompetitionsCard({ card, chrome }: Props<'competitions'>) {
   const n = comps.length;
   const first = comps[0]!;
   const last = comps[n - 1]!;
+  const theme = useCardTheme(THEMES.inkComp);
   return (
     <CardFrame theme={THEMES.inkComp} chrome={chrome}>
       <Eyebrow>{t('cards.competitions.eyebrow')}</Eyebrow>
       {/* Chiffre puis texte dessous : à côté d'un seul chiffre, le texte frôlait le bord. */}
       <Reveal step={1} className="mt-1">
-        <Hero size={200} style={{ color: '#FF4D3D' }}><CountUp value={n} format={(v) => String(Math.round(v))} /></Hero>
+        <Hero size={200} style={{ color: theme.accent }}><CountUp value={n} format={(v) => String(Math.round(v))} /></Hero>
         <p className="mt-1 text-[28px] leading-[1.05] font-extrabold [font-stretch:110%]">{t('cards.competitions.label', { count: n, year: YEAR })}</p>
       </Reveal>
       <Reveal step={2}>
@@ -148,6 +149,9 @@ export function RouteCard({ card, chrome }: Props<'route'>) {
   const ref = card.home ?? stops[0]!;
   const farthest = stops.length > (card.home ? 0 : 1) ? stops.reduce((a, b) => (dist(ref, b) > dist(ref, a) ? b : a)) : null;
   const single = comps.length === 1 && !card.home;
+  const theme = useCardTheme(THEMES.travel);
+  // Pas de point de la couleur du fond : il disparaîtrait.
+  const stopColors = STOP_COLORS.filter((c) => c !== theme.bg);
 
   return (
     <CardFrame theme={THEMES.travel} chrome={chrome}>
@@ -179,16 +183,16 @@ export function RouteCard({ card, chrome }: Props<'route'>) {
       </Reveal>
 
       <Reveal step={3} className="mt-8 flex min-h-0 flex-1 flex-col">
-        <ScrollList className="flex-1" fade="#2457E6">
+        <ScrollList className="flex-1" fade={theme.bg}>
           <div className="relative flex flex-col gap-[22px] pt-1 pb-6">
-            <div aria-hidden="true" className="absolute top-4 bottom-9 left-2.5 border-l-2 border-dashed border-[rgba(246,244,238,.55)]" />
+            <div aria-hidden="true" className="absolute top-4 bottom-9 left-2.5 border-l-2 border-dashed opacity-55" style={{ borderColor: theme.fg }} />
             {stops.map((st, i) => {
               const months = f.list(st.months.map((m) => f.month(m)));
               const when = [st.count > 1 ? t('cards.route.stopMany', { months, count: st.count }) : months, st === farthest ? t('cards.route.farthest') : null].filter(Boolean).join(' · ');
               const city = st.country !== mainCountry ? `${st.city}, ${regions.of(st.country) ?? st.country}` : st.city;
               return (
                 <Stagger key={st.key} i={i} step={3}>
-                  <StopRow color={STOP_COLORS[i % STOP_COLORS.length]!} city={city} when={when} />
+                  <StopRow color={stopColors[i % stopColors.length]!} ring={theme.bg} city={city} when={when} />
                 </Stagger>
               );
             })}
@@ -196,18 +200,18 @@ export function RouteCard({ card, chrome }: Props<'route'>) {
         </ScrollList>
       </Reveal>
 
-      {!single && <p className="mt-3 mb-0 text-[13px] leading-[1.45] text-[#DCE4FF]">{s.travelFromHome ? t('cards.route.footHome') : t('cards.route.footChain')}</p>}
+      {!single && <p className="mt-3 mb-0 text-[13px] leading-[1.45] text-quiet">{s.travelFromHome ? t('cards.route.footHome') : t('cards.route.footChain')}</p>}
     </CardFrame>
   );
 }
 
-function StopRow({ color, city, when }: { color: string; city: string; when: string }) {
+function StopRow({ color, ring, city, when }: { color: string; ring: string; city: string; when: string }) {
   return (
     <div className="relative flex items-center gap-4">
-      <div className="size-[22px] shrink-0 rounded-md shadow-[0_0_0_4px_#2457E6]" style={{ background: color }} />
+      <div className="size-[22px] shrink-0 rounded-md" style={{ background: color, boxShadow: `0 0 0 4px ${ring}` }} />
       <div className="min-w-0">
         <div className="truncate text-xl font-extrabold [font-stretch:110%]">{city}</div>
-        <div className="text-sm text-[#DCE4FF]">{when}</div>
+        <div className="text-sm text-quiet">{when}</div>
       </div>
     </div>
   );
@@ -225,6 +229,7 @@ export function EventsCard({ card, chrome }: Props<'events'>) {
   const { t } = useTranslation();
   const f = useFmt();
   const st = card.style;
+  const theme = useCardTheme(THEMES.paper);
   const avg = (n: number) => f.dec(n);
   const best = st.bestEvent;
 
@@ -249,13 +254,13 @@ export function EventsCard({ card, chrome }: Props<'events'>) {
         )}
       </Reveal>
       <Reveal step={3} className="mt-5 flex min-h-0 flex-1 flex-col">
-        <p className="mb-1.5 text-xs font-bold tracking-[0.1em] text-[#5A5A64]">{t('cards.events.list')}</p>
-        <ScrollList className="flex-1" fade="#F6F4EE">
+        <p className="mb-1.5 text-xs font-bold tracking-[0.1em] text-quiet">{t('cards.events.list')}</p>
+        <ScrollList className="flex-1" fade={theme.bg}>
           <div className="flex flex-col pb-1">
             {st.events.map((e, i) => (
               <Stagger key={e.event} i={i} step={3} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-3 border-b border-[rgba(15,15,18,.12)] py-2">
                 <span className="truncate text-[15px] font-bold">{f.event(e.event)}</span>
-                <span className="text-xs font-semibold whitespace-nowrap text-[#5A5A64]">{t('cards.events.comps', { count: e.comps, done: e.comps, offered: e.offered })}</span>
+                <span className="text-xs font-semibold whitespace-nowrap text-quiet">{t('cards.events.comps', { count: e.comps, done: e.comps, offered: e.offered })}</span>
                 <span className="min-w-[74px] text-right font-mono text-[13px] font-bold whitespace-nowrap">
                   {e.best?.share != null && <CountUp value={e.best.share} from={1} log step={3} duration={1400} format={(v) => `top ${sharePct(f, v)}`} />}
                 </span>
@@ -282,7 +287,7 @@ function prDelta(f: Fmt, p: PrBroken): string {
 export function RecordsCard({ card, chrome }: Props<'records'>) {
   const { t } = useTranslation();
   const f = useFmt();
-  const theme = THEMES.record;
+  const theme = useCardTheme(THEMES.record);
   const prs = card.season.prs;
   const n = prs.length;
 
@@ -318,7 +323,7 @@ export function RecordsCard({ card, chrome }: Props<'records'>) {
         </p>
       </Reveal>
       <Reveal step={2} className={`${n < 10 ? 'mt-6' : 'mt-4'} flex min-h-0 flex-1 flex-col`}>
-        <ScrollList className="flex-1" fade="#FFD23F">
+        <ScrollList className="flex-1" fade={theme.bg}>
           {groups.map((g, gi) => (
             <Stagger key={g.event} i={gi} className="border-t-[1.5px] border-[rgba(15,15,18,.85)] py-3" style={gi === groups.length - 1 ? { borderBottom: '1.5px solid rgba(15,15,18,.85)' } : undefined}>
               <div className="flex items-baseline justify-between">
@@ -337,7 +342,7 @@ export function RecordsCard({ card, chrome }: Props<'records'>) {
                     <span className="flex flex-wrap items-baseline gap-x-1 font-mono text-[14px] leading-[1.45]">
                       {values.map((v, i) => (
                         <span key={i} className="whitespace-nowrap">
-                          {i === values.length - 1 ? <b className="font-bold text-ink">{f.wca(g.event, v, c.kind)}</b> : <span style={{ color: theme.quiet }}>{f.wca(g.event, v, c.kind)}</span>}
+                          {i === values.length - 1 ? <b className="font-bold">{f.wca(g.event, v, c.kind)}</b> : <span style={{ color: theme.quiet }}>{f.wca(g.event, v, c.kind)}</span>}
                           {i < values.length - 1 && <span style={{ color: theme.quiet }}> →</span>}
                         </span>
                       ))}
@@ -487,13 +492,16 @@ export function JumpCard({ card, chrome }: Props<'jump'>) {
   const kind = t(`common.${j.pr.kind}`);
   const others = rest.filter((x) => x.from !== null && x.gain > 0).slice(0, 3);
 
+  const theme = useCardTheme(THEMES.ink);
+  // Sur fond noir, le jaune fait ressortir les chiffres ; sur une case colorée, la couleur du texte.
+  const accent = theme === THEMES.ink ? '#FFD23F' : theme.accent;
   return (
     <CardFrame theme={THEMES.ink} chrome={chrome}>
       <Eyebrow>
-        <span className="text-record">{t('cards.jump.eyebrow')}</span>
+        <span style={{ color: accent }}>{t('cards.jump.eyebrow')}</span>
       </Eyebrow>
       <Reveal step={1} className="mt-2.5">
-        <Hero size={104} style={{ color: '#FFD23F' }}>
+        <Hero size={104} style={{ color: accent }}>
           {/* Le classement descend du point de départ (ou de 100 %) jusqu'au nouveau top. */}
           <CountUp value={j.to} from={j.from ?? 1} log duration={1500} format={(v) => t('cards.jump.top', { pct: sharePct(f, v) })} />
         </Hero>
@@ -509,7 +517,7 @@ export function JumpCard({ card, chrome }: Props<'jump'>) {
       {j.from !== null && (
         <Reveal step={3} className="mt-4">
           <p className="text-[17px] leading-[1.35] font-semibold">
-            <Trans i18nKey="cards.jump.passed" values={{ pct: f.pctBelow(j.gain) }} components={[<b className="text-record" key="0" />]} />
+            <Trans i18nKey="cards.jump.passed" values={{ pct: f.pctBelow(j.gain) }} components={[<b style={{ color: accent }} key="0" />]} />
           </p>
         </Reveal>
       )}
@@ -524,7 +532,7 @@ export function JumpCard({ card, chrome }: Props<'jump'>) {
               </span>
               <span className="font-mono text-sm">
                 <span className="text-quiet">top {sharePct(f, o.from!)} → </span>
-                <b className="text-record">top {sharePct(f, o.to)}</b>
+                <b style={{ color: accent }}>top {sharePct(f, o.to)}</b>
               </span>
             </div>
           ))}
@@ -562,7 +570,7 @@ export function BiggestCard({ card, chrome }: Props<'biggest'>) {
       <Spacer />
       <Reveal step={3} className="flex flex-col gap-2">
         {b.best && <p className="text-[19px] leading-[1.3] font-bold">{t('cards.biggest.you', { pos: f.ordinal(b.best.pos), event: f.event(b.best.event), round: t(`cards.biggest.round.${b.best.round}`) })}</p>}
-        {b.smallest && <p className="text-[15px] leading-[1.35] font-semibold" style={{ color: THEMES.time.quiet }}>{t('cards.biggest.smallest', { name: b.smallest.name, count: b.smallest.competitors })}</p>}
+        {b.smallest && <p className="text-[15px] leading-[1.35] font-semibold text-quiet">{t('cards.biggest.smallest', { name: b.smallest.name, count: b.smallest.competitors })}</p>}
       </Reveal>
     </CardFrame>
   );
@@ -578,9 +586,9 @@ export function StaffCard({ card, chrome }: Props<'staff'>) {
   const counts = { organizer: 0, delegate: 0, both: 0 };
   for (const s of list) counts[roleOf(s)]++;
   const people = list.reduce((sum, s) => sum + (s.competition.competitors ?? 0), 0);
-  const theme = THEMES.habit;
+  const theme = useCardTheme(THEMES.habit);
   return (
-    <CardFrame theme={theme} chrome={chrome}>
+    <CardFrame theme={THEMES.habit} chrome={chrome}>
       <Eyebrow>{t('cards.staff.eyebrow')}</Eyebrow>
       {/* Texte sous le chiffre : à côté, il frôlait le bord de la carte. */}
       <Reveal step={1} className="mt-1">

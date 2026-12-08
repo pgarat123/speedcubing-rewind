@@ -5,8 +5,9 @@ import { CardBoundary } from './CardBoundary';
 import { CARD_H, CARD_W, StoryHoldCtx, type ChromeProps } from './CardFrame';
 import type { CardSpec } from './build';
 import { renderCard } from './cards';
-import { cubeLayout } from './cube';
-import { CENTER_CAMERA, coverCamera, CubeLayoutCtx, CubeScene, INTRO_CAMERA, TILT, type Camera, type CubeMotion } from './CubeScene';
+import { cell, cubeLayout, IDENTITY, type Mat, type Turn } from './cube';
+import { CENTER_CAMERA, coverCamera, CubeLayoutCtx, CubeScene, faceCamera, INTRO_CAMERA, TILT, type Camera, type CubeMotion } from './CubeScene';
+import { CardColorCtx } from './CardFrame';
 
 /** Temps d'affichage d'une carte avant de passer à la suivante (assez pour tout lire). */
 const CARD_MS = 12000;
@@ -16,19 +17,20 @@ const HOLD_MS = 220;
 const SWIPE_PX = 40;
 
 /**
- * Passage d'une carte à l'autre dans une même face du cube : glissé
- * horizontal entre deux cases d'une ligne, vertical quand on change de
- * ligne. `none` : la carte change sous la scène du cube, qui la cache.
+ * Passage d'une carte à l'autre dans une même face du cube : glissé vers la
+ * case voisine (le serpentin va à droite, descend, va à gauche, descend…).
+ * `dir` : 1 si la carte arrive de la droite (ou du bas), -1 de la gauche (ou
+ * du haut). `none` : la carte change sous la scène du cube, qui la cache.
  */
-type Turn = { dir: number; kind: 'x' | 'y' | 'none' | 'fade' };
-const FIRST: Turn = { dir: 1, kind: 'none' };
+type Move = { dir: number; kind: 'x' | 'y' | 'none' | 'fade' };
+const FIRST: Move = { dir: 1, kind: 'none' };
 const EASE = [0.32, 0.72, 0, 1] as const;
 const slide = (axis: 'x' | 'y', v: string) => (axis === 'x' ? { x: v, y: '0%' } : { x: '0%', y: v });
 const face = {
-  enter: ({ dir, kind }: Turn = FIRST) =>
+  enter: ({ dir, kind }: Move = FIRST) =>
     kind === 'x' || kind === 'y' ? { ...slide(kind, `${dir * 100}%`), opacity: 1 } : kind === 'fade' ? { x: '0%', y: '0%', opacity: 0 } : { x: '0%', y: '0%', opacity: 1 },
   center: { x: '0%', y: '0%', opacity: 1 },
-  exit: ({ dir, kind }: Turn = FIRST) =>
+  exit: ({ dir, kind }: Move = FIRST) =>
     kind === 'x' || kind === 'y'
       ? { ...slide(kind, `${-dir * 100}%`), pointerEvents: 'none' as const, transition: { duration: 0.5, ease: EASE } }
       : { opacity: 0, pointerEvents: 'none' as const, transition: { duration: kind === 'fade' ? 0.3 : 0 } },
@@ -37,13 +39,13 @@ const face = {
 /** Ralenti pour régler la scène en développement : ?slowmo=6. */
 const SLOW = import.meta.env.DEV ? Number(new URLSearchParams(window.location.search).get('slowmo')) || 1 : 1;
 /** Durées de la scène du cube, en secondes. */
-const T = Object.fromEntries(Object.entries({ show: 0.14, out: 0.42, turn: 0.48, solve: 0.45, in: 0.44, hide: 0.2 }).map(([k, v]) => [k, v * SLOW])) as Record<'show' | 'out' | 'turn' | 'solve' | 'in' | 'hide', number>;
+const T = Object.fromEntries(Object.entries({ show: 0.14, out: 0.42, turn: 0.48, in: 0.44, hide: 0.2 }).map(([k, v]) => [k, v * SLOW])) as Record<'show' | 'out' | 'turn' | 'in' | 'hide', number>;
 
 export default function Player({ cards, onClose }: { cards: CardSpec[]; onClose: () => void }) {
   const { t } = useTranslation();
   const reduce = useReducedMotion();
   const layout = useMemo(() => cubeLayout(cards), [cards]);
-  const [[index, turn], setPage] = useState<[number, Turn]>([0, FIRST]);
+  const [[index, turn], setPage] = useState<[number, Move]>([0, FIRST]);
   const indexRef = useRef(0);
   indexRef.current = index;
   const [held, setHeld] = useState(false);
@@ -67,12 +69,13 @@ export default function Player({ cards, onClose }: { cards: CardSpec[]; onClose:
     camX: useMotionValue(0),
     camY: useMotionValue(0),
     camS: useMotionValue(1),
-    rotY: useMotionValue(0),
     tiltX: useMotionValue(0),
     tiltY: useMotionValue(0),
+    turn: useMotionValue(0),
   };
   const sceneOpacity = useMotionValue(0);
-  const [scene, setScene] = useState<{ base: number; solved: boolean } | null>(null);
+  const [scene, setScene] = useState<{ base: Mat; turn: Turn | null } | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const busy = useRef(false);
   const skipping = useRef(false);
   const running = useRef<AnimationPlaybackControls[]>([]);
@@ -101,52 +104,68 @@ export default function Player({ cards, onClose }: { cards: CardSpec[]; onClose:
       };
       const cam = (c: Camera, duration: number, delay = 0) => Promise.all([play(m.camX, c.x, duration, delay), play(m.camY, c.y, duration, delay), play(m.camS, c.s, duration, delay)]);
       const tilt = (x: number, y: number, duration: number, delay = 0) => Promise.all([play(m.tiltX, x, duration, delay), play(m.tiltY, y, duration, delay)]);
-      const wait = (s: number) => (skipping.current ? Promise.resolve() : new Promise((r) => window.setTimeout(r, s * 1000)));
       const setCam = (c: Camera) => {
         m.camX.set(c.x);
         m.camY.set(c.y);
         m.camS.set(c.s);
       };
 
-      // Point de départ : plongé dans la case de la carte, ou vue de l'intro.
-      const fromFace = Math.max(A.face, 0);
-      const leavingRecap = A.face >= 0 && A.face === layout.recapFace;
-      setScene({ base: Math.max(0, Math.min(A.face, B.face)), solved: leavingRecap });
-      m.rotY.set(-90 * fromFace);
+      const frame = () => new Promise((r) => requestAnimationFrame(() => r(undefined)));
+      /** La grille du récap, mesurée dans la carte : la face du cube vient s'y poser. */
+      const recapGrid = (): Camera | null => {
+        const stage = stageRef.current;
+        const grid = stage?.querySelector('[data-recap-grid]');
+        if (!stage || !grid) return null;
+        const sr = stage.getBoundingClientRect();
+        const gr = grid.getBoundingClientRect();
+        const k = sr.width / CARD_W;
+        return faceCamera({ cx: (gr.left + gr.width / 2 - sr.left) / k, cy: (gr.top + gr.height / 2 - sr.top) / k, size: gr.width / k });
+      };
+
+      // Orientation de départ, et quart de tour vers l'autre face (inverse en reculant).
+      const faceA = layout.faces[Math.max(A.face, 0)];
+      const turn: Turn | null =
+        A.face < 0 || B.face < 0 ? null : B.face > A.face ? faceA!.next : (() => { const t = layout.faces[B.face]!.next!; return { axis: t.axis, deg: -t.deg }; })();
+      setScene({ base: faceA?.base ?? IDENTITY, turn });
+      m.turn.set(0);
+      // Point de départ : plongé dans la case de la carte, posé sur la grille du récap, ou vue de l'intro.
       if (A.face < 0) {
         setCam(INTRO_CAMERA);
         m.tiltX.set(TILT.x);
         m.tiltY.set(TILT.y);
       } else {
-        setCam(coverCamera(A.slot));
+        setCam(A.slot < 0 ? recapGrid() ?? CENTER_CAMERA : coverCamera(A.slot));
         m.tiltX.set(0);
         m.tiltY.set(0);
       }
       sceneOpacity.set(0);
-      await new Promise((r) => requestAnimationFrame(() => r(undefined)));
+      await frame();
       await play(sceneOpacity, 1, T.show);
-      // En quittant le récap, le cube se mélange à nouveau pendant qu'on recule.
-      if (leavingRecap) setScene((s) => (s ? { ...s, solved: false } : s));
 
+      let swapped = false;
       if (B.face < 0) {
         // Retour à l'intro : on recule jusqu'à la vue d'ensemble.
         await Promise.all([cam(INTRO_CAMERA, T.out), tilt(TILT.x, TILT.y, T.out)]);
       } else {
         if (A.face >= 0) {
-          // Dézoom, puis le cube tourne vers la face suivante (ou précédente).
-          await Promise.all([cam(CENTER_CAMERA, T.out), tilt(TILT.x, TILT.y, T.out), play(m.rotY, -90 * B.face, T.turn, T.out * 0.6)]);
+          // Dézoom, puis le cube tourne d'un quart de tour vers l'autre face.
+          await Promise.all([cam(CENTER_CAMERA, T.out), tilt(TILT.x, TILT.y, T.out), play(m.turn, 1, T.turn, T.out * 0.6)]);
         }
-        if (B.face === layout.recapFace) {
-          // Dernière face : le cube se résout avant d'ouvrir le récap.
-          setScene((s) => (s ? { ...s, solved: true } : s));
-          await wait(T.solve);
+        if (B.slot < 0) {
+          // Le récap : sa carte se monte sous la scène, et la face se pose sur sa grille.
+          setPage([to, { dir, kind: 'none' }]);
+          swapped = true;
+          await frame();
+          await frame();
+          await Promise.all([cam(recapGrid() ?? CENTER_CAMERA, T.in), tilt(0, 0, T.in)]);
+        } else {
+          await Promise.all([cam(coverCamera(B.slot), T.in), tilt(0, 0, T.in)]);
         }
-        await Promise.all([cam(coverCamera(B.slot), T.in), tilt(0, 0, T.in)]);
       }
 
       // La carte change sous la case qui couvre tout, puis la scène s'efface.
-      setPage([to, { dir, kind: 'none' }]);
-      await new Promise((r) => requestAnimationFrame(() => r(undefined)));
+      if (!swapped) setPage([to, { dir, kind: 'none' }]);
+      await frame();
       await play(sceneOpacity, 0, T.hide);
       setScene(null);
       running.current = [];
@@ -169,8 +188,10 @@ export default function Player({ cards, onClose }: { cards: CardSpec[]; onClose:
       const A = layout.byCard[from]!;
       const B = layout.byCard[to]!;
       if (A.face === B.face && A.face >= 0) {
-        const sameRow = Math.floor(A.slot / 3) === Math.floor(B.slot / 3);
-        setPage([to, { dir, kind: sameRow ? 'x' : 'y' }]);
+        // Vers la case voisine : la nouvelle carte arrive du côté où elle se trouve sur la face.
+        const a = cell(A.slot);
+        const b = cell(B.slot);
+        setPage([to, b.row === a.row ? { dir: Math.sign(b.col - a.col) || dir, kind: 'x' } : { dir: Math.sign(b.row - a.row), kind: 'y' }]);
         return;
       }
       // Moins d'animations demandées : un simple fondu entre les faces.
@@ -263,6 +284,7 @@ export default function Player({ cards, onClose }: { cards: CardSpec[]; onClose:
         onContextMenu={(e) => e.preventDefault()}
       >
         <div
+          ref={stageRef}
           className="absolute top-0 left-0 overflow-hidden rounded-[20px] bg-ink max-sm:rounded-none"
           style={{ width: CARD_W, height: CARD_H, transform: `scale(${scale})`, transformOrigin: 'top left' }}
         >
@@ -280,16 +302,18 @@ export default function Player({ cards, onClose }: { cards: CardSpec[]; onClose:
                 aria-live="polite"
               >
                 <StoryHoldCtx.Provider value={hold}>
+                  <CardColorCtx.Provider value={layout.colorOf(index)}>
                   <CardBoundary resetKey={index} onError={() => (index < total - 1 ? advanceFrom(index) : onClose())}>
                     {renderCard(cards[index]!, chrome)}
                   </CardBoundary>
+                  </CardColorCtx.Provider>
                 </StoryHoldCtx.Provider>
               </motion.div>
             </AnimatePresence>
           </CubeLayoutCtx.Provider>
           {scene && (
             <motion.div className="absolute inset-0 z-20 bg-ink" style={{ opacity: sceneOpacity }}>
-              <CubeScene layout={layout} base={scene.base} solved={scene.solved} m={m} />
+              <CubeScene layout={layout} base={scene.base} turn={scene.turn} m={m} />
             </motion.div>
           )}
         </div>

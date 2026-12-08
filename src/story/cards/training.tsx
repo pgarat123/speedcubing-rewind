@@ -2,7 +2,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import type { TimeGroup } from '../../lib/stats/training';
 import { useApp } from '../../state/app';
 import type { CardSpec } from '../build';
-import { CardFrame, CountUp, FitTitle, Stagger, cleanName, Eyebrow, Hero, Reveal, ScrollList, Spacer, THEMES, type ChromeProps } from '../CardFrame';
+import { CardFrame, CountUp, FitTitle, Stagger, cleanName, Eyebrow, Hero, Reveal, ScrollList, Spacer, THEMES, useCardTheme, type ChromeProps } from '../CardFrame';
 import { useFmt } from '../fmt';
 
 type Props<K extends CardSpec['id']> = { card: Extract<CardSpec, { id: K }>; chrome: ChromeProps };
@@ -36,8 +36,11 @@ export function TrainingCard({ card, chrome }: Props<'training'>) {
   const restSolves = rest.reduce((s, g) => s + g.solves, 0);
   const pair = contrastPair(tr.groups);
   const label = (g: TimeGroup) => (g.kind === 'event' ? g.label : cleanName(g.label));
+  const theme = useCardTheme(THEMES.inkTime);
+  // Pas de segment de la couleur du fond : il disparaîtrait.
+  const split = [...SPLIT_COLORS.filter((c) => c !== theme.bg), '#0F0F12'];
   const segments = [
-    ...top.map((g, i) => ({ key: g.key, color: SPLIT_COLORS[i]!, share: g.share, name: label(g), detail: g.kind === 'drill' ? t('cards.training.drillSolves', { count: g.solves }) : t('sessions.solves', { count: g.solves }) })),
+    ...top.map((g, i) => ({ key: g.key, color: split[i]!, share: g.share, name: label(g), detail: g.kind === 'drill' ? t('cards.training.drillSolves', { count: g.solves }) : t('sessions.solves', { count: g.solves }) })),
     ...(rest.length ? [{ key: 'rest', color: REST_COLOR, share: restShare, name: t('cards.training.rest'), detail: t('sessions.solves', { count: restSolves }) }] : []),
   ];
 
@@ -45,7 +48,7 @@ export function TrainingCard({ card, chrome }: Props<'training'>) {
     <CardFrame theme={THEMES.inkTime} chrome={chrome}>
       <Eyebrow>{t('cards.training.eyebrow')}</Eyebrow>
       <Reveal step={1} className="mt-2.5">
-        <Hero size={116} style={{ color: '#FF8A1F' }}><CountUp value={tr.practiceMs} format={(v) => (v >= tr.practiceMs ? f.duration(v) : t('common.hours', { h: Math.round(v / 3.6e6) }))} /></Hero>
+        <Hero size={116} style={{ color: theme.accent }}><CountUp value={tr.practiceMs} format={(v) => (v >= tr.practiceMs ? f.duration(v) : t('common.hours', { h: Math.round(v / 3.6e6) }))} /></Hero>
       </Reveal>
       <Reveal step={2}>
         <p className="mt-4 text-[21px] leading-[1.2] font-bold">{t('cards.training.sub', { count: tr.sittings, n: f.int(tr.sittings), chrono: f.duration(tr.chronoMs.total) })}</p>
@@ -75,7 +78,7 @@ export function TrainingCard({ card, chrome }: Props<'training'>) {
 
       <Spacer />
       <Reveal step={4}>
-        <p className="m-0 rounded-[14px] bg-graphite px-4 py-3.5 text-base leading-[1.35] font-semibold">
+        <p className="m-0 rounded-[14px] bg-graphite px-4 py-3.5 text-base leading-[1.35] font-semibold text-paper">
           {pair
             ? t('cards.training.compare', { a: f.int(pair[0].solves), ea: pair[0].label, b: f.int(pair[1].solves), eb: pair[1].label })
             : t('cards.training.favorite', { label: label(tr.groups[0]!), pct: f.pct(tr.groups[0]!.share) })}
@@ -105,7 +108,7 @@ export function InviteCard({ chrome }: Props<'invite'>) {
           e.stopPropagation();
           go('depot');
         }}
-        className="flex h-14 cursor-pointer items-center justify-center rounded-[14px] bg-time text-[17px] font-extrabold text-ink"
+        className="flex h-14 cursor-pointer items-center justify-center rounded-[14px] bg-ink text-[17px] font-extrabold text-paper"
       >
         {t('cards.invite.button')}
       </button>
@@ -127,6 +130,7 @@ export function WhenCard({ card, chrome }: Props<'when'>) {
   const max = Math.max(1, ...a.heatmap.flat());
   const level = (v: number) => (v === 0 ? 0 : Math.min(4, Math.ceil((v / max) * 4)));
   const fav = a.favoriteWeekday ?? 0;
+  const theme = useCardTheme(THEMES.inkHabit);
 
   return (
     <CardFrame theme={THEMES.inkHabit} chrome={chrome}>
@@ -136,7 +140,7 @@ export function WhenCard({ card, chrome }: Props<'when'>) {
       </Reveal>
       <Reveal step={2}>
         <p className="mt-[18px] text-[22px] leading-[1.2] font-bold">
-          <Trans i18nKey="cards.when.share" values={{ pct: f.pct(share), range: t(`cards.when.range.${range}`) }} components={[<span className="text-habit" key="0" />]} />
+          <Trans i18nKey="cards.when.share" values={{ pct: f.pct(share), range: t(`cards.when.range.${range}`) }} components={[<span style={{ color: theme.accent }} key="0" />]} />
         </p>
       </Reveal>
 
@@ -157,7 +161,7 @@ export function WhenCard({ card, chrome }: Props<'when'>) {
           <span className="w-4" />
           <div className="relative h-3 flex-1 text-[11px] text-quiet">
             {[0, 6, 12, 18, 22].map((h) => (
-              <span key={h} className={`absolute whitespace-nowrap ${h === 22 && period === 'night' ? 'font-extrabold text-habit' : ''}`} style={{ left: `${(h / 24) * 100}%` }}>
+              <span key={h} className={`absolute whitespace-nowrap ${h === 22 && period === 'night' ? 'font-extrabold' : ''}`} style={{ left: `${(h / 24) * 100}%`, color: h === 22 && period === 'night' ? theme.accent : undefined }}>
                 {f.locale.startsWith('fr') ? `${h} h` : `${h === 0 ? 12 : h > 12 ? h - 12 : h}${h < 12 ? 'am' : 'pm'}`}
               </span>
             ))}
@@ -175,7 +179,7 @@ export function WhenCard({ card, chrome }: Props<'when'>) {
 
       <Spacer />
       <Reveal step={4}>
-        <p className="m-0 rounded-[14px] bg-graphite px-[18px] py-4 text-[17px] leading-[1.35] font-semibold">
+        <p className="m-0 rounded-[14px] bg-graphite px-[18px] py-4 text-[17px] leading-[1.35] font-semibold text-paper">
           {t('cards.when.favorite', { day: f.weekday(fav), count: f.int(a.perWeekday[fav] ?? 0) })}
         </p>
       </Reveal>
@@ -212,7 +216,7 @@ export function ProgressCard({ card, chrome }: Props<'progress'>) {
       </Reveal>
 
       <Reveal step={3} className="mt-6">
-        <p className="mb-2 text-xs font-bold tracking-[0.1em] text-[#0E3B21]">{t('cards.progress.bests')}</p>
+        <p className="mb-2 text-xs font-bold tracking-[0.1em] text-quiet">{t('cards.progress.bests')}</p>
         <div className="grid grid-cols-4 gap-2">
           {pbs.map(([k, v], i) => (
             <Stagger key={k} i={i} step={3} gap={0.3} className="rounded-xl bg-ink px-2.5 py-2.5 text-paper">
@@ -244,6 +248,10 @@ export function MonthCard({ card, chrome }: Props<'month'>) {
   const day = a.busiestDay;
   const dayInMonth = day && Number(day.date.slice(5, 7)) - 1 === month;
   const name = f.month(month);
+  const theme = useCardTheme(THEMES.time);
+  // Le mois en tête ressort en blanc, ou en noir sur une case blanche.
+  const peak = theme.bg === '#F6F4EE' ? '#FF4D3D' : '#F6F4EE';
+  const bar = theme.fg === '#F6F4EE' ? 'rgba(15,15,18,.55)' : '#0F0F12';
 
   return (
     <CardFrame theme={THEMES.time} chrome={chrome}>
@@ -264,7 +272,7 @@ export function MonthCard({ card, chrome }: Props<'month'>) {
         <div role="img" aria-label={t('cards.month.aria')} className="flex h-[200px] items-end gap-[5px]">
           {a.perMonth.map((v, i) => (
             <div key={i} className="flex flex-1 flex-col items-center gap-1.5">
-              <div className="w-full rounded-t-md" style={{ height: `${Math.max(2, (v / max) * 170)}px`, background: i === month ? '#F6F4EE' : '#0F0F12' }} />
+              <div className="w-full rounded-t-md" style={{ height: `${Math.max(2, (v / max) * 170)}px`, background: i === month ? peak : bar }} />
               <span className="text-[10px] font-bold uppercase">{f.month(i).charAt(0)}</span>
             </div>
           ))}
@@ -282,12 +290,13 @@ export function DrillsCard({ card, chrome }: Props<'drills'>) {
   const fav = tr.favoriteDrill!;
   const share = tr.drillSolves / Math.max(1, tr.totalSolves);
   const max = drills[0]?.solves ?? 1;
+  const theme = useCardTheme(THEMES.graphite);
 
   return (
     <CardFrame theme={THEMES.graphite} chrome={chrome}>
       <Eyebrow>{t('cards.drills.eyebrow')}</Eyebrow>
       <Reveal step={1} className="mt-2.5">
-        <Hero size={116} style={{ color: '#FFD23F' }}><CountUp value={share} format={(v) => f.pct(v)} /></Hero>
+        <Hero size={116} style={{ color: theme.accent }}><CountUp value={share} format={(v) => f.pct(v)} /></Hero>
       </Reveal>
       <Reveal step={2}>
         <p className="mt-3 text-[24px] leading-[1.15] font-extrabold [font-stretch:110%]">{t('cards.drills.share')}</p>
@@ -295,7 +304,7 @@ export function DrillsCard({ card, chrome }: Props<'drills'>) {
       </Reveal>
       <Reveal step={3} className="mt-6 flex min-h-0 flex-1 flex-col">
         <p className="mb-2 text-xs font-bold tracking-[0.1em] text-quiet">{t('cards.drills.list')}</p>
-        <ScrollList className="flex-1" fade="#26262D">
+        <ScrollList className="flex-1" fade={theme.bg}>
           <div className="flex flex-col gap-2.5 pb-1">
             {drills.map((d) => (
               <div key={d.key} className="grid grid-cols-[110px_minmax(0,1fr)_auto] items-center gap-3">
@@ -317,13 +326,13 @@ export function MarathonCard({ card, chrome }: Props<'marathon'>) {
   const { t } = useTranslation();
   const f = useFmt();
   const s = card.sitting;
-  const theme = THEMES.travel;
+  const theme = useCardTheme(THEMES.travel);
   const groups = s.groups.slice(0, 4);
   const others = s.groups.slice(4).reduce((n, g) => n + g.solves, 0);
   const max = groups[0]?.solves ?? 1;
   const every = Math.max(1, Math.round(s.durationMs / s.solves / 1000));
   return (
-    <CardFrame theme={theme} chrome={chrome}>
+    <CardFrame theme={THEMES.travel} chrome={chrome}>
       <Eyebrow>{t('cards.marathon.eyebrow')}</Eyebrow>
       <Reveal step={1} className="mt-2.5">
         <Hero size={116}><CountUp value={s.durationMs} format={(v) => (v >= s.durationMs ? f.duration(v) : f.duration(Math.round(v / 60_000) * 60_000))} /></Hero>
@@ -338,8 +347,8 @@ export function MarathonCard({ card, chrome }: Props<'marathon'>) {
           {groups.map((g, i) => (
             <Stagger key={g.key} i={i} step={3} gap={0.2} className="grid grid-cols-[110px_minmax(0,1fr)_auto] items-center gap-3">
               <span className="truncate text-sm font-bold">{g.kind === 'event' ? g.label : cleanName(g.label)}</span>
-              <div className="h-3.5 rounded bg-[rgba(15,15,18,.35)]">
-                <div className="h-full rounded bg-paper" style={{ width: `${Math.max(4, (g.solves / max) * 100)}%` }} />
+              <div className="h-3.5 rounded bg-[rgba(15,15,18,.22)]">
+                <div className="h-full rounded" style={{ width: `${Math.max(4, (g.solves / max) * 100)}%`, background: theme.fg }} />
               </div>
               <span className="w-12 text-right font-mono text-sm">{f.int(g.solves)}</span>
             </Stagger>
