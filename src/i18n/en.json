@@ -491,10 +491,10 @@
     "open": "About and feedback",
     "close": "Close",
     "title": "What is Speedcubing Rewind?",
-    "what": "Your speedcubing year told as a story to share, like a Wrapped: your WCA competitions, your PRs, your community, and if you like, your practice from your timer export (csTimer, Twisty Timer, CubeDesk, CubeTime).",
+    "what": "Your speedcubing year told as a story to share, like a Wrapped.",
     "privacy": "Everything is computed in your browser: your timer export is never sent anywhere. WCA sign-in only gives access to your public profile, and it's cleared when you close the tab.",
     "data": "Results come from the WCA's public data, refreshed every night.",
-    "fan": "A fan project, not affiliated with the World Cube Association.",
+    "fan": "Not affiliated with the World Cube Association.",
     "feedback": "Give feedback",
     "feedbackHint": "A bug, an idea for a card, a wrong number? The form takes a minute."
   }
