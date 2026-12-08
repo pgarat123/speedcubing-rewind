@@ -15,6 +15,31 @@ import { CardColorCtx, VibrateCtx } from './CardFrame';
 const CARD_MS = 12000;
 /** Un appui plus long que ça met en pause au lieu d'avancer. */
 const HOLD_MS = 220;
+/** En dessous, le cube est redessiné à taille réelle (mode léger automatique). */
+const MIN_FPS = 30;
+
+/**
+ * Compte les images affichées pendant une animation. null si la mesure ne
+ * veut rien dire (onglet caché, animation trop courte).
+ */
+function frameMeter(): { stop: () => number | null } {
+  let frames = 0;
+  let hidden = document.hidden;
+  let raf = requestAnimationFrame(function tick() {
+    frames++;
+    hidden ||= document.hidden;
+    raf = requestAnimationFrame(tick);
+  });
+  const t0 = performance.now();
+  return {
+    stop: () => {
+      cancelAnimationFrame(raf);
+      const s = (performance.now() - t0) / 1000;
+      return hidden || s < 0.4 ? null : frames / s;
+    },
+  };
+}
+
 /** Appui long sur le cube de l'intro qui lance l'easter egg. */
 const EGG_MS = 650;
 /** Glissé minimal (px d'écran) pour changer de carte ou fermer. */
@@ -48,7 +73,9 @@ const T = Object.fromEntries(Object.entries({ show: 0.22, out: 1.39, turn: 1.51,
 export default function Player({ cards, onClose, lite = false }: { cards: CardSpec[]; onClose: () => void; lite?: boolean }) {
   const { t } = useTranslation();
   // Cube dessiné 3 fois plus grand (net au zoom), à taille réelle en mode léger.
-  const res = lite ? 1 : 3;
+  // Le zoom rame (vieux téléphone) : le cube repasse à taille réelle pour la suite.
+  const [slow, setSlow] = useState(false);
+  const res = lite || slow ? 1 : 3;
   const vibrate = useCallback((p: number | number[]) => !lite && buzz(p), [lite]);
   const reduce = useReducedMotion();
   const layout = useMemo(() => cubeLayout(cards), [cards]);
@@ -160,7 +187,10 @@ export default function Player({ cards, onClose, lite = false }: { cards: CardSp
         if (A.face >= 0) {
           // Dézoom, puis le cube tourne d'un quart de tour vers l'autre face.
           window.setTimeout(() => vibrate(HAPTICS.turn), T.out * 600);
+          const meter = res > 1 ? frameMeter() : null;
           await Promise.all([cam(atRes(CENTER_CAMERA, res), T.out), tilt(TILT.x, TILT.y, T.out), play(m.turn, 1, T.turn, T.out * 0.6)]);
+          const fps = meter?.stop();
+          if (fps !== undefined && fps !== null && !skipping.current && fps < MIN_FPS) setSlow(true);
         }
         if (B.slot < 0) {
           // Le récap : sa carte se monte sous la scène, et la face se pose sur sa grille.

@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useApp } from '../state/app';
 import { Logo, primaryButton, ScreenFrame } from '../ui/parts';
-import { LiteToggle } from '../ui/LiteToggle';
 
 /**
  * Ouverture d'un lien partagé (/2015DEGL01) : chargement du profil WCA
@@ -35,7 +34,6 @@ export default function Shared() {
           </p>
         )}
       </div>
-      <LiteToggle className="mb-3" />
       <button type="button" className={primaryButton} onClick={exitShared}>
         {t(failed ? 'shared.home' : 'shared.makeYours')}
       </button>

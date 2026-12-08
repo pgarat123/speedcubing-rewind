@@ -6,7 +6,6 @@ import { useApp } from '../state/app';
 import { ArrowRight, Lock } from '../ui/icons';
 import { field, LangToggle, Logo, primaryButton, ScreenFrame, secondaryButton } from '../ui/parts';
 import { AboutButton } from '../ui/About';
-import { LiteToggle } from '../ui/LiteToggle';
 
 /** Format d'un WCA ID : année, 4 lettres, 2 chiffres (2023GARA03). */
 const WCA_ID = /^\d{4}[A-Z]{4}\d{2}$/;
@@ -122,9 +121,8 @@ export default function Home() {
         )}
       </div>
       {!WCA_CLIENT_ID && wca.status === 'off' && <p className="mt-3 text-center text-xs text-[#FFB066]">{t('home.noClientId')}</p>}
-      <LiteToggle className="mt-2" />
 
-      <p className="mt-2 flex items-center justify-center gap-2 text-[13px] text-quiet">
+      <p className="mt-[18px] flex items-center justify-center gap-2 text-[13px] text-quiet">
         <Lock />
         {t('home.privacy')}
       </p>

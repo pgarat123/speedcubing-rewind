@@ -561,8 +561,8 @@
     "makeYours": "Make my own story"
   },
   "lite": {
-    "title": "Lite mode",
-    "hint": "simpler cube, no vibration"
+    "title": "Simpler animations",
+    "hint": "Less detailed cube, no vibration. Turns on by itself if your phone struggles."
   },
   "eggs": {
     "sixSeven": "{{time}} in {{event}} ({{kind}}): six seven!",

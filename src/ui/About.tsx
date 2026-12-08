@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Close, Info } from './icons';
+import { LiteToggle } from './LiteToggle';
 
 export const FEEDBACK_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSfpveKJ9IWcqjlxEt3D9MJJl0k_mdDjq8ciNEIYGAnuLUIq0Q/viewform?usp=dialog';
 
@@ -47,6 +48,7 @@ export function AboutButton() {
             <p className="mt-3 text-[15px] leading-[1.5] text-[#D6D5DC]">{t('about.privacy')}</p>
             <p className="mt-3 text-[15px] leading-[1.5] text-[#D6D5DC]">{t('about.data')}</p>
             <p className="mt-3 text-[13px] leading-[1.5] text-quiet">{t('about.fan')}</p>
+            <LiteToggle className="mt-5" />
             <a
               href={FEEDBACK_URL}
               target="_blank"
