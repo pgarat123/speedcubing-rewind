@@ -4,6 +4,8 @@ import { useApp } from '../../state/app';
 import type { CardSpec } from '../build';
 import { CardFrame, CountUp, FitTitle, Stagger, cleanName, Eyebrow, Hero, Reveal, ScrollList, Spacer, THEMES, useCardTheme, type ChromeProps } from '../CardFrame';
 import { useFmt } from '../fmt';
+import { firstFunny } from '../eggs';
+import { bigOrdinal, EggStamp, FunnyLine } from './eggs';
 
 type Props<K extends CardSpec['id']> = { card: Extract<CardSpec, { id: K }>; chrome: ChromeProps };
 
@@ -53,6 +55,7 @@ export function TrainingCard({ card, chrome }: Props<'training'>) {
       <Reveal step={2}>
         <p className="mt-4 text-[21px] leading-[1.2] font-bold">{t('cards.training.sub', { count: tr.sittings, n: f.int(tr.sittings), chrono: f.duration(tr.chronoMs.total) })}</p>
       </Reveal>
+      {tr.solveMilestone && <EggStamp>{t('eggs.solves', { nth: bigOrdinal(f, tr.solveMilestone.count), date: f.dayDate(tr.solveMilestone.timestamp) })}</EggStamp>}
 
       <Reveal step={3}>
         <p className="mt-[30px] mb-2.5 text-xs font-bold tracking-[0.1em] text-quiet">{t('cards.training.split')}</p>
@@ -197,6 +200,12 @@ export function ProgressCard({ card, chrome }: Props<'progress'>) {
   const first = months[0];
   const last = months[months.length - 1];
 
+  // PB maison en millisecondes : le temps affiché, en centièmes, pour les blagues.
+  const homePbs: { event: string; value: number; ms: number; label: string }[] = [];
+  for (const [k, ms] of [['single', e.single], ['ao5', e.ao5], ['ao12', e.ao12], ['ao100', e.ao100]] as [string, number | null][]) {
+    if (ms !== null) homePbs.push({ event: e.event, value: Math.round(ms / 10), ms, label: k === 'single' ? t('common.single') : k });
+  }
+  const funny = firstFunny(homePbs);
   const pbs: [string, number | null][] = [
     [t('common.single'), e.single],
     ['ao5', e.ao5],
@@ -227,6 +236,7 @@ export function ProgressCard({ card, chrome }: Props<'progress'>) {
         </div>
       </Reveal>
 
+      {funny && <FunnyLine funny={funny.funny} event={e.event} value={f.time(funny.ms)} kind={funny.label} />}
       <Spacer />
       {first && last && first !== last && last.v < first.v && (
         <Reveal step={4}>

@@ -13,6 +13,8 @@ import { groupPrs } from '../prGroups';
 import { cubesEndToEnd } from '../distance';
 import { ChevronRight } from '../../ui/icons';
 import { PuzzleArt } from '../PuzzleArt';
+import { competitionMilestone, firstFunny } from '../eggs';
+import { bigOrdinal, EggStamp, FunnyLine } from './eggs';
 import { CubeLayoutCtx, CubeScene, IDENTITY, INTRO_CAMERA, TILT, useStillCube } from '../CubeScene';
 import type { StaffedCompetition } from '../../lib/wca/staff';
 
@@ -31,6 +33,8 @@ function IntroCube() {
   return (
     <motion.div className="pointer-events-none absolute inset-0" initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6, ease: [0.2, 0.8, 0.2, 1] }}>
       <CubeScene layout={layout} base={IDENTITY} turn={null} m={m} />
+      {/* Appui long sur le cube : easter egg (géré par le lecteur). */}
+      <div data-egg-cube className="pointer-events-auto absolute" style={{ left: 72, top: 98, width: 262, height: 270 }} />
     </motion.div>
   );
 }
@@ -79,6 +83,7 @@ export function CompetitionsCard({ card, chrome }: Props<'competitions'>) {
   const first = comps[0]!;
   const last = comps[n - 1]!;
   const theme = useCardTheme(THEMES.inkComp);
+  const milestone = competitionMilestone(card.career, n);
   return (
     <CardFrame theme={THEMES.inkComp} chrome={chrome}>
       <Eyebrow>{t('cards.competitions.eyebrow')}</Eyebrow>
@@ -87,6 +92,7 @@ export function CompetitionsCard({ card, chrome }: Props<'competitions'>) {
         <Hero size={200} style={{ color: theme.accent }}><CountUp value={n} format={(v) => String(Math.round(v))} /></Hero>
         <p className="mt-1 text-[28px] leading-[1.05] font-extrabold [font-stretch:110%]">{t('cards.competitions.label', { count: n, year: YEAR })}</p>
       </Reveal>
+      {milestone && comps[milestone.index] && <EggStamp>{t('eggs.comps', { nth: bigOrdinal(f, milestone.count), name: comps[milestone.index]!.name })}</EggStamp>}
       <Reveal step={2}>
         <p className="mt-4 text-[22px] leading-[1.2] font-bold">{t('cards.competitions.days', { count: card.season.competitionDays })}</p>
         {card.cmp && (
@@ -313,6 +319,7 @@ export function RecordsCard({ card, chrome }: Props<'records'>) {
   }
 
   const groups = groupPrs(prs, card.mainEvent);
+  const funny = firstFunny(prs);
   return (
     <CardFrame theme={THEMES.record} chrome={chrome}>
       <Eyebrow>{t('cards.records.eyebrow')}</Eyebrow>
@@ -355,6 +362,7 @@ export function RecordsCard({ card, chrome }: Props<'records'>) {
           ))}
         </ScrollList>
       </Reveal>
+      {funny && <FunnyLine funny={funny.funny} event={funny.event} value={f.wca(funny.event, funny.value, funny.kind)} kind={t(`common.${funny.kind}`)} />}
     </CardFrame>
   );
 }

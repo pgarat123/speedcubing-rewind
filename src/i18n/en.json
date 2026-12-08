@@ -542,5 +542,17 @@
   "lite": {
     "title": "Lite mode",
     "hint": "simpler cube, no vibration"
+  },
+  "eggs": {
+    "sixSeven": "{{time}} in {{event}} ({{kind}}): six seven!",
+    "notFound": "{{time}} in {{event}} ({{kind}}): error 404, PR not found… oh wait, there it is.",
+    "sequence": "{{time}} in {{event}} ({{kind}}): {{digits}}… PR!",
+    "justSub_one": "{{time}} in {{event}} ({{kind}}): sub-{{sub}} by {{count}} hundredth.",
+    "justSub_other": "{{time}} in {{event}} ({{kind}}): sub-{{sub}} by {{count}} hundredths.",
+    "round": "{{time}} flat in {{event}} ({{kind}}): nice round number.",
+    "comps": "{{nth}} competition: {{name}}!",
+    "solves": "{{nth}} solve on {{date}}!",
+    "seniority": "{{n}} years, time to celebrate!",
+    "back": "Back to the Rewind"
   }
 }

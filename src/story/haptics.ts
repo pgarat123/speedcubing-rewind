@@ -11,6 +11,12 @@ export const HAPTICS = {
   land: 12,
   /** La face se pose sur la grille du récap. */
   recap: [16, 50, 16, 50, 36],
+  /** Un palier qui se fête (100e compétition…). */
+  party: [30, 40, 30, 40, 90],
+  /** Six seven : l'écran tremble. */
+  shake: [50, 30, 50, 30, 50],
+  /** Le chrono s'arrête. */
+  stop: 40,
 } satisfies Record<string, number | number[]>;
 
 export function buzz(pattern: number | number[]): void {

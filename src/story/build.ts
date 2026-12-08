@@ -41,7 +41,7 @@ export interface RecapTile {
 
 export type CardSpec =
   | { id: 'intro'; name: string; hasWca: boolean; hasTimer: boolean; mainEvent: EventId }
-  | { id: 'competitions'; season: Season; cmp: Comparison | null }
+  | { id: 'competitions'; season: Season; cmp: Comparison | null; career: number }
   | { id: 'seniority'; seniority: Seniority }
   | { id: 'community'; community: Community }
   | { id: 'route'; season: Season; home: StoryInput['home'] }
@@ -81,7 +81,7 @@ export function buildStory(input: StoryInput): CardSpec[] {
 
   if (hasComps && season && wca) {
     const stats = wca.yearStats ?? null;
-    cards.push({ id: 'competitions', season, cmp: stats ? compareCompetitions(stats, season.competitions.length) : null });
+    cards.push({ id: 'competitions', season, cmp: stats ? compareCompetitions(stats, season.competitions.length) : null, career: wca.person.competition_count ?? 0 });
     const seniority = computeSeniority(wca, stats, input.year);
     if (seniority) cards.push({ id: 'seniority', seniority });
     cards.push({ id: 'route', season, home: input.home });

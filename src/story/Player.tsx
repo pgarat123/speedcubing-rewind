@@ -6,14 +6,17 @@ import { CARD_H, CARD_W, StoryHoldCtx, type ChromeProps } from './CardFrame';
 import type { CardSpec } from './build';
 import { renderCard } from './cards';
 import { buzz, HAPTICS } from './haptics';
+import { SpeedSolve } from './SpeedSolve';
 import { cell, cubeLayout, IDENTITY, type Mat, type Turn } from './cube';
 import { atRes, CENTER_CAMERA, coverCamera, CubeLayoutCtx, CubeResCtx, CubeScene, faceCamera, INTRO_CAMERA, TILT, type Camera, type CubeMotion } from './CubeScene';
-import { CardColorCtx } from './CardFrame';
+import { CardColorCtx, VibrateCtx } from './CardFrame';
 
 /** Temps d'affichage d'une carte avant de passer à la suivante (assez pour tout lire). */
 const CARD_MS = 12000;
 /** Un appui plus long que ça met en pause au lieu d'avancer. */
 const HOLD_MS = 220;
+/** Appui long sur le cube de l'intro qui lance l'easter egg. */
+const EGG_MS = 650;
 /** Glissé minimal (px d'écran) pour changer de carte ou fermer. */
 const SWIPE_PX = 40;
 
@@ -66,6 +69,9 @@ export default function Player({ cards, onClose, lite = false }: { cards: CardSp
   const pressAt = useRef(0);
   const pressPos = useRef({ x: 0, y: 0 });
   const holdTimer = useRef<number | undefined>(undefined);
+  // Easter egg : appui long sur le cube de l'intro.
+  const [egg, setEgg] = useState(false);
+  const eggTimer = useRef<number | undefined>(undefined);
   const total = cards.length;
 
   // Scène du cube : visible seulement pendant un changement de face.
@@ -222,6 +228,10 @@ export default function Player({ cards, onClose, lite = false }: { cards: CardSp
   useEffect(() => {
     const onVis = () => setHidden(document.hidden);
     const onKey = (e: KeyboardEvent) => {
+      if (egg) {
+        if (e.key === 'Escape') setEgg(false);
+        return;
+      }
       if (e.key === 'ArrowRight' || e.key === ' ') {
         e.preventDefault();
         next();
@@ -234,16 +244,26 @@ export default function Player({ cards, onClose, lite = false }: { cards: CardSp
       document.removeEventListener('visibilitychange', onVis);
       window.removeEventListener('keydown', onKey);
     };
-  }, [next, prev, onClose]);
+  }, [next, prev, onClose, egg]);
 
   const onPointerDown = (e: PointerEvent) => {
-    if ((e.target as HTMLElement).closest('button, a, select, input')) return;
+    if (egg || (e.target as HTMLElement).closest('button, a, select, input')) return;
+    if ((e.target as HTMLElement).closest('[data-egg-cube]')) {
+      eggTimer.current = window.setTimeout(() => {
+        // L'appui devient l'easter egg : ni pause, ni carte suivante au relâchement.
+        window.clearTimeout(holdTimer.current);
+        pressAt.current = 0;
+        setHeld(false);
+        setEgg(true);
+      }, EGG_MS);
+    }
     pressAt.current = Date.now();
     pressPos.current = { x: e.clientX, y: e.clientY };
     holdTimer.current = window.setTimeout(() => setHeld(true), HOLD_MS);
   };
   const onPointerUp = (e: PointerEvent) => {
     window.clearTimeout(holdTimer.current);
+    window.clearTimeout(eggTimer.current);
     if (!pressAt.current) return;
     const wasHold = Date.now() - pressAt.current >= HOLD_MS;
     pressAt.current = 0;
@@ -270,7 +290,7 @@ export default function Player({ cards, onClose, lite = false }: { cards: CardSp
   const chrome: ChromeProps = {
     index,
     total,
-    paused: held || hidden || scrolling || scene !== null,
+    paused: held || hidden || scrolling || scene !== null || egg,
     durationMs: isLast ? null : CARD_MS,
     onDone: () => advanceFrom(index),
     onClose,
@@ -286,6 +306,7 @@ export default function Player({ cards, onClose, lite = false }: { cards: CardSp
         onPointerUp={onPointerUp}
         onPointerCancel={() => {
           window.clearTimeout(holdTimer.current);
+          window.clearTimeout(eggTimer.current);
           pressAt.current = 0;
           setHeld(false);
         }}
@@ -311,11 +332,13 @@ export default function Player({ cards, onClose, lite = false }: { cards: CardSp
                 aria-live="polite"
               >
                 <StoryHoldCtx.Provider value={hold}>
+                  <VibrateCtx.Provider value={vibrate}>
                   <CardColorCtx.Provider value={layout.colorOf(index)}>
                   <CardBoundary resetKey={index} onError={() => (index < total - 1 ? advanceFrom(index) : onClose())}>
                     {renderCard(cards[index]!, chrome)}
                   </CardBoundary>
                   </CardColorCtx.Provider>
+                  </VibrateCtx.Provider>
                 </StoryHoldCtx.Provider>
               </motion.div>
             </AnimatePresence>
@@ -326,6 +349,7 @@ export default function Player({ cards, onClose, lite = false }: { cards: CardSp
             </motion.div>
           )}
           </CubeResCtx.Provider>
+          {egg && <SpeedSolve onClose={() => setEgg(false)} vibrate={vibrate} />}
         </div>
       </div>
       {/* Navigation explicite pour le clavier et les lecteurs d'écran (les zones de tap ne sont pas focusables). */}

@@ -4,6 +4,8 @@ import type { CardSpec, SeniorityFact } from '../build';
 import { CardFrame, CountUp, Eyebrow, Hero, Reveal, ScrollList, Spacer, Stagger, THEMES, useCardTheme, type ChromeProps } from '../CardFrame';
 import { useFmt, type Fmt } from '../fmt';
 import type { TFunction } from 'i18next';
+import { isRoundSeniority } from '../eggs';
+import { EggStamp } from './eggs';
 
 type Props<K extends CardSpec['id']> = { card: Extract<CardSpec, { id: K }>; chrome: ChromeProps };
 
@@ -42,6 +44,7 @@ export function SeniorityCard({ card, chrome }: Props<'seniority'>) {
         </Hero>
         <p className="mt-1 text-[28px] leading-[1.05] font-extrabold [font-stretch:110%]">{t(fresh ? 'cards.seniority.firstLabel' : 'cards.seniority.label', { count: s.seasons })}</p>
       </Reveal>
+      {isRoundSeniority(s.seasons) && <EggStamp>{t('eggs.seniority', { n: s.seasons })}</EggStamp>}
       <Reveal step={2}>
         <p className="mt-3 text-[17px] leading-[1.3] font-bold">
           {s.first ? t('cards.seniority.since', { name: s.first.name, date: f.date(s.first.date) }) : t('cards.seniority.sinceYear', { year: s.startYear })}

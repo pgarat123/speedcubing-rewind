@@ -75,3 +75,15 @@ describe('la story en cube', () => {
     expect(f.y).toBeCloseTo(40);
   });
 });
+
+describe('easter egg : la résolution en 2.51', async () => {
+  const { applyMove, cubeStickers, invertMoves, parseMoves, SCRAMBLE } = await import('../src/story/cube');
+  it('défaire le mélange rend un cube résolu', () => {
+    const s = cubeStickers();
+    for (const m of invertMoves(parseMoves(SCRAMBLE))) applyMove(s, m);
+    const solved = cubeStickers('');
+    const sig = (x: typeof s) => x.map((k) => `${k.p}|${k.n}|${k.c}`).sort();
+    expect(sig(s)).toEqual(sig(solved));
+    expect(invertMoves(parseMoves("R U' F2"))).toEqual([{ face: 'F', turns: 2 }, { face: 'U', turns: 1 }, { face: 'R', turns: 3 }]);
+  });
+});

@@ -552,5 +552,17 @@
   "lite": {
     "title": "Mode léger",
     "hint": "cube simplifié, sans vibrations"
+  },
+  "eggs": {
+    "sixSeven": "{{time}} en {{event}} ({{kind}}) : six seven !",
+    "notFound": "{{time}} en {{event}} ({{kind}}) : erreur 404, PR introuvable… ah si, le voilà.",
+    "sequence": "{{time}} en {{event}} ({{kind}}) : {{digits}}… PR !",
+    "justSub_one": "{{time}} en {{event}} ({{kind}}) : sub-{{sub}} à {{count}} centième près.",
+    "justSub_other": "{{time}} en {{event}} ({{kind}}) : sub-{{sub}} à {{count}} centièmes près.",
+    "round": "{{time}} pile en {{event}} ({{kind}}) : le compte est rond.",
+    "comps": "{{nth}} compétition : {{name}} !",
+    "solves": "{{nth}} solve le {{date}} !",
+    "seniority": "{{n}} ans, ça se fête !",
+    "back": "Retour au Rewind"
   }
 }

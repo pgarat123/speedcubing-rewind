@@ -34,6 +34,9 @@ export const THEMES = {
 const ThemeCtx = createContext<Theme>(THEMES.ink);
 export const useTheme = () => useContext(ThemeCtx);
 
+/** Vibration de la story (sans effet en mode léger). */
+export const VibrateCtx = createContext<(pattern: number | number[]) => void>(() => undefined);
+
 /** Couleur de la case du cube de la carte affichée : elle devient son fond. */
 export const CardColorCtx = createContext<string | null>(null);
 /** Thème de chaque couleur de case (texte foncé, sauf sur le bleu). */
@@ -77,6 +80,7 @@ export function CardFrame({ theme: own, chrome, children, cardRef }: { theme: Th
     <ThemeCtx.Provider value={theme}>
       <div
         ref={ref}
+        data-card
         className="relative flex flex-col overflow-hidden px-7 pt-[76px] pb-7"
         // --color-quiet : le texte secondaire suit le fond (les encadrés sombres le remettent en gris clair).
         style={{ width: CARD_W, height: CARD_H, background: theme.bg, color: theme.fg, '--color-quiet': theme.quiet } as CSSProperties}

@@ -4,6 +4,9 @@ import { effectiveMs, type Solve, type TimerExport, type TimerSession } from '..
 import { computeActivity, type Activity } from './activity';
 import { bestAverage, bestSingle, meanOf, type Time } from './averages';
 
+/** Paliers de solves qui se fêtent. */
+export const SOLVE_MILESTONES = [10_000, 20_000, 30_000, 50_000, 100_000];
+
 /** Deux solves espacés de moins de 5 min appartiennent à la même séance. */
 export const PRACTICE_GAP_MS = 5 * 60_000;
 /** Un solve plus de 10 fois plus long que la médiane de sa session est un oubli de chrono. */
@@ -55,6 +58,8 @@ export interface TrainingStats {
   activity: Activity;
   /** Plus longue séance : solves sans pause de 5 min ou plus. */
   longestSitting: Sitting | null;
+  /** Plus haut palier de solves atteint dans l'année (10 000e…), et quand. */
+  solveMilestone: { count: number; timestamp: number } | null;
 }
 
 /** Une séance d'entraînement d'affilée (pauses de moins de 5 min). */
@@ -132,6 +137,10 @@ export function computeTrainingStats(
     favoriteDrill: [...drillGroups].sort((a, b) => b.solves - a.solves)[0] ?? null,
     activity: computeActivity(tagged.map((t) => t.solve.timestamp)),
     longestSitting: longestSitting(tagged),
+    solveMilestone: (() => {
+      const m = SOLVE_MILESTONES.filter((x) => x <= tagged.length).pop();
+      return m ? { count: m, timestamp: tagged[m - 1]!.solve.timestamp } : null;
+    })(),
   };
 }
 

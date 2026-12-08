@@ -21,10 +21,10 @@ export const STICKER_COLORS = {
   B: '#2457E6',
   G: '#21C16B',
 } as const;
-type ColorKey = keyof typeof STICKER_COLORS;
+export type ColorKey = keyof typeof STICKER_COLORS;
 
 export type FaceId = 'U' | 'D' | 'F' | 'B' | 'R' | 'L';
-type Vec = [number, number, number];
+export type Vec = [number, number, number];
 /** Matrice de rotation 3 × 3 (lignes), appliquée aux vecteurs colonnes. */
 export type Mat = [Vec, Vec, Vec];
 
@@ -45,19 +45,53 @@ const apply = (m: Mat, v: Vec): Vec => [0, 1, 2].map((i) => m[i]![0] * v[0] + m[
 export const mul = (a: Mat, b: Mat): Mat => [0, 1, 2].map((i) => [0, 1, 2].map((j) => a[i]![0] * b[0]![j]! + a[i]![1] * b[1]![j]! + a[i]![2] * b[2]![j]!)) as Mat;
 const key = (p: Vec, n: Vec) => `${p.join(',')}|${n.join(',')}`;
 
-/** Quart de tour horaire de chaque face, vue de l'extérieur : axe, couche, rotation. */
-const MOVES: Record<FaceId, [number, number, Mat]> = {
-  U: [1, -1, rot('y', -90)],
-  D: [1, 1, rot('y', 90)],
-  R: [0, 1, rot('x', 90)],
-  L: [0, -1, rot('x', -90)],
-  F: [2, 1, rot('z', 90)],
-  B: [2, -1, rot('z', -90)],
+/** Quart de tour horaire de chaque face, vue de l'extérieur : axe de rotation (CSS), couche, angle. */
+export const MOVE_SPEC: Record<FaceId, { axis: 'x' | 'y' | 'z'; index: 0 | 1 | 2; layer: number; deg: number }> = {
+  U: { axis: 'y', index: 1, layer: -1, deg: -90 },
+  D: { axis: 'y', index: 1, layer: 1, deg: 90 },
+  R: { axis: 'x', index: 0, layer: 1, deg: 90 },
+  L: { axis: 'x', index: 0, layer: -1, deg: -90 },
+  F: { axis: 'z', index: 2, layer: 1, deg: 90 },
+  B: { axis: 'z', index: 2, layer: -1, deg: -90 },
 };
 
-/** Couleur de chaque sticker du cube après le mélange, par position et normale. */
-export function scrambledCube(scramble = SCRAMBLE): Map<string, ColorKey> {
-  const stickers: { p: Vec; n: Vec; c: ColorKey }[] = [];
+export interface Sticker {
+  p: Vec;
+  n: Vec;
+  c: ColorKey;
+}
+
+/** Un mouvement : face, et nombre de quarts de tour horaires (1, 2 ou 3 = prime). */
+export interface Move {
+  face: FaceId;
+  turns: 1 | 2 | 3;
+}
+
+export function parseMoves(alg: string): Move[] {
+  return alg
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((mv) => ({ face: mv[0] as FaceId, turns: mv.endsWith('2') ? 2 : mv.endsWith("'") ? 3 : 1 }));
+}
+
+/** L'inverse d'une suite de mouvements : elle défait le mélange. */
+export const invertMoves = (moves: readonly Move[]): Move[] => [...moves].reverse().map((m) => ({ face: m.face, turns: (4 - m.turns) as Move['turns'] }));
+
+/** Applique un mouvement aux stickers (en place). */
+export function applyMove(stickers: Sticker[], move: Move): void {
+  const spec = MOVE_SPEC[move.face];
+  const m = rot(spec.axis, spec.deg * move.turns);
+  for (const s of stickers) {
+    if (s.p[spec.index] !== spec.layer) continue;
+    s.p = apply(m, s.p);
+    s.n = apply(m, s.n);
+  }
+}
+
+/** Les 54 stickers d'un cube résolu (orientation WCA), puis mélangé. */
+export function cubeStickers(scramble = SCRAMBLE): Sticker[] {
+  const stickers: Sticker[] = [];
   for (const f of Object.keys(NORMALS) as FaceId[]) {
     const n = NORMALS[f];
     const ax = n.findIndex((v) => v !== 0);
@@ -72,18 +106,18 @@ export function scrambledCube(scramble = SCRAMBLE): Map<string, ColorKey> {
       }
     }
   }
-  for (const mv of scramble.trim().split(/\s+/).filter(Boolean)) {
-    const [axis, layer, m] = MOVES[mv[0] as FaceId];
-    const turns = mv.endsWith('2') ? 2 : mv.endsWith("'") ? 3 : 1;
-    for (let k = 0; k < turns; k++) {
-      for (const s of stickers) {
-        if (s.p[axis] !== layer) continue;
-        s.p = apply(m, s.p);
-        s.n = apply(m, s.n);
-      }
-    }
-  }
-  return new Map(stickers.map((s) => [key(s.p, s.n), s.c]));
+  for (const mv of parseMoves(scramble)) applyMove(stickers, mv);
+  return stickers;
+}
+
+/** Couleur de chaque sticker du cube après le mélange, par position et normale. */
+export function scrambledCube(scramble = SCRAMBLE): Map<string, ColorKey> {
+  return new Map(cubeStickers(scramble).map((s) => [key(s.p, s.n), s.c]));
+}
+
+/** La face vers laquelle pointe une normale. */
+export function faceOf(n: Vec): FaceId {
+  return (Object.keys(NORMALS) as FaceId[]).find((f) => NORMALS[f].every((v, i) => v === n[i]))!;
 }
 
 /** Rotation qui place chaque face devant, telle que la scène 3D la dessine. */
