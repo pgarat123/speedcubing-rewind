@@ -170,3 +170,22 @@ describe('PR le plus ancien', async () => {
     expect(monthsSince('2025-12-20', now)).toBe(11);
   });
 });
+
+describe('année off (profil WCA sans compétition dans l’année)', async () => {
+  const { buildStory } = await import('../src/story/build');
+  it('raconte la carrière : carte année off, PR le plus solide, récap en chiffres de carrière', () => {
+    const wca = {
+      person: { person: { wca_id: '2007VALK01', name: 'Mats Valk' }, competition_count: 158, medals: { total: 120 }, records: { total: 9 }, personal_records: { '333': {}, '444': {}, '555': {} } },
+      results: [],
+      competitions: new Map(),
+      staff: [],
+      lastCompetition: { id: 'X2024', name: 'X 2024', date: '2024-05-12' },
+      oldestPr: { event: '333', kind: 'single', value: 455, competitionId: 'Z2016', thisYearBest: null, competition: { id: 'Z2016', name: 'Z 2016', date: '2016-11-05' } },
+    } as unknown as WcaData;
+    const cards = buildStory({ name: 'Mats', wca, season: null, training: null, cross: null, home: null, mainEvent: '333', year: 2026 });
+    expect(cards.map((c) => c.id)).toEqual(['intro', 'offYear', 'oldestPr', 'recap']);
+    expect(cards[0]).toMatchObject({ offYear: true });
+    const recap = cards.at(-1) as Extract<(typeof cards)[number], { id: 'recap' }>;
+    expect(recap.tiles.map((t) => [t.key, t.value])).toEqual([['careerComps', 158], ['careerEvents', 3], ['careerMedals', 120]]);
+  });
+});

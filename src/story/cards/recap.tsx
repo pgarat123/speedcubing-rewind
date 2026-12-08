@@ -86,6 +86,9 @@ const TILE_COLORS: Record<RecapTile['key'], string> = {
   longest: '#FFD23F',
   countries: '#2457E6',
   officialSolves: '#FF4D3D',
+  careerComps: '#FF4D3D',
+  careerEvents: '#FFD23F',
+  careerMedals: '#21C16B',
 };
 const LIGHT_TEXT = new Set(['#0F0F12', '#2457E6', '#26262D']);
 

@@ -168,3 +168,36 @@ export function OldestPrCard({ card, chrome }: Props<'oldestPr'>) {
     </CardFrame>
   );
 }
+
+/** Pas de compétition dans l'année : la dernière, et la carrière. */
+export function OffYearCard({ card, chrome }: Props<'offYear'>) {
+  const { t } = useTranslation();
+  const f = useFmt();
+  const theme = useCardTheme(THEMES.graphite);
+  const ago = card.last ? yearsSince(card.last.date) : 0;
+  return (
+    <CardFrame theme={THEMES.graphite} chrome={chrome}>
+      <Eyebrow>
+        <span style={{ color: theme.accent }}>{t('cards.offYear.eyebrow', { year: card.year })}</span>
+      </Eyebrow>
+      <Reveal step={1}>
+        <p className="mt-3 text-[56px] leading-[.92] font-black tracking-[-0.03em] [font-stretch:125%]" style={{ color: theme.accent }}>{t('cards.offYear.title')}</p>
+        <p className="mt-4 text-[22px] leading-[1.2] font-bold">{t('cards.offYear.none', { year: card.year })}</p>
+      </Reveal>
+      {card.last && (
+        <Reveal step={2}>
+          <p className="mt-5 text-[17px] leading-[1.35] font-semibold">
+            {ago >= 1 ? t('cards.offYear.last', { name: card.last.name, date: f.fullDate(card.last.date), count: ago }) : t('cards.offYear.lastRecent', { name: card.last.name, date: f.fullDate(card.last.date) })}
+          </p>
+        </Reveal>
+      )}
+      <Spacer />
+      <Reveal step={3}>
+        <p className="m-0 rounded-[14px] bg-ink px-4 py-3.5 text-base leading-[1.35] font-semibold">
+          {t(card.records > 0 ? 'cards.offYear.careerRecords' : 'cards.offYear.career', { comps: f.int(card.comps), medals: f.int(card.medals), records: f.int(card.records), count: card.comps })}
+        </p>
+        <p className="mt-3 mb-0 text-[15px] font-bold">{t('cards.offYear.next', { next: card.year + 1 })}</p>
+      </Reveal>
+    </CardFrame>
+  );
+}

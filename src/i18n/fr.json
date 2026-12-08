@@ -146,7 +146,8 @@
       "titleAnon": "Voici ton année de speedcubing.",
       "both": "Tes compétitions WCA et tes sessions de timer, du 1er janvier à aujourd'hui.",
       "wca": "Tes compétitions WCA, du 1er janvier à aujourd'hui.",
-      "timer": "Tes sessions de timer, du 1er janvier à aujourd'hui."
+      "timer": "Tes sessions de timer, du 1er janvier à aujourd'hui.",
+      "off": "Pas de compétition WCA cette année : retour sur ta carrière."
     },
     "competitions": {
       "eyebrow": "TES COMPÉTITIONS",
@@ -358,7 +359,13 @@
         "events_other": "épreuves",
         "best": "mondial en {{event}}",
         "staff_one": "compétition en coulisses",
-        "staff_other": "compétitions en coulisses"
+        "staff_other": "compétitions en coulisses",
+        "careerComps_one": "compétition en carrière",
+        "careerComps_other": "compétitions en carrière",
+        "careerEvents_one": "épreuve pratiquée",
+        "careerEvents_other": "épreuves pratiquées",
+        "careerMedals_one": "médaille en carrière",
+        "careerMedals_other": "médailles en carrière"
       },
       "share": "Partager",
       "image": "Image",
@@ -512,6 +519,19 @@
       "none": "Pas de tentative en {{year}} : à toi de jouer en {{next}}.",
       "months_one": "{{count}} mois",
       "months_other": "{{count}} mois"
+    },
+    "offYear": {
+      "eyebrow": "TON ANNÉE {{year}}",
+      "title": "Année off.",
+      "none": "Pas de compétition WCA en {{year}}.",
+      "last_one": "Ta dernière : {{name}}, le {{date}}, il y a {{count}} an.",
+      "last_other": "Ta dernière : {{name}}, le {{date}}, il y a {{count}} ans.",
+      "lastRecent": "Ta dernière : {{name}}, le {{date}}.",
+      "career_one": "{{comps}} compétition et {{medals}} médailles au compteur.",
+      "career_other": "{{comps}} compétitions et {{medals}} médailles au compteur.",
+      "careerRecords_one": "{{comps}} compétition, {{medals}} médailles et {{records}} records au compteur.",
+      "careerRecords_other": "{{comps}} compétitions, {{medals}} médailles et {{records}} records au compteur.",
+      "next": "Le cube t'attend en {{next}}."
     }
   },
   "editor": {

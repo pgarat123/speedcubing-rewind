@@ -42,7 +42,7 @@ function IntroCube() {
 export function IntroCard({ card, chrome }: Props<'intro'>) {
   const { t } = useTranslation();
   const layout = useContext(CubeLayoutCtx);
-  const sources = card.hasWca && card.hasTimer ? 'both' : card.hasWca ? 'wca' : 'timer';
+  const sources = card.hasWca && card.hasTimer ? 'both' : card.hasWca ? 'wca' : card.offYear && !card.hasTimer ? 'off' : 'timer';
   return (
     <CardFrame theme={THEMES.ink} chrome={chrome}>
       {/* Le cube de la story : chaque face est un chapitre, chaque case une carte. */}

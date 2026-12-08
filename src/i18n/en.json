@@ -146,7 +146,8 @@
       "titleAnon": "Here's your year in speedcubing.",
       "both": "Your WCA competitions and timer sessions, from January 1 to today.",
       "wca": "Your WCA competitions, from January 1 to today.",
-      "timer": "Your timer sessions, from January 1 to today."
+      "timer": "Your timer sessions, from January 1 to today.",
+      "off": "No WCA competition this year: a look back at your career."
     },
     "competitions": {
       "eyebrow": "YOUR COMPETITIONS",
@@ -354,7 +355,13 @@
         "events_other": "events",
         "best": "worldwide in {{event}}",
         "staff_one": "competition behind the scenes",
-        "staff_other": "competitions behind the scenes"
+        "staff_other": "competitions behind the scenes",
+        "careerComps_one": "competition in your career",
+        "careerComps_other": "competitions in your career",
+        "careerEvents_one": "event tried",
+        "careerEvents_other": "events tried",
+        "careerMedals_one": "career medal",
+        "careerMedals_other": "career medals"
       },
       "share": "Share",
       "image": "Image",
@@ -502,6 +509,19 @@
       "none": "No attempt in {{year}}: your move in {{next}}.",
       "months_one": "{{count}} month",
       "months_other": "{{count}} months"
+    },
+    "offYear": {
+      "eyebrow": "YOUR {{year}}",
+      "title": "Year off.",
+      "none": "No WCA competition in {{year}}.",
+      "last_one": "Your last one: {{name}}, on {{date}}, {{count}} year ago.",
+      "last_other": "Your last one: {{name}}, on {{date}}, {{count}} years ago.",
+      "lastRecent": "Your last one: {{name}}, on {{date}}.",
+      "career_one": "{{comps}} competition and {{medals}} medals so far.",
+      "career_other": "{{comps}} competitions and {{medals}} medals so far.",
+      "careerRecords_one": "{{comps}} competition, {{medals}} medals and {{records}} records so far.",
+      "careerRecords_other": "{{comps}} competitions, {{medals}} medals and {{records}} records so far.",
+      "next": "The cube is waiting for you in {{next}}."
     }
   },
   "editor": {

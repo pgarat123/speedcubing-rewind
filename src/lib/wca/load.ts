@@ -25,6 +25,8 @@ export interface WcaData {
   yearStats?: YearStatsFile | null;
   /** Toute première compétition, datée si possible. */
   firstCompetition?: { id: string; name: string; date: string } | null;
+  /** Dernière compétition, chargée seulement sans compétition dans l'année (année off). */
+  lastCompetition?: { id: string; name: string; date: string } | null;
   /** PR le plus ancien encore debout, avec la compétition où il a été établi. */
   oldestPr?: (OldestPr & { competition: { id: string; name: string; date: string } }) | null;
 }

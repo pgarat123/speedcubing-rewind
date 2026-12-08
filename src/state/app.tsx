@@ -158,13 +158,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
             );
       };
       const oldest = findOldestPr(data.results, data.person.personal_records ?? {}, YEAR);
-      const [lists, firstCompetition, oldestPr] = await Promise.all([
+      // Année off : la dernière compétition, pour la raconter.
+      const lastId = yearIds.length === 0 ? data.results[data.results.length - 1]?.competition_id : undefined;
+      const [lists, firstCompetition, oldestPr, lastCompetition] = await Promise.all([
         loadCompetitorLists(yearIds, YEAR),
         firstId ? competitionOf(firstId) : null,
         oldest ? competitionOf(oldest.competitionId).then((competition) => ({ ...oldest, competition })) : null,
+        lastId ? competitionOf(lastId) : null,
       ]);
       const community = computeCommunity(lists, data.person.person.wca_id);
-      setWca({ status: 'ready', me, data: { ...data, percentiles, staff, yearStats, community, firstCompetition, oldestPr } });
+      setWca({ status: 'ready', me, data: { ...data, percentiles, staff, yearStats, community, firstCompetition, oldestPr, lastCompetition } });
     } catch (e) {
       setWca({ status: 'error', message: e instanceof Error ? e.message : String(e), notFound: e instanceof WcaApiError && e.status === 404 });
     }

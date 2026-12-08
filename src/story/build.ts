@@ -33,14 +33,15 @@ export interface StoryInput {
 
 
 export interface RecapTile {
-  key: 'competitions' | 'prs' | 'staff' | 'best' | 'wins' | 'km' | 'events' | 'practice' | 'solves' | 'single' | 'average' | 'activeDays' | 'streak' | 'longest' | 'countries' | 'officialSolves';
+  key: 'competitions' | 'prs' | 'staff' | 'best' | 'wins' | 'km' | 'events' | 'practice' | 'solves' | 'single' | 'average' | 'activeDays' | 'streak' | 'longest' | 'countries' | 'officialSolves' | 'careerComps' | 'careerEvents' | 'careerMedals';
   value: number;
   event?: string;
   avgSize?: 5 | 12 | 100;
 }
 
 export type CardSpec =
-  | { id: 'intro'; name: string; hasWca: boolean; hasTimer: boolean; mainEvent: EventId }
+  | { id: 'intro'; name: string; hasWca: boolean; hasTimer: boolean; mainEvent: EventId; offYear?: boolean }
+  | { id: 'offYear'; last: { id: string; name: string; date: string } | null; comps: number; medals: number; records: number; year: number }
   | { id: 'competitions'; season: Season; cmp: Comparison | null; career: number }
   | { id: 'seniority'; seniority: Seniority }
   | { id: 'community'; community: Community }
@@ -75,7 +76,9 @@ export function buildStory(input: StoryInput): CardSpec[] {
   const { season, training, wca, cross } = input;
   const hasComps = Boolean(season && wca && season.competitions.length > 0);
   const hasTimer = Boolean(training && training.totalSolves > 0);
-  const cards: CardSpec[] = [{ id: 'intro', name: input.name, hasWca: hasComps, hasTimer, mainEvent: input.mainEvent }];
+  // Profil WCA sans compétition dans l'année : on raconte la carrière.
+  const offYear = Boolean(wca && !hasComps);
+  const cards: CardSpec[] = [{ id: 'intro', name: input.name, hasWca: hasComps, hasTimer, mainEvent: input.mainEvent, offYear }];
   const staff = wca?.staff ?? [];
   const style = hasComps && season && wca ? computeStyle(season, wca.results, wca.person, wca.percentiles) : null;
 
@@ -99,8 +102,14 @@ export function buildStory(input: StoryInput): CardSpec[] {
     if (season.highlight) cards.push({ id: 'highlight', season, wca, tally: tallyOf(season, wca) });
   }
 
+  if (offYear && wca) {
+    const p = wca.person;
+    cards.push({ id: 'offYear', last: wca.lastCompetition ?? null, comps: p.competition_count ?? 0, medals: p.medals?.total ?? 0, records: p.records?.total ?? 0, year: input.year });
+  }
   // Orga ou délégation sans avoir concouru dans l'année : la carte compte quand même.
   if (!hasComps && staff.length) cards.push({ id: 'staff', staff });
+  // Ses PR, eux, tiennent toujours.
+  if (offYear && wca?.oldestPr) cards.push({ id: 'oldestPr', pr: wca.oldestPr, year: input.year });
 
   if (hasTimer && training) {
     cards.push({ id: 'training', training });
@@ -297,6 +306,12 @@ function recapTiles(training: TrainingStats | null, season: Season | null, wca: 
   }
   // Les deux : 4 tuiles compétition (dont victoires ou km), 5 d'entraînement.
   const tiles = wcaTiles.length && timerTiles.length ? [...wcaTiles.slice(0, 2), ...timerTiles.slice(0, 4), wcaTiles[2]!, ...timerTiles.slice(4, 6), ...wcaTiles.slice(3)] : [...wcaTiles, ...timerTiles];
+  // Année off, sans timer : les chiffres de la carrière.
+  if (!tiles.length && wca) {
+    const p = wca.person;
+    tiles.push({ key: 'careerComps', value: p.competition_count ?? 0 }, { key: 'careerEvents', value: Object.keys(p.personal_records ?? {}).length });
+    tiles.push({ key: 'careerMedals', value: p.medals?.total ?? 0 });
+  }
   const n = Math.min(9, tiles.length - (tiles.length % 3));
   return tiles.slice(0, Math.max(n, Math.min(3, tiles.length)));
 }
@@ -316,6 +331,7 @@ const CHAPTERS: Record<CardSpec['id'], string> = {
   events: 'results',
   records: 'results',
   oldestPr: 'results',
+  offYear: 'comps',
   jump: 'results',
   highlight: 'results',
   training: 'training',
