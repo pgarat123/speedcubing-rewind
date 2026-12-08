@@ -2,9 +2,11 @@
 
 Your year in speedcubing, as a story you can share. Sign in with your WCA account, or just enter your WCA ID, to replay your competitions and the PRs you broke, drop your csTimer export to see how you practiced, and get insights that cross both (home average vs competition average, prep before a PR...).
 
-Status: v1.2, December 2026.
+Status: v1.3, December 2026.
 
 Share a story with a link: `speedcubing-rewind.vercel.app/<WCA ID>` opens the WCA story of that competitor (public data only, no sign-in). The recap can be exported as a 9:16 story or a 1:1 square.
+
+The story is a Rubik's Cube scrambled with the 2.51 world record scramble: each chapter is a face, each card a sticker, and the camera dives into a sticker to open its card.
 
 ## Privacy
 
