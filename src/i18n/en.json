@@ -156,7 +156,10 @@
       "days_other": "{{count}} days on site.",
       "first": "First",
       "last": "Last",
-      "only": "Your competition"
+      "only": "Your competition",
+      "cmp": "The average {{year}} competitor: {{mean}}.",
+      "more": "You did more than {{pct}} of them.",
+      "cmpOne": "Like {{pct}} of {{year}} competitors, just one this year."
     },
     "route": {
       "eyebrow": "ON THE ROAD",
@@ -254,6 +257,12 @@
         "SAR": "South American",
         "AfR": "African",
         "OcR": "Oceanian"
+      },
+      "year": "YOUR YEAR",
+      "medal": {
+        "gold": "{{count}} gold",
+        "silver": "{{count}} silver",
+        "bronze": "{{count}} bronze"
       }
     },
     "training": {
@@ -439,6 +448,42 @@
       },
       "people": "{{n}} competitors welcomed.",
       "competitors": "{{count}} competitors"
+    },
+    "seniority": {
+      "eyebrow": "YOUR SENIORITY",
+      "label_one": "season of competing.",
+      "label_other": "seasons of competing.",
+      "firstBig": "1st",
+      "firstLabel": "season of competing. Welcome!",
+      "since": "It all started at {{name}}, on {{date}}.",
+      "sinceYear": "It all started in {{year}}.",
+      "cmp": "The average {{year}} competitor: {{mean}} seasons.",
+      "before": "You started before {{pct}} of them.",
+      "facts": "BACK WHEN YOU STARTED",
+      "factsFresh": "YOUR FIRST YEAR",
+      "fact": {
+        "unborn": "{{name}}, who holds the 3x3 world record ({{value}}), wasn't even born yet.",
+        "notYet": "{{name}}, who holds the 3x3 world record ({{value}}), hadn't been to a single competition yet.",
+        "wr": "The 3x3 world record was {{value}} ({{name}}). Today: {{now}}.",
+        "scene": "In {{year}}: {{comps}} competitions and {{people}} competitors worldwide. In {{now}}: {{compsNow}} and {{peopleNow}}.",
+        "newcomer": "Like you, {{pct}} of {{year}} competitors were in their first season.",
+        "wrFell": "Great year to start: the 3x3 world record fell to {{value}} ({{name}})."
+      }
+    },
+    "community": {
+      "eyebrow": "YOUR COMMUNITY",
+      "met_one": "cuber met",
+      "met_other": "cubers met",
+      "countries_one": "from {{count}} country.",
+      "countries_other": "from {{count}} countries.",
+      "repeat_one": "{{n}} was at several of your competitions.",
+      "repeat_other": "{{n}} were at several of your competitions.",
+      "partners": "YOUR COMPETITION BUDDIES",
+      "shared": "{{n}}/{{total}} comps",
+      "always_one": "{{names}} was at every one of your {{total}} competitions.",
+      "always_other": "{{names}} were at every one of your {{total}} competitions.",
+      "others_one": "{{count}} other",
+      "others_other": "{{count}} others"
     }
   },
   "editor": {

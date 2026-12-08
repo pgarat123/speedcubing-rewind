@@ -46,10 +46,29 @@ export interface PercentileJump {
   gain: number;
 }
 
+/**
+ * Plusieurs PR dans la même épreuve et le même type comptent pour une seule
+ * progression, du PR d'avant le premier jusqu'au dernier (2x2 single : du top
+ * 39 % au top 14 %, pas deux lignes). Un premier résultat suivi d'autres PR
+ * part de ce premier résultat. Les PR arrivent dans l'ordre chronologique.
+ */
+export function mergePrs(prs: readonly PrBroken[]): PrBroken[] {
+  const groups = new Map<string, PrBroken[]>();
+  for (const pr of prs) {
+    const key = `${pr.event}/${pr.kind}`;
+    groups.set(key, [...(groups.get(key) ?? []), pr]);
+  }
+  return [...groups.values()].map((g) => {
+    const first = g[0]!;
+    const last = g[g.length - 1]!;
+    return g.length === 1 ? first : { ...last, previous: first.previous ?? first.value };
+  });
+}
+
 /** PR de l'année classés par bond au classement mondial, le plus gros d'abord. */
 export function percentileJumps(table: PercentileTable, prs: readonly PrBroken[]): PercentileJump[] {
   const out: PercentileJump[] = [];
-  for (const pr of prs) {
+  for (const pr of mergePrs(prs)) {
     const to = topShare(table, pr.event, pr.kind, pr.value);
     if (to === null) continue;
     const from = pr.previous === null ? null : topShare(table, pr.event, pr.kind, pr.previous);

@@ -6,6 +6,13 @@
   pays, coordonnées, épreuves, organisateurs et délégués, nombre de compétiteurs
   et de pays). Évite un appel API par compétition, l'API WCA limitant
   fortement le débit.
+- public/data/competitors-<année>/<compétition>.json : compétiteurs classés de
+  chaque compétition de l'année ([WCA ID, nom, pays]), pour la carte
+  communauté (personnes croisées, partenaires de compétition). Chargés à la
+  demande, seulement pour les compétitions de l'utilisateur.
+- public/data/stats-<année>.json : repères de l'année (compétitions par
+  compétiteur, année de début des compétiteurs) et faits d'histoire (nombre
+  de compétitions et de compétiteurs par an, records du monde du 3x3).
 - public/data/percentiles.json : pour chaque épreuve et type (single, moyenne),
   le temps atteint à chaque part du classement mondial ("shares"). Les parts
   sont espacées de façon géométrique, de 0,01 % à 100 % : très fines au
@@ -30,12 +37,18 @@ from collections import defaultdict
 SHARES = [10 ** (-4 + 4 * i / 699) for i in range(700)]
 
 
-def build_competitions(z, year: int, iso2: dict[str, str]) -> list:
+def build_competitions(z, year: int, iso2: dict[str, str]) -> tuple[list, dict[str, str]]:
+    """Compétitions de l'année, et date de début de toutes les compétitions
+    (pour dater les records et compter les compétitions par an)."""
     rows = []
+    dates: dict[str, str] = {}
     for c in read_tsv(z, "WCA_export_competitions.tsv"):
-        if c["cancelled"] == "1" or int(c["year"]) != year:
+        if c["cancelled"] == "1":
             continue
         start = f"{c['year']}-{int(c['month']):02d}-{int(c['day']):02d}"
+        dates[c["id"]] = start
+        if int(c["year"]) != year:
+            continue
         end = f"{c['end_year']}-{int(c['end_month']):02d}-{int(c['end_day']):02d}"
         rows.append([
             c["id"], c["name"], c["city_name"], iso2.get(c["country_id"], ""), start, end,
@@ -47,7 +60,7 @@ def build_competitions(z, year: int, iso2: dict[str, str]) -> list:
             staff_names(c["delegates"]),
         ])
     rows.sort(key=lambda r: (r[4], r[0]))
-    return rows
+    return rows, dates
 
 
 STAFF = re.compile(r"\[\{([^}]*)\}")
@@ -57,19 +70,82 @@ def staff_names(field: str) -> list[str]:
     return [m.strip() for m in STAFF.findall(field) if m.strip()]
 
 
-def add_attendance(z, rows: list) -> None:
-    """Ajoute à chaque compétition son nombre de compétiteurs et de pays
-    représentés (lecture complète de la table des résultats, ~120 Mo)."""
+def read_results(z, rows: list, dates: dict[str, str], iso2: dict[str, str]) -> tuple[dict, dict]:
+    """Une lecture complète de la table des résultats (~120 Mo) pour :
+    l'affluence de chaque compétition de l'année, la liste de ses compétiteurs,
+    le nombre de compétiteurs par an et les records du monde du 3x3 (single)."""
     ids = {r[0] for r in rows}
-    people: dict[str, set] = defaultdict(set)
+    people: dict[str, dict[str, tuple]] = defaultdict(dict)
     countries: dict[str, set] = defaultdict(set)
+    per_year: dict[str, set] = defaultdict(set)
+    wr: list = []
     for r in read_tsv(z, "WCA_export_results.tsv"):
         cid = r["competition_id"]
+        pid = r["person_id"]
+        date = dates.get(cid)
+        if date:
+            per_year[date[:4]].add(pid)
         if cid in ids:
-            people[cid].add(r["person_id"])
+            people[cid][pid] = (pid, r["person_name"], iso2.get(r["person_country_id"], ""))
             countries[cid].add(r["person_country_id"])
+        if r["event_id"] == "333" and r["regional_single_record"] == "WR" and date:
+            wr.append((date, int(r["best"]), r["person_name"], pid))
     for r in rows:
         r.extend([len(people[r[0]]), len(countries[r[0]])])
+    # Records successifs : chaque entrée bat la précédente.
+    wr.sort(key=lambda x: (x[0], -x[1]))
+    progression = []
+    for x in wr:
+        if not progression or x[1] < progression[-1][1]:
+            progression.append(list(x))
+    return people, {"people_by_year": {y: len(v) for y, v in sorted(per_year.items())}, "wr333": progression}
+
+
+def year_stats(people: dict, dates: dict[str, str], history: dict, year: int, export_date: str) -> dict:
+    """Repères pour comparer un compétiteur à ceux de l'année."""
+    comps_of: dict[str, int] = defaultdict(int)
+    for plist in people.values():
+        for pid in plist:
+            comps_of[pid] += 1
+    comps_hist: dict[int, int] = defaultdict(int)
+    start_hist: dict[int, int] = defaultdict(int)
+    for pid, n in comps_of.items():
+        comps_hist[n] += 1
+        # Le WCA ID commence par l'année de la première compétition.
+        if pid[:4].isdigit():
+            start_hist[int(pid[:4])] += 1
+    comps_by_year: dict[str, int] = defaultdict(int)
+    for d in dates.values():
+        if int(d[:4]) <= year:
+            comps_by_year[d[:4]] += 1
+    return {
+        "export_date": export_date,
+        "year": year,
+        "competitors": len(comps_of),
+        "comps_hist": {str(k): v for k, v in sorted(comps_hist.items())},
+        "start_hist": {str(k): v for k, v in sorted(start_hist.items())},
+        "comps_by_year": dict(sorted(comps_by_year.items())),
+        "people_by_year": {y: n for y, n in history["people_by_year"].items() if int(y) <= year},
+        "wr333": history["wr333"],
+    }
+
+
+def write_competitors(people: dict, year: int) -> int:
+    """Un fichier par compétition, refait à chaque passage (les anciens sont retirés)."""
+    folder = OUT / f"competitors-{year}"
+    folder.mkdir(parents=True, exist_ok=True)
+    keep = set()
+    for cid, plist in people.items():
+        if not plist:
+            continue
+        name = f"{cid}.json"
+        keep.add(name)
+        rows = sorted(plist.values())
+        (folder / name).write_text(json.dumps(rows, ensure_ascii=False, separators=(",", ":")))
+    for f in folder.glob("*.json"):
+        if f.name not in keep:
+            f.unlink()
+    return len(keep)
 
 
 def build_percentiles(z) -> dict:
@@ -95,13 +171,17 @@ def main():
     iso2 = {c["id"]: c["iso2"] for c in read_tsv(z, "WCA_export_countries.tsv")}
     OUT.mkdir(parents=True, exist_ok=True)
 
-    comps = build_competitions(z, year, iso2)
-    add_attendance(z, comps)
+    comps, dates = build_competitions(z, year, iso2)
+    people, history = read_results(z, comps, dates, iso2)
     fields = ["id", "name", "city", "country_iso2", "start_date", "end_date", "lat", "lon", "event_ids", "organizers", "delegates", "competitors", "countries"]
     (OUT / f"competitions-{year}.json").write_text(
         json.dumps({"export_date": export_date, "fields": fields, "rows": comps}, ensure_ascii=False, separators=(",", ":"))
     )
     print(f"{len(comps)} compétitions {year}")
+
+    stats = year_stats(people, dates, history, year, export_date)
+    (OUT / f"stats-{year}.json").write_text(json.dumps(stats, ensure_ascii=False, separators=(",", ":")))
+    print(f"{stats['competitors']} compétiteurs {year}, {write_competitors(people, year)} listes de compétiteurs, WR 3x3 actuel : {stats['wr333'][-1]}")
 
     pct = build_percentiles(z)
     (OUT / "percentiles.json").write_text(json.dumps({"export_date": export_date, "shares": [float(f"{x:.6g}") for x in SHARES], "events": pct}, separators=(",", ":")))

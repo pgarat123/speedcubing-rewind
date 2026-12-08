@@ -156,7 +156,10 @@
       "days_other": "{{count}} jours sur place.",
       "first": "La première",
       "last": "La dernière",
-      "only": "Ta compétition"
+      "only": "Ta compétition",
+      "cmp": "La moyenne des compétiteurs de {{year}} : {{mean}}.",
+      "more": "Tu en as fait plus que {{pct}} d'entre eux.",
+      "cmpOne": "Comme {{pct}} des compétiteurs de {{year}}, une seule pour cette année."
     },
     "route": {
       "eyebrow": "SUR LA ROUTE",
@@ -256,6 +259,12 @@
         "SAR": "d'Amérique du Sud",
         "AfR": "d'Afrique",
         "OcR": "d'Océanie"
+      },
+      "year": "TON ANNÉE",
+      "medal": {
+        "gold": "{{count}} en or",
+        "silver": "{{count}} en argent",
+        "bronze": "{{count}} en bronze"
       }
     },
     "training": {
@@ -449,6 +458,42 @@
       },
       "people": "{{n}} compétiteurs accueillis.",
       "competitors": "{{count}} compétiteurs"
+    },
+    "seniority": {
+      "eyebrow": "TON ANCIENNETÉ",
+      "label_one": "saison de compétitions.",
+      "label_other": "saisons de compétitions.",
+      "firstBig": "1re",
+      "firstLabel": "saison de compétitions. Bienvenue !",
+      "since": "Tout a commencé à {{name}}, le {{date}}.",
+      "sinceYear": "Tout a commencé en {{year}}.",
+      "cmp": "La moyenne des compétiteurs de {{year}} : {{mean}} saisons.",
+      "before": "Tu as commencé avant {{pct}} d'entre eux.",
+      "facts": "À TES DÉBUTS",
+      "factsFresh": "TA PREMIÈRE ANNÉE",
+      "fact": {
+        "unborn": "{{name}}, qui détient le record du monde de 3x3 ({{value}}), n'était même pas né.",
+        "notYet": "{{name}}, qui détient le record du monde de 3x3 ({{value}}), n'avait pas encore fait une seule compétition.",
+        "wr": "Le record du monde de 3x3 était de {{value}} ({{name}}). Aujourd'hui : {{now}}.",
+        "scene": "En {{year}} : {{comps}} compétitions et {{people}} compétiteurs dans le monde. En {{now}} : {{compsNow}} et {{peopleNow}}.",
+        "newcomer": "Comme toi, {{pct}} des compétiteurs de {{year}} faisaient leur première saison.",
+        "wrFell": "Belle année pour commencer : le record du monde de 3x3 est tombé à {{value}} ({{name}})."
+      }
+    },
+    "community": {
+      "eyebrow": "TA COMMUNAUTÉ",
+      "met_one": "cubeur croisé",
+      "met_other": "cubeurs croisés",
+      "countries_one": "d'{{count}} pays.",
+      "countries_other": "de {{count}} pays.",
+      "repeat_one": "{{n}} était là à plusieurs de tes compétitions.",
+      "repeat_other": "{{n}} étaient là à plusieurs de tes compétitions.",
+      "partners": "TES PARTENAIRES DE COMPÉTITION",
+      "shared": "{{n}}/{{total}} compét.",
+      "always_one": "{{names}} était là à chacune de tes {{total}} compétitions.",
+      "always_other": "{{names}} étaient là à chacune de tes {{total}} compétitions.",
+      "others_one": "{{count}} autre",
+      "others_other": "{{count}} autres"
     }
   },
   "editor": {

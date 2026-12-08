@@ -9,10 +9,10 @@ const table: PercentileTable = {
   shares,
   events: {
     '555': { average: { n: 40000, q: [4800, 5000, 5600, 7000, 9000, 12000, 30000] } },
-    '222': { average: { n: 190000, q: [150, 170, 220, 380, 1000, 1800, 6000] } },
+    '222': { average: { n: 190000, q: [150, 170, 220, 380, 1000, 1800, 6000] }, single: { n: 190000, q: [100, 120, 160, 300, 700, 1300, 5000] } },
   },
 };
-const pr = (event: string, previous: number | null, value: number): PrBroken => ({ event, kind: 'average', competitionId: 'C', roundTypeId: 'f', previous, value });
+const pr = (event: string, previous: number | null, value: number, kind: PrBroken['kind'] = 'average'): PrBroken => ({ event, kind, competitionId: 'C', roundTypeId: 'f', previous, value });
 
 describe('percentiles', () => {
   it('situe un temps dans le classement mondial, finement au sommet', () => {
@@ -33,10 +33,24 @@ describe('percentiles', () => {
   });
 
   it('classe les PR par part dépassée, premiers résultats en dernier', () => {
-    const jumps = percentileJumps(table, [pr('222', 1800, 1000), pr('555', 7000, 5000), pr('222', null, 380)]);
+    const jumps = percentileJumps(table, [pr('222', 1800, 1000), pr('555', 7000, 5000), pr('222', null, 300, 'single')]);
     // 5x5 : du top 10 % au top 0,2 % = 98 % dépassés.
     expect(jumps.map((j) => j.pr.event)).toEqual(['555', '222', '222']);
     expect(jumps[0]!.gain).toBeCloseTo(0.98);
     expect(jumps[2]!.from).toBeNull();
+  });
+
+  it('réunit plusieurs PR de la même épreuve en une seule progression', () => {
+    // 2x2 moyenne : 18.00 → 10.00 puis 10.00 → 3.80, une seule ligne de 18.00 à 3.80.
+    const jumps = percentileJumps(table, [pr('222', 1800, 1000), pr('555', 7000, 5000), pr('222', 1000, 380)]);
+    expect(jumps).toHaveLength(2);
+    const j = jumps.find((x) => x.pr.event === '222')!;
+    expect([j.from, j.to]).toEqual([0.8, 0.1]);
+    expect(j.pr.value).toBe(380);
+  });
+
+  it("part du premier résultat de l'année s'il a été battu ensuite", () => {
+    const [j] = percentileJumps(table, [pr('222', null, 1800), pr('222', 1800, 1000)]);
+    expect([j!.from, j!.to]).toEqual([0.8, 0.4]);
   });
 });

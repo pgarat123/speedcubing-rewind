@@ -8,6 +8,9 @@ import type { StaffedCompetition } from '../lib/wca/staff';
 import type { DayPeriod } from '../lib/stats/activity';
 import { countWins, pickProfile, type Profile } from './profile';
 import { computeStyle, type Style } from '../lib/wca/style';
+import type { Community } from '../lib/wca/community';
+import { displayName } from '../lib/wca/community';
+import { compareCompetitions, compareSeniority, wrAt, type Comparison, type YearStatsFile } from '../lib/wca/yearStats';
 
 /**
  * Choisit les cartes de la story selon les données disponibles.
@@ -36,14 +39,16 @@ export interface RecapTile {
 
 export type CardSpec =
   | { id: 'intro'; name: string; hasWca: boolean; hasTimer: boolean; mainEvent: EventId }
-  | { id: 'competitions'; season: Season }
+  | { id: 'competitions'; season: Season; cmp: Comparison | null }
+  | { id: 'seniority'; seniority: Seniority }
+  | { id: 'community'; community: Community }
   | { id: 'route'; season: Season; home: StoryInput['home'] }
   | { id: 'biggest'; biggest: Biggest }
   | { id: 'staff'; staff: StaffedCompetition[] }
   | { id: 'events'; season: Season; style: Style }
   | { id: 'records'; season: Season; wca: WcaData; mainEvent: EventId }
   | { id: 'jump'; jumps: PercentileJump[] }
-  | { id: 'highlight'; season: Season; wca: WcaData }
+  | { id: 'highlight'; season: Season; wca: WcaData; tally: Tally }
   | { id: 'training'; training: TrainingStats }
   | { id: 'invite' }
   | { id: 'when'; training: TrainingStats }
@@ -68,16 +73,20 @@ export function buildStory(input: StoryInput): CardSpec[] {
   const style = hasComps && season && wca ? computeStyle(season, wca.results, wca.person, wca.percentiles) : null;
 
   if (hasComps && season && wca) {
-    cards.push({ id: 'competitions', season });
+    const stats = wca.yearStats ?? null;
+    cards.push({ id: 'competitions', season, cmp: stats ? compareCompetitions(stats, season.competitions.length) : null });
+    const seniority = computeSeniority(wca, stats, input.year);
+    if (seniority) cards.push({ id: 'seniority', seniority });
     cards.push({ id: 'route', season, home: input.home });
     const biggest = biggestCompetition(season, wca, input.mainEvent);
     if (biggest) cards.push({ id: 'biggest', biggest });
+    if (wca.community && wca.community.met > 0) cards.push({ id: 'community', community: wca.community });
     if (staff.length) cards.push({ id: 'staff', staff });
     if (season.events.length && style) cards.push({ id: 'events', season, style });
     cards.push({ id: 'records', season, wca, mainEvent: input.mainEvent });
     const jumps = wca.percentiles ? percentileJumps(wca.percentiles, season.prs) : [];
     if (jumps.length) cards.push({ id: 'jump', jumps });
-    if (season.highlight) cards.push({ id: 'highlight', season, wca });
+    if (season.highlight) cards.push({ id: 'highlight', season, wca, tally: tallyOf(season, wca) });
   }
 
   // Orga ou délégation sans avoir concouru dans l'année : la carte compte quand même.
@@ -98,6 +107,89 @@ export function buildStory(input: StoryInput): CardSpec[] {
 
   cards.push({ id: 'recap', name: input.name, profile: pickProfile(training, season, wca, input.year, style), period: training?.activity.dominantPeriod ?? null, tiles: recapTiles(training, season, wca, input.mainEvent, style) });
   return cards;
+}
+
+/** Podiums en finale et records de l'année, pour la carte moment fort. */
+export interface Tally {
+  gold: number;
+  silver: number;
+  bronze: number;
+  /** Records par code (NR, ER, AsR, NAR, SAR, AfR, OcR, WR), singles et moyennes confondus. */
+  records: { code: string; count: number }[];
+}
+
+const RECORD_ORDER = ['WR', 'ER', 'AsR', 'NAR', 'SAR', 'AfR', 'OcR', 'NR'];
+
+export function tallyOf(season: Season, wca: WcaData): Tally {
+  const ids = new Set(season.competitions.map((c) => c.competition.id));
+  const t: Tally = { gold: 0, silver: 0, bronze: 0, records: [] };
+  const rec = new Map<string, number>();
+  for (const r of wca.results) {
+    if (!ids.has(r.competition_id)) continue;
+    if ((r.round_type_id === 'f' || r.round_type_id === 'c') && r.best > 0) {
+      if (r.pos === 1) t.gold++;
+      else if (r.pos === 2) t.silver++;
+      else if (r.pos === 3) t.bronze++;
+    }
+    for (const code of [r.regional_single_record, r.regional_average_record]) if (code) rec.set(code, (rec.get(code) ?? 0) + 1);
+  }
+  t.records = [...rec.entries()].map(([code, count]) => ({ code, count })).sort((a, b) => RECORD_ORDER.indexOf(a.code) - RECORD_ORDER.indexOf(b.code));
+  return t;
+}
+
+/** Faits d'histoire de la carte ancienneté, du plus drôle au plus sérieux. */
+export type SeniorityFact =
+  | { key: 'unborn' | 'notYet'; name: string; value: number }
+  | { key: 'wr'; value: number; name: string; now: number; nowName: string }
+  | { key: 'scene'; year: number; comps: number; people: number; compsNow: number; peopleNow: number }
+  | { key: 'newcomer'; share: number }
+  | { key: 'wrFell'; value: number; name: string };
+
+export interface Seniority {
+  startYear: number;
+  /** 1 pour une première saison. */
+  seasons: number;
+  cmp: Comparison | null;
+  first: { name: string; date: string } | null;
+  facts: SeniorityFact[];
+}
+
+/**
+ * Années de naissance publiques de recordmen, pour la blague « n'était même
+ * pas né ». Xuanyi Geng : né en 2017 (mars selon les sources). On ne l'affiche
+ * que pour un début strictement avant cette année.
+ */
+const BIRTH_YEARS: Record<string, number> = { '2023GENG02': 2017 };
+
+export function computeSeniority(wca: WcaData, stats: YearStatsFile | null, year: number): Seniority | null {
+  const wcaId = wca.person.person.wca_id;
+  const startYear = Number(wcaId.slice(0, 4));
+  if (!Number.isFinite(startYear) || startYear < 1982 || startYear > year) return null;
+  const seasons = year - startYear + 1;
+  const first = wca.firstCompetition ? { name: wca.firstCompetition.name, date: wca.firstCompetition.date } : null;
+  const facts: SeniorityFact[] = [];
+  if (stats) {
+    const last = stats.wr333[stats.wr333.length - 1];
+    const holder = last ? { name: displayName(last[2]), wcaId: last[3], value: last[1], start: Number(last[3].slice(0, 4)) } : null;
+    if (holder && holder.wcaId !== wcaId) {
+      const born = BIRTH_YEARS[holder.wcaId];
+      if (born && startYear < born) facts.push({ key: 'unborn', name: holder.name, value: holder.value });
+      else if (startYear < holder.start) facts.push({ key: 'notYet', name: holder.name, value: holder.value });
+    }
+    if (seasons > 1) {
+      const then = wrAt(stats, first?.date ?? `${startYear}-01-01`);
+      if (then && holder && then.value !== holder.value) facts.push({ key: 'wr', value: then.value, name: displayName(then.name), now: holder.value, nowName: holder.name });
+      const comps = stats.comps_by_year[String(startYear)];
+      const people = stats.people_by_year[String(startYear)];
+      if (comps && people) facts.push({ key: 'scene', year: startYear, comps, people, compsNow: stats.comps_by_year[String(year)] ?? 0, peopleNow: stats.competitors });
+    } else {
+      const fresh = stats.start_hist[String(year)];
+      if (fresh) facts.push({ key: 'newcomer', share: fresh / stats.competitors });
+      const fell = stats.wr333.filter((r) => r[0].startsWith(String(year))).pop();
+      if (fell) facts.push({ key: 'wrFell', value: fell[1], name: displayName(fell[2]) });
+    }
+  }
+  return { startYear, seasons, cmp: stats && seasons > 1 ? compareSeniority(stats, startYear) : null, first, facts: facts.slice(0, 3) };
 }
 
 export type RoundName = 'final' | 'first' | 'second' | 'semi';

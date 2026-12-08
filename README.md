@@ -2,7 +2,7 @@
 
 Your year in speedcubing, as a story you can share. Sign in with your WCA account, or just enter your WCA ID, to replay your competitions and the PRs you broke, drop your csTimer export to see how you practiced, and get insights that cross both (home average vs competition average, prep before a PR...).
 
-Status: v1.0, December 2026.
+Status: v1.1, December 2026.
 
 ## Privacy
 
@@ -57,7 +57,7 @@ CSTIMER_EXPORT=~/Downloads/cstimer_xxx.txt npx vitest run real-export --silent=f
 
 ### Nightly data
 
-`.github/workflows/data.yml` runs `scripts/build_data.py` every night at 03:17 UTC (after the daily WCA export), checks the result (expected fields, at least 500 competitions, world rankings present) and pushes `public/data/` to `main` only if it changed. Vercel then redeploys on its own. It can also be started by hand from the *Actions* tab (*Run workflow*).
+`.github/workflows/data.yml` runs `scripts/build_data.py` every night at 03:17 UTC (after the daily WCA export), checks the result (expected fields, at least 500 competitions, world rankings, year stats and per-competition competitor lists present) and pushes `public/data/` to `main` only if it changed. Vercel then redeploys on its own. It can also be started by hand from the *Actions* tab (*Run workflow*).
 
 If the push fails, allow it in *Settings, Actions, General, Workflow permissions: Read and write*. GitHub pauses scheduled workflows after 60 days without activity on the repository: re-enable it from the *Actions* tab if needed. To tell a new year's story, change `YEAR` in `src/config.ts` and the default `year` in the workflow.
 

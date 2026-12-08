@@ -6,8 +6,10 @@ import type { TimerExport } from '../lib/timer/types';
 import { findStaffed } from '../lib/wca/staff';
 import { loadCatalog } from '../lib/wca/catalog';
 import { loadPercentiles } from '../lib/wca/percentile';
+import { computeCommunity, loadCompetitorLists } from '../lib/wca/community';
+import { loadYearStats } from '../lib/wca/yearStats';
 import { createWcaClient, WcaApiError } from '../lib/wca/client';
-import { loadWcaData, type WcaData } from '../lib/wca/load';
+import { competitionYear, firstCompetitionId, loadWcaData, type WcaData } from '../lib/wca/load';
 import { completeWcaLogin, logout, storedToken } from '../lib/wca/oauth';
 import type { WcaMe } from '../lib/wca/types';
 import type { MainEventChoice } from '../story/mainEvent';
@@ -94,16 +96,34 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const loadFor = useCallback(async (wcaId: string, me: WcaMe['me'] | null, token?: string) => {
     setWca({ status: 'loading', me: me ?? undefined });
     try {
-      const [catalog, percentiles] = await Promise.all([loadCatalog(YEAR), loadPercentiles()]);
+      const [catalog, percentiles, yearStats] = await Promise.all([loadCatalog(YEAR), loadPercentiles(), loadYearStats(YEAR)]);
+      const client = createWcaClient({ token });
       const data = await loadWcaData(
-        createWcaClient({ token }),
+        client,
         wcaId,
         YEAR,
         (done, total) => setWca({ status: 'loading', me: me ?? undefined, progress: [done, total] }),
         catalog,
       );
       const staff = catalog ? findStaffed(catalog.values(), data.person.person.name, new Date().toISOString().slice(0, 10)) : [];
-      setWca({ status: 'ready', me, data: { ...data, percentiles, staff } });
+      // Compétitions de l'année : cubeurs croisés. Première compétition : sa date, pour les faits d'histoire.
+      const yearIds = [...data.competitions.values()].filter((c) => c.start_date.startsWith(String(YEAR))).map((c) => c.id);
+      const firstId = firstCompetitionId(data.results);
+      // Déjà connue (catalogue de l'année) : pas d'appel API. Les plus anciennes ne sont que des substituts.
+      const firstKnown = firstId ? data.competitions.get(firstId) : undefined;
+      const [lists, firstCompetition] = await Promise.all([
+        loadCompetitorLists(yearIds, YEAR),
+        firstKnown && firstKnown.name !== firstKnown.id
+          ? { id: firstKnown.id, name: firstKnown.name, date: firstKnown.start_date }
+          : firstId
+          ? client.competition(firstId).then(
+              (c) => ({ id: c.id, name: c.name, date: c.start_date }),
+              () => ({ id: firstId, name: firstId, date: `${competitionYear(firstId) ?? YEAR}-01-01` }),
+            )
+          : null,
+      ]);
+      const community = computeCommunity(lists, data.person.person.wca_id);
+      setWca({ status: 'ready', me, data: { ...data, percentiles, staff, yearStats, community, firstCompetition } });
     } catch (e) {
       setWca({ status: 'error', message: e instanceof Error ? e.message : String(e), notFound: e instanceof WcaApiError && e.status === 404 });
     }

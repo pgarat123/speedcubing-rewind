@@ -1,6 +1,8 @@
 import { mapLimit, type WcaClient } from './client';
 import type { PercentileTable } from './percentile';
 import type { StaffedCompetition } from './staff';
+import type { Community } from './community';
+import type { YearStatsFile } from './yearStats';
 import type { WcaCompetition, WcaPersonResponse, WcaResult } from './types';
 
 export interface WcaData {
@@ -16,6 +18,25 @@ export interface WcaData {
   percentiles?: PercentileTable | null;
   /** Compétitions de l'année organisées ou déléguées (catalogue statique). */
   staff?: StaffedCompetition[];
+  /** Cubeurs croisés pendant l'année (listes statiques de compétiteurs). */
+  community?: Community | null;
+  /** Repères de l'année et faits d'histoire (fichier statique). */
+  yearStats?: YearStatsFile | null;
+  /** Toute première compétition, datée si possible. */
+  firstCompetition?: { id: string; name: string; date: string } | null;
+}
+
+/**
+ * Première compétition : l'API renvoie les résultats dans l'ordre
+ * chronologique, on prend la première de l'année la plus ancienne.
+ */
+export function firstCompetitionId(results: readonly WcaResult[]): string | null {
+  let best: { id: string; year: number } | null = null;
+  for (const r of results) {
+    const y = competitionYear(r.competition_id) ?? 9999;
+    if (!best || y < best.year) best = { id: r.competition_id, year: y };
+  }
+  return best?.id ?? null;
 }
 
 /** Les WCA ID de compétition finissent par leur année ("GanOpen2026"). */

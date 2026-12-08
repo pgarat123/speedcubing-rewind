@@ -50,12 +50,19 @@ jobs:
           assert len(pct["shares"]) == 700
           for ev in ("333", "222", "444", "333fm", "333bf"):
               assert pct["events"][ev]["single"]["n"] > 1000, f"classement {ev} trop court"
-          print("OK :", len(comps["rows"]), "compétitions, export du", comps["export_date"])
+          stats = json.load(open(f"public/data/stats-{year}.json"))
+          assert stats["competitors"] > 10000, "trop peu de compétiteurs dans l'année"
+          assert len(stats["wr333"]) > 10, "records du monde manquants"
+          import glob
+          lists = glob.glob(f"public/data/competitors-{year}/*.json")
+          assert len(lists) > 500, f"trop peu de listes de compétiteurs : {len(lists)}"
+          print("OK :", len(comps["rows"]), "compétitions,", len(lists), "listes, export du", comps["export_date"])
           PY
 
       - name: Pousser si quelque chose a changé
         run: |
-          if git diff --quiet -- public/data; then
+          # git status voit aussi les nouveaux fichiers (nouvelles listes de compétiteurs).
+          if [ -z "$(git status --porcelain -- public/data)" ]; then
             echo "Données inchangées."
             exit 0
           fi

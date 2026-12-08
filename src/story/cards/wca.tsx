@@ -2,7 +2,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { YEAR } from '../../config';
 import { haversineKm, isMultiLocation, type PrBroken } from '../../lib/wca/season';
 import type { WcaCompetition } from '../../lib/wca/types';
-import type { CardSpec } from '../build';
+import type { CardSpec, Tally } from '../build';
 import { CardFrame, CountUp, Eyebrow, Hero, Reveal, ScrollList, Spacer, Stagger, THEMES, type ChromeProps } from '../CardFrame';
 import { useFmt, type Fmt } from '../fmt';
 import { mbldDelta } from '../../lib/format';
@@ -62,14 +62,25 @@ export function CompetitionsCard({ card, chrome }: Props<'competitions'>) {
   return (
     <CardFrame theme={THEMES.inkComp} chrome={chrome}>
       <Eyebrow>{t('cards.competitions.eyebrow')}</Eyebrow>
-      <Reveal step={1} className={n < 10 ? 'mt-1 flex items-end gap-4' : 'mt-1'}>
+      {/* Chiffre puis texte dessous : à côté d'un seul chiffre, le texte frôlait le bord. */}
+      <Reveal step={1} className="mt-1">
         <Hero size={200} style={{ color: '#FF4D3D' }}><CountUp value={n} format={(v) => String(Math.round(v))} /></Hero>
-        <p className={`text-[28px] leading-[1.05] font-extrabold [font-stretch:110%] ${n < 10 ? 'mb-3.5 whitespace-pre-line' : 'mt-3'}`}>
-          {t('cards.competitions.label', { count: n, year: YEAR })}
-        </p>
+        <p className="mt-1 text-[28px] leading-[1.05] font-extrabold [font-stretch:110%]">{t('cards.competitions.label', { count: n, year: YEAR })}</p>
       </Reveal>
       <Reveal step={2}>
         <p className="mt-4 text-[22px] leading-[1.2] font-bold">{t('cards.competitions.days', { count: card.season.competitionDays })}</p>
+        {card.cmp && (
+          <p className="mt-2 text-[16px] leading-[1.35] font-semibold text-quiet">
+            {n === 1 ? (
+              t('cards.competitions.cmpOne', { pct: f.pct(card.cmp.same), year: YEAR })
+            ) : (
+              <>
+                {t('cards.competitions.cmp', { mean: f.dec(card.cmp.mean), year: YEAR })}{' '}
+                <b className="text-paper">{t('cards.competitions.more', { pct: f.pct(card.cmp.below) })}</b>
+              </>
+            )}
+          </p>
+        )}
       </Reveal>
       <Spacer />
       <div className="flex flex-col gap-2.5">
@@ -393,6 +404,7 @@ export function HighlightCard({ card, chrome }: Props<'highlight'>) {
         {sub && <p className="mt-3 text-[17px] leading-[1.35] font-semibold">{sub}</p>}
       </Reveal>
       <Spacer />
+      <TallyRow tally={card.tally} />
       {comp && (
         <Reveal step={3}>
           <div className="rounded-2xl bg-ink px-4 py-3.5 text-paper">
@@ -408,6 +420,40 @@ export function HighlightCard({ card, chrome }: Props<'highlight'>) {
 }
 
 /** "21 %", ou "0,4 %" sous 1 % pour ne pas afficher "top 0 %". */
+const MEDALS = [
+  ['gold', '#FFD23F'],
+  ['silver', '#C9CED6'],
+  ['bronze', '#D08A4E'],
+] as const;
+
+/** Couleurs WCA : NR vert, record continental jaune, WR rouge. */
+const recordColor = (code: string) => (code === 'NR' ? '#21C16B' : code === 'WR' ? '#FF4D3D' : '#FFD23F');
+
+/** Bilan de l'année sous le moment fort : podiums en finale et records. */
+function TallyRow({ tally }: { tally: Tally }) {
+  const { t } = useTranslation();
+  const medals = MEDALS.filter(([k]) => tally[k] > 0);
+  if (!medals.length && !tally.records.length) return null;
+  return (
+    <Reveal step={3} className="mb-3">
+      <p className="mb-1.5 text-xs font-bold tracking-[0.1em]">{t('cards.highlight.year')}</p>
+      <div className="flex flex-wrap gap-1.5">
+        {medals.map(([k, color]) => (
+          <span key={k} className="flex items-center gap-1.5 rounded-full bg-ink py-1 pr-3 pl-1.5 text-[14px] font-bold text-paper">
+            <span className="h-4 w-4 rounded-full" style={{ background: color }} />
+            {t(`cards.highlight.medal.${k}`, { count: tally[k] })}
+          </span>
+        ))}
+        {tally.records.map((r) => (
+          <span key={r.code} className="rounded-full bg-ink px-3 py-1 font-mono text-[14px] font-bold text-paper">
+            {r.count} <span style={{ color: recordColor(r.code) }}>{r.code}</span>
+          </span>
+        ))}
+      </div>
+    </Reveal>
+  );
+}
+
 function sharePct(f: Fmt, share: number): string {
   return f.top(share);
 }
@@ -516,12 +562,10 @@ export function StaffCard({ card, chrome }: Props<'staff'>) {
   return (
     <CardFrame theme={theme} chrome={chrome}>
       <Eyebrow>{t('cards.staff.eyebrow')}</Eyebrow>
-      {/* Un chiffre : texte à côté ; deux chiffres ou plus : texte dessous, sinon il sort de la carte. */}
-      <Reveal step={1} className={n < 10 ? 'mt-1 flex items-end gap-4' : 'mt-1'}>
+      {/* Texte sous le chiffre : à côté, il frôlait le bord de la carte. */}
+      <Reveal step={1} className="mt-1">
         <Hero size={170}><CountUp value={n} format={(v) => String(Math.round(v))} /></Hero>
-        <p className={`text-[28px] leading-[1.05] font-extrabold [font-stretch:110%] ${n < 10 ? 'mb-3 whitespace-pre-line' : 'mt-2'}`}>
-          {t('cards.staff.label', { count: n }).replace('\n', n < 10 ? '\n' : ' ')}
-        </p>
+        <p className="mt-2 text-[28px] leading-[1.05] font-extrabold [font-stretch:110%]">{t('cards.staff.label', { count: n }).replace('\n', ' ')}</p>
       </Reveal>
       <Reveal step={2}>
         {people > 0 && <p className="mt-4 text-[22px] leading-[1.2] font-extrabold"><CountUp value={people} step={2} format={(v) => t('cards.staff.people', { n: f.int(Math.round(v)) })} /></p>}
