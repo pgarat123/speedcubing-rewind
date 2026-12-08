@@ -71,7 +71,7 @@ export function CompetitionsCard({ card, chrome }: Props<'competitions'>) {
         <p className="mt-4 text-[22px] leading-[1.2] font-bold">{t('cards.competitions.days', { count: card.season.competitionDays })}</p>
         {card.cmp && (
           <p className="mt-2 text-[16px] leading-[1.35] font-semibold text-quiet">
-            {t(n === 1 ? 'cards.competitions.cmpOne' : 'cards.competitions.cmp', { pct: f.pct(n === 1 ? card.cmp.same : card.cmp.below), mean: f.dec(card.cmp.mean) })}
+            {t(n === 1 ? 'cards.competitions.cmpOne' : 'cards.competitions.cmp', { pct: n === 1 ? f.pct(card.cmp.same) : f.pctBelow(card.cmp.below), mean: f.dec(card.cmp.mean) })}
           </p>
         )}
       </Reveal>
@@ -490,7 +490,7 @@ export function JumpCard({ card, chrome }: Props<'jump'>) {
       {j.from !== null && (
         <Reveal step={3} className="mt-4">
           <p className="text-[17px] leading-[1.35] font-semibold">
-            <Trans i18nKey="cards.jump.passed" values={{ pct: f.pct(j.gain) }} components={[<b className="text-record" key="0" />]} />
+            <Trans i18nKey="cards.jump.passed" values={{ pct: f.pctBelow(j.gain) }} components={[<b className="text-record" key="0" />]} />
           </p>
         </Reveal>
       )}

@@ -157,7 +157,7 @@
       "first": "La première",
       "last": "La dernière",
       "only": "Ta compétition",
-      "cmp": "Tu as fait plus de compétitions que {{pct}} des compétiteurs cette année (moyenne : {{mean}}).",
+      "cmp": "Tu en as fait plus que {{pct}} des compétiteurs cette année (moyenne : {{mean}}).",
       "cmpOne": "Comme {{pct}} des compétiteurs cette année, une seule compétition (moyenne : {{mean}})."
     },
     "route": {
@@ -448,10 +448,10 @@
     },
     "seniority": {
       "eyebrow": "TON ANCIENNETÉ",
-      "label_one": "saison de compétitions.",
-      "label_other": "saisons de compétitions.",
+      "label_one": "année de compétitions.",
+      "label_other": "années de compétitions.",
       "firstBig": "1re",
-      "firstLabel": "saison de compétitions. Bienvenue !",
+      "firstLabel": "année de compétitions. Bienvenue !",
       "since": "Tout a commencé à {{name}}, le {{date}}.",
       "sinceYear": "Tout a commencé en {{year}}.",
       "facts": "À TES DÉBUTS",

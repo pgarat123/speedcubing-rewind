@@ -42,6 +42,18 @@ export function useFmt() {
       /** Décimal avec point : "4.7", "1 234.5". */
       dec: (n: number, digits = 1) => dotDecimal(new Intl.NumberFormat(locale, { maximumFractionDigits: digits }), n),
       pct: (share: number) => pf.format(share),
+      /**
+       * Part arrondie vers le bas, pour « plus que X % » : 99.6 % ne doit pas
+       * devenir 100 %, impossible puisqu'on compte parmi les autres. Une
+       * décimale au-delà de 99 % (« 99.6 % »).
+       */
+      pctBelow: (share: number) => {
+        if (share >= 1) return pf.format(1);
+        const fine = share >= 0.99;
+        // Le petit epsilon évite 0.29 × 100 = 28.999… → 28.
+        const v = fine ? Math.floor(share * 1000 + 1e-9) / 1000 : Math.floor(share * 100 + 1e-9) / 100;
+        return dotDecimal(new Intl.NumberFormat(locale, { style: 'percent', minimumFractionDigits: fine ? 1 : 0, maximumFractionDigits: fine ? 1 : 0 }), v);
+      },
       /** "29 h" au-delà de 10 h, sinon "8 h 52 min". */
       duration: (ms: number) => {
         const totalMin = Math.round(ms / 60_000);
