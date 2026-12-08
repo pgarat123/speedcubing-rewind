@@ -20,7 +20,7 @@ import { parseInWorker, type ParseProgress, type SessionSummary } from '../worke
 
 export type Screen = 'home' | 'depot' | 'sessions' | 'story' | 'shared';
 
-/** Lien partageable : speedcubing-rewind.vercel.app/2015DEGL01 ouvre la story WCA de ce WCA ID. */
+/** Lien partageable : speedcubing-rewind.vercel.app/2009ZEMD01 ouvre la story WCA de ce WCA ID. */
 export const SHARED_PATH = /^\/(\d{4}[A-Za-z]{4}\d{2})\/?$/;
 
 export function sharedLink(wcaId: string): string {
@@ -75,7 +75,7 @@ interface AppState {
   /** Solves retirés à la main, par session. */
   excluded: Exclusions;
   setExcluded: (sessionId: string, keys: string[]) => void;
-  /** WCA ID ouvert par un lien partagé (/2015DEGL01), null sinon. */
+  /** WCA ID ouvert par un lien partagé (/2009ZEMD01), null sinon. */
   shared: string | null;
   /** Mode léger (téléphone peu puissant) : cube moins détaillé, sans vibrations. */
   lite: boolean;

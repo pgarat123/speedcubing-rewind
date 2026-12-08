@@ -133,10 +133,10 @@ describe('liste « Bonus »', async () => {
 describe('lien partageable', async () => {
   const { SHARED_PATH } = await import('../src/state/app');
   it('reconnaît un WCA ID dans le chemin, en majuscules ou non', () => {
-    expect(SHARED_PATH.exec('/2015DEGL01')?.[1]).toBe('2015DEGL01');
-    expect(SHARED_PATH.exec('/2015degl01/')?.[1]).toBe('2015degl01');
+    expect(SHARED_PATH.exec('/2009ZEMD01')?.[1]).toBe('2009ZEMD01');
+    expect(SHARED_PATH.exec('/2009zemd01/')?.[1]).toBe('2009zemd01');
     expect(SHARED_PATH.test('/callback')).toBe(false);
-    expect(SHARED_PATH.test('/2015DEGL01/x')).toBe(false);
+    expect(SHARED_PATH.test('/2009ZEMD01/x')).toBe(false);
   });
 });
 

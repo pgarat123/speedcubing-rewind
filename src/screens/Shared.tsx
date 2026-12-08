@@ -4,7 +4,7 @@ import { useApp } from '../state/app';
 import { Logo, primaryButton, ScreenFrame } from '../ui/parts';
 
 /**
- * Ouverture d'un lien partagé (/2015DEGL01) : chargement du profil WCA
+ * Ouverture d'un lien partagé (/2009ZEMD01) : chargement du profil WCA
  * public, puis la story s'ouvre d'elle-même.
  */
 export default function Shared() {
