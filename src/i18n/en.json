@@ -384,7 +384,15 @@
         "organizer_both_other": "{{n}} competitions organized or delegated in {{year}}.",
         "elite": "Top {{pct}} worldwide in {{event}}."
       },
-      "also": "Bonus: {{list}}."
+      "also": "Bonus: {{list}}.",
+      "formatLabel": "Image format",
+      "formatStory": "9:16",
+      "formatSquare": "1:1",
+      "squareHint": "Square format, for an Instagram or Discord post.",
+      "link": "Link",
+      "linkCopied": "Link copied",
+      "linkTitle": "Copy the link to this story",
+      "makeYours": "Make my story"
     },
     "jump": {
       "eyebrow": "BIGGEST LEAP",
@@ -469,6 +477,18 @@
       "always_other": "{{names}} were at every one of your {{total}} competitions.",
       "others_one": "{{count}} other",
       "others_other": "{{count}} others"
+    },
+    "marathon": {
+      "eyebrow": "YOUR LONGEST SESSION",
+      "label": "straight, on {{date}}.",
+      "span_one": "From {{from}} to {{to}}: {{n}} solve.",
+      "span_other": "From {{from}} to {{to}}: {{n}} solves.",
+      "list": "ON THE MENU",
+      "others_one": "+ {{n}} solve of something else",
+      "others_other": "+ {{n}} solves of something else",
+      "pace": "One solve every {{s}} s.",
+      "mean": "{{event}} mean: {{mean}}.",
+      "foot": "A session ends after 5 min without a solve."
     }
   },
   "editor": {
@@ -497,5 +517,14 @@
     "fan": "Not affiliated with the World Cube Association.",
     "feedback": "Give feedback",
     "feedbackHint": "A bug, an idea for a card, a wrong number? The form takes a minute."
+  },
+  "shared": {
+    "loading": "Loading the story…",
+    "wait": "Fetching WCA results.",
+    "progress": "Competitions loaded: {{done}}/{{total}}",
+    "notFound": "This WCA ID doesn't exist.",
+    "error": "Couldn't load the WCA results.",
+    "home": "Back to home",
+    "makeYours": "Make my own story"
   }
 }

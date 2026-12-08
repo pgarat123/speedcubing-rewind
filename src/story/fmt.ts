@@ -30,6 +30,9 @@ export function useFmt() {
     const month = new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' });
     const dayMonth = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', timeZone: 'UTC' });
     const weekday = new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' });
+    // Heure locale du navigateur, comme les stats d'entraînement.
+    const dayDateLocal = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' });
+    const clockLocal = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' });
     const weekdayNarrow = new Intl.DateTimeFormat(locale, { weekday: 'narrow', timeZone: 'UTC' });
     const ordinalRules = new Intl.PluralRules(locale, { type: 'ordinal' });
     // 2024-01-01 est un lundi : base pour nommer les jours (index 0 = lundi).
@@ -69,6 +72,10 @@ export function useFmt() {
       event: (id: string) => (isEventId(id) ? EVENTS[id].short : id),
       month: (m: number) => month.format(Date.UTC(2024, m, 15)),
       date: (iso: string) => dayMonth.format(Date.parse(`${iso}T12:00:00Z`)),
+      /** "samedi 14 mars", à partir d'un horodatage (heure locale). */
+      dayDate: (ts: number) => dayDateLocal.format(ts),
+      /** "14:05" / "2:05 PM" (heure locale). */
+      clock: (ts: number) => clockLocal.format(ts),
       monthOf: (iso: string) => month.format(Date.parse(`${iso}T12:00:00Z`)),
       weekday: (i: number) => weekday.format(mondayUtc + i * 86_400_000),
       weekdayShort: (i: number) => weekdayNarrow.format(mondayUtc + i * 86_400_000),

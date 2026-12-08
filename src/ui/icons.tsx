@@ -34,3 +34,4 @@ export const Upload = (p: P) => <Svg size={24} {...p}><path d="M12 16V4M7 9l5-5 
 export const Share = (p: P) => <Svg strokeWidth={2} {...p}><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" /></Svg>;
 export const Download = (p: P) => <Svg strokeWidth={2} {...p}><path d="M12 3v12M7 10l5 5 5-5M5 21h14" /></Svg>;
 export const Replay = (p: P) => <Svg strokeWidth={2} {...p}><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></Svg>;
+export const LinkIcon = (p: P) => <Svg strokeWidth={2} {...p}><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6" /><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4L12 18.4" /></Svg>;

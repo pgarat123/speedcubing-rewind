@@ -88,8 +88,8 @@
     "failed_one": "{{count}} fichier ignoré (format non reconnu) : {{names}}",
     "failed_other": "{{count}} fichiers ignorés (format non reconnu) : {{names}}",
     "notFound": "Ce WCA ID n'existe pas. Vérifie-le sur worldcubeassociation.org.",
-    "otherYears_one": "{{count}} session n'a aucun solve en {{year}} : elle est lue mais ne compte pas.",
-    "otherYears_other": "{{count}} sessions n'ont aucun solve en {{year}} : elles sont lues mais ne comptent pas.",
+    "otherYears_one": "{{count}} session n'a aucune solve en {{year}} : elle est lue mais ne compte pas.",
+    "otherYears_other": "{{count}} sessions n'ont aucune solve en {{year}} : elles sont lues mais ne comptent pas.",
     "cityError": "Recherche impossible pour l'instant, réessaie.",
     "cityChosen": "Ville enregistrée pour la carte Sur la route.",
     "progress": {
@@ -388,7 +388,15 @@
         "organizer_both_other": "{{n}} compétitions organisées ou déléguées en {{year}}.",
         "elite": "Top {{pct}} mondial en {{event}}."
       },
-      "also": "Bonus : {{list}}."
+      "also": "Bonus : {{list}}.",
+      "formatLabel": "Format de l'image",
+      "formatStory": "9:16",
+      "formatSquare": "1:1",
+      "squareHint": "Format carré, pour un post Instagram ou Discord.",
+      "link": "Lien",
+      "linkCopied": "Lien copié",
+      "linkTitle": "Copier le lien de cette story",
+      "makeYours": "Faire ma story"
     },
     "jump": {
       "eyebrow": "PLUS GROSSE PROGRESSION",
@@ -479,6 +487,18 @@
       "always_other": "{{names}} étaient là à chacune de tes {{total}} compétitions.",
       "others_one": "{{count}} autre",
       "others_other": "{{count}} autres"
+    },
+    "marathon": {
+      "eyebrow": "TA PLUS LONGUE SESSION",
+      "label": "d'affilée, le {{date}}.",
+      "span_one": "De {{from}} à {{to}} : {{n}} solve.",
+      "span_other": "De {{from}} à {{to}} : {{n}} solves.",
+      "list": "AU PROGRAMME",
+      "others_one": "+ {{n}} solve d'autre chose",
+      "others_other": "+ {{n}} solves d'autre chose",
+      "pace": "Une solve toutes les {{s}} s.",
+      "mean": "Moyenne en {{event}} : {{mean}}.",
+      "foot": "Une session s'arrête après 5 min sans solve."
     }
   },
   "editor": {
@@ -507,5 +527,14 @@
     "fan": "Non affilié à la World Cube Association.",
     "feedback": "Donner mon avis",
     "feedbackHint": "Un bug, une idée de carte, un chiffre faux ? Le formulaire prend une minute."
+  },
+  "shared": {
+    "loading": "Chargement de la story…",
+    "wait": "On récupère les résultats WCA.",
+    "progress": "Compétitions chargées : {{done}}/{{total}}",
+    "notFound": "Ce WCA ID n'existe pas.",
+    "error": "Impossible de charger les résultats WCA.",
+    "home": "Retour à l'accueil",
+    "makeYours": "Faire ma propre story"
   }
 }

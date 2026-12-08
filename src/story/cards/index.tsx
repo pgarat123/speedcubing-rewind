@@ -3,7 +3,7 @@ import type { CardSpec } from '../build';
 import type { ChromeProps } from '../CardFrame';
 import { HomeVsCompCard, RecapCard } from './recap';
 import { CommunityCard, SeniorityCard } from './people';
-import { DrillsCard, InviteCard, MonthCard, ProgressCard, TrainingCard, WhenCard } from './training';
+import { DrillsCard, InviteCard, MarathonCard, MonthCard, ProgressCard, TrainingCard, WhenCard } from './training';
 import { BiggestCard, CompetitionsCard, EventsCard, HighlightCard, IntroCard, JumpCard, RecordsCard, RouteCard, StaffCard } from './wca';
 
 export function renderCard(card: CardSpec, chrome: ChromeProps): ReactNode {
@@ -23,6 +23,7 @@ export function renderCard(card: CardSpec, chrome: ChromeProps): ReactNode {
     case 'invite': return <InviteCard card={card} chrome={chrome} />;
     case 'when': return <WhenCard card={card} chrome={chrome} />;
     case 'month': return <MonthCard card={card} chrome={chrome} />;
+    case 'marathon': return <MarathonCard card={card} chrome={chrome} />;
     case 'drills': return <DrillsCard card={card} chrome={chrome} />;
     case 'progress': return <ProgressCard card={card} chrome={chrome} />;
     case 'homeVsComp': return <HomeVsCompCard card={card} chrome={chrome} />;

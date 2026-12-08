@@ -53,6 +53,22 @@ export interface TrainingStats {
   mainEvent: EventId | null;
   favoriteDrill: TimeGroup | null;
   activity: Activity;
+  /** Plus longue séance : solves sans pause de 5 min ou plus. */
+  longestSitting: Sitting | null;
+}
+
+/** Une séance d'entraînement d'affilée (pauses de moins de 5 min). */
+export interface Sitting {
+  start: number;
+  end: number;
+  solves: number;
+  /** Temps de pratique de la séance, compté comme pour la carte entraînement. */
+  durationMs: number;
+  /** Ce qui a été travaillé, du plus de solves au moins. */
+  groups: { key: string; label: string; kind: 'event' | 'drill'; solves: number }[];
+  /** Épreuve la plus travaillée pendant la séance et sa moyenne (hors DNF). */
+  event: EventId | null;
+  meanMs: number | null;
 }
 
 export interface TaggedSolve {
@@ -115,6 +131,42 @@ export function computeTrainingStats(
     mainEvent: eventGroups[0]?.event ?? null,
     favoriteDrill: [...drillGroups].sort((a, b) => b.solves - a.solves)[0] ?? null,
     activity: computeActivity(tagged.map((t) => t.solve.timestamp)),
+    longestSitting: longestSitting(tagged),
+  };
+}
+
+/** Plus longue séance (en temps de pratique) parmi des solves triés par date. */
+export function longestSitting(tagged: readonly TaggedSolve[]): Sitting | null {
+  let best: { from: number; to: number; ms: number } | null = null;
+  let from = 0;
+  for (let i = 1; i <= tagged.length; i++) {
+    const cut = i === tagged.length || tagged[i]!.solve.timestamp - tagged[i - 1]!.solve.timestamp >= PRACTICE_GAP_MS;
+    if (!cut) continue;
+    const ms = practiceTime(tagged.slice(from, i).map((t) => t.solve));
+    if (!best || ms > best.ms) best = { from, to: i, ms };
+    from = i;
+  }
+  if (!best) return null;
+  const part = tagged.slice(best.from, best.to);
+  const groups = new Map<string, Sitting['groups'][number]>();
+  const perEvent = new Map<EventId, Time[]>();
+  for (const { solve, session, assignment } of part) {
+    const isEvent = assignment.kind === 'event' && assignment.event;
+    const key = isEvent ? assignment.event! : session.id;
+    const g = groups.get(key) ?? { key, label: isEvent ? EVENTS[assignment.event!].short : session.name, kind: isEvent ? 'event' : 'drill', solves: 0 };
+    g.solves++;
+    groups.set(key, g);
+    if (isEvent) perEvent.set(assignment.event!, [...(perEvent.get(assignment.event!) ?? []), effectiveMs(solve)]);
+  }
+  const top = [...perEvent].sort((a, b) => b[1].length - a[1].length)[0];
+  return {
+    start: part[0]!.solve.timestamp,
+    end: part[part.length - 1]!.solve.timestamp,
+    solves: part.length,
+    durationMs: best.ms,
+    groups: [...groups.values()].sort((a, b) => b.solves - a.solves),
+    event: top?.[0] ?? null,
+    meanMs: top ? meanOf(top[1]) : null,
   };
 }
 

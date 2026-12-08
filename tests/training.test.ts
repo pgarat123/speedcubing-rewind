@@ -65,3 +65,31 @@ describe('longestStreak', () => {
     expect(longestStreak([])).toBeNull();
   });
 });
+
+describe('longestSitting', async () => {
+  const { longestSitting } = await import('../src/lib/stats/training');
+  const session = (id: string) => ({ id, name: id, scrambleType: '333', rank: 0, solves: [] });
+  const s333 = session('a');
+  const sOll = session('oll');
+  const at = (min: number, ms = 12000, sess = s333) => ({
+    solve: { rawMs: ms, penalty: 'none' as const, timestamp: Date.UTC(2026, 2, 14, 14) + min * 60_000 },
+    session: sess,
+    assignment: sess === s333 ? { sessionId: 'a', kind: 'event' as const, event: '333' as const } : { sessionId: 'oll', kind: 'drill' as const },
+  });
+
+  it('garde la séance la plus longue, coupée par les pauses de 5 min', () => {
+    // Séance 1 : 3 solves sur 2 min. Pause de 1 h. Séance 2 : 3x3 et OLL sur 12 min.
+    const tagged = [at(0), at(1), at(2), at(62, 10000), at(64, 14000), at(66, 5000, sOll), at(70, 5000, sOll), at(74, 5000, sOll)];
+    const s = longestSitting(tagged)!;
+    expect(s.solves).toBe(5);
+    expect(s.start).toBe(tagged[3]!.solve.timestamp);
+    expect(s.durationMs).toBe(10000 + 12 * 60_000);
+    expect(s.groups.map((g) => [g.key, g.solves])).toEqual([['oll', 3], ['333', 2]]);
+    expect(s.event).toBe('333');
+    expect(s.meanMs).toBe(12000);
+  });
+
+  it('rien sans solve', () => {
+    expect(longestSitting([])).toBeNull();
+  });
+});

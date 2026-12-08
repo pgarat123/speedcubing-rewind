@@ -17,7 +17,14 @@ import type { Exclusions } from '../lib/timer/exclude';
 import type { NamedText } from '../lib/timer/import';
 import { parseInWorker, type ParseProgress, type SessionSummary } from '../workers/protocol';
 
-export type Screen = 'home' | 'depot' | 'sessions' | 'story';
+export type Screen = 'home' | 'depot' | 'sessions' | 'story' | 'shared';
+
+/** Lien partageable : speedcubing-rewind.vercel.app/2015DEGL01 ouvre la story WCA de ce WCA ID. */
+export const SHARED_PATH = /^\/(\d{4}[A-Za-z]{4}\d{2})\/?$/;
+
+export function sharedLink(wcaId: string): string {
+  return `${window.location.origin}/${wcaId}`;
+}
 
 export type WcaState =
   | { status: 'off' }
@@ -67,6 +74,10 @@ interface AppState {
   /** Solves retirés à la main, par session. */
   excluded: Exclusions;
   setExcluded: (sessionId: string, keys: string[]) => void;
+  /** WCA ID ouvert par un lien partagé (/2015DEGL01), null sinon. */
+  shared: string | null;
+  /** Quitte la story partagée : retour à l'accueil, sans toucher à la connexion WCA de la personne. */
+  exitShared: () => void;
 }
 
 const Ctx = createContext<AppState | null>(null);
@@ -86,6 +97,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [mainEventChoice, setMainEventChoice] = useState<MainEventChoice>('auto');
   const [excluded, setExcludedState] = useState<Exclusions>({});
   const setExcluded = useCallback((sessionId: string, keys: string[]) => setExcludedState((e) => ({ ...e, [sessionId]: keys })), []);
+  const [shared, setShared] = useState<string | null>(null);
   const started = useRef(false);
 
   const go = useCallback((s: Screen) => {
@@ -161,6 +173,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
         .catch((e: unknown) => setWca({ status: 'error', message: e instanceof Error ? e.message : String(e) }));
       return;
     }
+    // Lien partagé : la story de ce WCA ID, sans connexion (l'API publique suffit).
+    const m = SHARED_PATH.exec(window.location.pathname);
+    if (m) {
+      const id = m[1]!.toUpperCase();
+      setShared(id);
+      setScreen('shared');
+      void loadFor(id, null);
+      return;
+    }
+    const token = storedToken();
+    if (token) void connectWithToken(token);
+  }, [connectWithToken, loadFor]);
+
+  const exitShared = useCallback(() => {
+    window.history.replaceState(null, '', '/');
+    setShared(null);
+    setWca({ status: 'off' });
+    setScreen('home');
+    window.scrollTo(0, 0);
+    // La personne était peut-être connectée dans cet onglet : on la reconnecte.
     const token = storedToken();
     if (token) void connectWithToken(token);
   }, [connectWithToken]);
@@ -245,8 +277,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<AppState>(
-    () => ({ screen, go, wca, loadWcaId, disconnectWca, timer, addFiles, clearFiles, setAssignment, home, setHome, firstName, setFirstName, mainEventChoice, setMainEventChoice, excluded, setExcluded }),
-    [screen, go, wca, loadWcaId, disconnectWca, timer, addFiles, clearFiles, setAssignment, home, firstName, mainEventChoice, excluded, setExcluded],
+    () => ({ screen, go, wca, loadWcaId, disconnectWca, timer, addFiles, clearFiles, setAssignment, home, setHome, firstName, setFirstName, mainEventChoice, setMainEventChoice, excluded, setExcluded, shared, exitShared }),
+    [screen, go, wca, loadWcaId, disconnectWca, timer, addFiles, clearFiles, setAssignment, home, firstName, mainEventChoice, excluded, setExcluded, shared, exitShared],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

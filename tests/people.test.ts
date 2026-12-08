@@ -129,3 +129,13 @@ describe('liste « Bonus »', async () => {
     expect(lowerFirst('Pilier de la communauté')).toBe('pilier de la communauté');
   });
 });
+
+describe('lien partageable', async () => {
+  const { SHARED_PATH } = await import('../src/state/app');
+  it('reconnaît un WCA ID dans le chemin, en majuscules ou non', () => {
+    expect(SHARED_PATH.exec('/2015DEGL01')?.[1]).toBe('2015DEGL01');
+    expect(SHARED_PATH.exec('/2015degl01/')?.[1]).toBe('2015degl01');
+    expect(SHARED_PATH.test('/callback')).toBe(false);
+    expect(SHARED_PATH.test('/2015DEGL01/x')).toBe(false);
+  });
+});

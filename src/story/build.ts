@@ -1,6 +1,6 @@
 import type { EventId } from '../lib/events';
 import type { HomeVsComp } from '../lib/stats/cross';
-import type { EventStats, TrainingStats } from '../lib/stats/training';
+import type { EventStats, Sitting, TrainingStats } from '../lib/stats/training';
 import type { WcaData } from '../lib/wca/load';
 import { percentileJumps, type PercentileJump } from '../lib/wca/percentile';
 import type { CompetitionVisit, Season } from '../lib/wca/season';
@@ -27,6 +27,8 @@ export interface StoryInput {
   /** Épreuve principale (choisie ou déduite) : met en avant ses résultats. */
   mainEvent: EventId;
   year: number;
+  /** Story ouverte par un lien partagé : pas d'invitation à déposer un export, celle de quelqu'un d'autre. */
+  shared?: boolean;
 }
 
 
@@ -56,13 +58,17 @@ export type CardSpec =
   | { id: 'drills'; training: TrainingStats }
   | { id: 'progress'; training: TrainingStats; stats: EventStats }
   | { id: 'homeVsComp'; cross: HomeVsComp; wca: WcaData }
-  | { id: 'recap'; name: string; profile: Profile; period: DayPeriod | null; tiles: RecapTile[] };
+  | { id: 'marathon'; sitting: Sitting }
+  | { id: 'recap'; name: string; profile: Profile; period: DayPeriod | null; tiles: RecapTile[]; wcaId: string | null; shared: boolean };
 
 export const MIN_SOLVES_FOR_PROGRESS = 100;
 export const MIN_SOLVES_FOR_WHEN = 30;
 /** Cartes bonus : mois de feu et drills, seulement si les chiffres disent quelque chose. */
 export const MIN_SOLVES_FOR_MONTH = 100;
 export const MIN_DRILL_SOLVES = 50;
+/** Carte plus longue session : au moins 30 min et 30 solves d'affilée. */
+export const MIN_MARATHON_MS = 30 * 60_000;
+export const MIN_MARATHON_SOLVES = 30;
 
 export function buildStory(input: StoryInput): CardSpec[] {
   const { season, training, wca, cross } = input;
@@ -97,15 +103,17 @@ export function buildStory(input: StoryInput): CardSpec[] {
     if (training.totalSolves >= MIN_SOLVES_FOR_WHEN) cards.push({ id: 'when', training });
     const progress = progressEvent(training, input.mainEvent);
     if (training.totalSolves >= MIN_SOLVES_FOR_MONTH) cards.push({ id: 'month', training });
+    const sitting = training.longestSitting;
+    if (sitting && sitting.durationMs >= MIN_MARATHON_MS && sitting.solves >= MIN_MARATHON_SOLVES) cards.push({ id: 'marathon', sitting });
     if (progress) cards.push({ id: 'progress', training, stats: progress });
     if (training.drillSolves >= MIN_DRILL_SOLVES && training.favoriteDrill) cards.push({ id: 'drills', training });
-  } else if (hasComps) {
+  } else if (hasComps && !input.shared) {
     cards.push({ id: 'invite' });
   }
 
   if (cross && wca && cross.comparisons.length > 0) cards.push({ id: 'homeVsComp', cross, wca });
 
-  cards.push({ id: 'recap', name: input.name, profile: pickProfile(training, season, wca, input.year, style), period: training?.activity.dominantPeriod ?? null, tiles: recapTiles(training, season, wca, input.mainEvent, style) });
+  cards.push({ id: 'recap', name: input.name, profile: pickProfile(training, season, wca, input.year, style), period: training?.activity.dominantPeriod ?? null, tiles: recapTiles(training, season, wca, input.mainEvent, style), wcaId: wca?.person.person.wca_id ?? null, shared: Boolean(input.shared) });
   return cards;
 }
 

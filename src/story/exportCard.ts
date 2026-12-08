@@ -30,6 +30,28 @@ export async function exportCard(node: HTMLElement, fileName: string, mode: 'sha
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function isTouchDevice(): boolean {
+/**
+ * Partage le lien d'une story : feuille de partage native sur téléphone,
+ * sinon copie dans le presse-papiers.
+ */
+export async function shareLink(url: string, title: string): Promise<'shared' | 'copied' | 'failed'> {
+  if (isTouchDevice() && navigator.share) {
+    try {
+      await navigator.share({ url, title });
+      return 'shared';
+    } catch (e) {
+      // Partage annulé par la personne : rien à signaler.
+      if (e instanceof DOMException && e.name === 'AbortError') return 'shared';
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    return 'copied';
+  } catch {
+    return 'failed';
+  }
+}
+
+export function isTouchDevice(): boolean {
   return typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 }

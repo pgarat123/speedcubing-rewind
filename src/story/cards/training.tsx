@@ -312,3 +312,49 @@ export function DrillsCard({ card, chrome }: Props<'drills'>) {
     </CardFrame>
   );
 }
+
+export function MarathonCard({ card, chrome }: Props<'marathon'>) {
+  const { t } = useTranslation();
+  const f = useFmt();
+  const s = card.sitting;
+  const theme = THEMES.travel;
+  const groups = s.groups.slice(0, 4);
+  const others = s.groups.slice(4).reduce((n, g) => n + g.solves, 0);
+  const max = groups[0]?.solves ?? 1;
+  const every = Math.max(1, Math.round(s.durationMs / s.solves / 1000));
+  return (
+    <CardFrame theme={theme} chrome={chrome}>
+      <Eyebrow>{t('cards.marathon.eyebrow')}</Eyebrow>
+      <Reveal step={1} className="mt-2.5">
+        <Hero size={116}><CountUp value={s.durationMs} format={(v) => (v >= s.durationMs ? f.duration(v) : f.duration(Math.round(v / 60_000) * 60_000))} /></Hero>
+        <p className="mt-3 text-[24px] leading-[1.15] font-extrabold [font-stretch:110%]">{t('cards.marathon.label', { date: f.dayDate(s.start) })}</p>
+      </Reveal>
+      <Reveal step={2}>
+        <p className="mt-3 text-[17px] leading-[1.35] font-semibold">{t('cards.marathon.span', { from: f.clock(s.start), to: f.clock(s.end), count: s.solves, n: f.int(s.solves) })}</p>
+      </Reveal>
+      <Reveal step={3} className="mt-6">
+        <p className="mb-2 text-xs font-bold tracking-[0.1em]" style={{ color: theme.quiet }}>{t('cards.marathon.list')}</p>
+        <div className="flex flex-col gap-2.5">
+          {groups.map((g, i) => (
+            <Stagger key={g.key} i={i} step={3} gap={0.2} className="grid grid-cols-[110px_minmax(0,1fr)_auto] items-center gap-3">
+              <span className="truncate text-sm font-bold">{g.kind === 'event' ? g.label : cleanName(g.label)}</span>
+              <div className="h-3.5 rounded bg-[rgba(15,15,18,.35)]">
+                <div className="h-full rounded bg-paper" style={{ width: `${Math.max(4, (g.solves / max) * 100)}%` }} />
+              </div>
+              <span className="w-12 text-right font-mono text-sm">{f.int(g.solves)}</span>
+            </Stagger>
+          ))}
+          {others > 0 && <p className="text-[13px] font-semibold" style={{ color: theme.quiet }}>{t('cards.marathon.others', { count: others, n: f.int(others) })}</p>}
+        </div>
+      </Reveal>
+      <Spacer />
+      <Reveal step={4}>
+        <p className="m-0 rounded-[14px] bg-ink px-4 py-3.5 text-base leading-[1.35] font-semibold text-paper">
+          {t('cards.marathon.pace', { s: every })}
+          {s.event && s.meanMs !== null && <> {t('cards.marathon.mean', { event: f.event(s.event), mean: f.time(s.meanMs) })}</>}
+        </p>
+        <p className="mt-2.5 mb-0 text-[11px] leading-[1.4]" style={{ color: theme.quiet }}>{t('cards.marathon.foot')}</p>
+      </Reveal>
+    </CardFrame>
+  );
+}
