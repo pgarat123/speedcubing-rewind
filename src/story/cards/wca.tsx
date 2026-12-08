@@ -1,3 +1,5 @@
+import { motion } from 'motion/react';
+import { useContext } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { YEAR } from '../../config';
 import { haversineKm, isMultiLocation, type PrBroken } from '../../lib/wca/season';
@@ -11,6 +13,7 @@ import { groupPrs } from '../prGroups';
 import { cubesEndToEnd } from '../distance';
 import { ChevronRight } from '../../ui/icons';
 import { PuzzleArt } from '../PuzzleArt';
+import { CubeLayoutCtx, CubeScene, INTRO_CAMERA, TILT, useStillCube } from '../CubeScene';
 import type { StaffedCompetition } from '../../lib/wca/staff';
 
 /** "Urnieta, Gipuzkoa" → "Urnieta" : la WCA ajoute parfois la région au nom de ville. */
@@ -21,17 +24,33 @@ export function cityName(city: string): string {
 type Props<K extends CardSpec['id']> = { card: Extract<CardSpec, { id: K }>; chrome: ChromeProps };
 
 
+/** Le cube en entier, exactement comme la scène le montre au départ de l'intro. */
+function IntroCube() {
+  const layout = useContext(CubeLayoutCtx)!;
+  const m = useStillCube(INTRO_CAMERA, TILT);
+  return (
+    <motion.div className="pointer-events-none absolute inset-0" initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6, ease: [0.2, 0.8, 0.2, 1] }}>
+      <CubeScene layout={layout} base={0} solved={false} m={m} />
+    </motion.div>
+  );
+}
+
 export function IntroCard({ card, chrome }: Props<'intro'>) {
   const { t } = useTranslation();
+  const layout = useContext(CubeLayoutCtx);
   const sources = card.hasWca && card.hasTimer ? 'both' : card.hasWca ? 'wca' : 'timer';
   return (
     <CardFrame theme={THEMES.ink} chrome={chrome}>
-      {/* Une face de l'épreuve principale, aux couleurs standard du puzzle. */}
-      <div className="mt-5 w-fit origin-top-left -rotate-7">
-        <PuzzleArt event={card.mainEvent} />
-      </div>
+      {/* Le cube de la story : chaque face est un chapitre, chaque case une carte. */}
+      {layout ? (
+        <IntroCube />
+      ) : (
+        <div className="mt-5 w-fit origin-top-left -rotate-7">
+          <PuzzleArt event={card.mainEvent} />
+        </div>
+      )}
       <Spacer />
-      <div className="flex flex-col gap-4">
+      <div className="relative flex flex-col gap-4">
         <Reveal step={1}>
           <Hero size={124}>{YEAR}</Hero>
         </Reveal>
@@ -44,7 +63,7 @@ export function IntroCard({ card, chrome }: Props<'intro'>) {
           <p className="m-0 text-[15px] leading-[1.45] text-quiet">{t(`cards.intro.${sources}`)}</p>
         </Reveal>
       </div>
-      <Reveal step={4} className="mt-7 flex items-center gap-2 text-[13px] font-semibold text-quiet">
+      <Reveal step={4} className="relative mt-7 flex items-center gap-2 text-[13px] font-semibold text-quiet">
         <span>{t('story.tapToAdvance')}</span>
         <ChevronRight />
       </Reveal>
