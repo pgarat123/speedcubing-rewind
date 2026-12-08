@@ -125,6 +125,11 @@ function tileLabel(t: TFunction, f: Fmt, tile: RecapTile): string {
 }
 
 
+/** Minuscule en tête de liste, sauf pour un sigle (« PR machine » ne devient pas « pR machine »). */
+export function lowerFirst(s: string): string {
+  return /^\p{Lu}{2}/u.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1);
+}
+
 export function RecapCard({ card, chrome }: Props<'recap'>) {
   const { t } = useTranslation();
   const f = useFmt();
@@ -134,7 +139,7 @@ export function RecapCard({ card, chrome }: Props<'recap'>) {
   const profile = title(card.profile.key, typeof card.profile.reason?.values.event === 'string' ? card.profile.reason.values.event : undefined);
   // « Bonus : polyvalent et pilier de la communauté. » (titres sans leur point final, en minuscule).
   const also = card.profile.also.length
-    ? t('cards.recap.also', { list: f.list(card.profile.also.map((a) => { const s = title(a.key, a.event).replace(/\.$/, ''); return s.charAt(0).toLowerCase() + s.slice(1); })) })
+    ? t('cards.recap.also', { list: f.list(card.profile.also.map((a) => { const s = title(a.key, a.event).replace(/\.$/, ''); return lowerFirst(s); })) })
     : null;
   const r = card.profile.reason;
   // Valeurs mises en forme selon la langue (km, parts en %).

@@ -120,3 +120,12 @@ describe('bilan du moment fort', () => {
     expect(tallyOf(season, wca)).toEqual({ gold: 1, silver: 1, bronze: 1, records: [{ code: 'ER', count: 1 }, { code: 'NR', count: 1 }] });
   });
 });
+
+describe('liste « Bonus »', async () => {
+  const { lowerFirst } = await import('../src/story/cards/recap');
+  it('garde les sigles en majuscules', () => {
+    expect(lowerFirst('PR machine')).toBe('PR machine');
+    expect(lowerFirst('Machine à PR')).toBe('machine à PR');
+    expect(lowerFirst('Pilier de la communauté')).toBe('pilier de la communauté');
+  });
+});

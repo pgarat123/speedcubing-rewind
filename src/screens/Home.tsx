@@ -5,6 +5,7 @@ import { startWcaLogin } from '../lib/wca/oauth';
 import { useApp } from '../state/app';
 import { ArrowRight, Lock } from '../ui/icons';
 import { field, LangToggle, Logo, primaryButton, ScreenFrame, secondaryButton } from '../ui/parts';
+import { AboutButton } from '../ui/About';
 
 /** Format d'un WCA ID : année, 4 lettres, 2 chiffres (2023GARA03). */
 const WCA_ID = /^\d{4}[A-Z]{4}\d{2}$/;
@@ -20,14 +21,18 @@ export default function Home() {
   return (
     <ScreenFrame>
       <div className="flex items-center justify-between pt-2">
-        <div className="flex items-center gap-2.5">
+        <div className="flex min-w-0 items-center gap-2.5 max-[400px]:gap-2">
           <Logo />
-          <span className="text-xs font-extrabold tracking-[0.14em] [font-stretch:115%]">{t('common.app')}</span>
+          <span className="text-xs font-extrabold tracking-[0.14em] whitespace-nowrap [font-stretch:115%] max-[400px]:tracking-[0.06em] max-[400px]:[font-stretch:100%]">{t('common.app')}</span>
         </div>
-        <LangToggle />
+        <div className="flex gap-1">
+          <AboutButton />
+          <LangToggle />
+        </div>
       </div>
 
-      <h1 className="mt-9 text-[38px] leading-[.98] font-black tracking-[-0.03em] [font-stretch:125%]">{t('home.title', { year: YEAR })}</h1>
+      {/* Sur deux lignes (« Ton année 2026 / en speedcubing. ») sur un écran de téléphone. */}
+      <h1 className="mt-9 text-[min(32px,8.2vw)] leading-[1.02] font-black tracking-[-0.03em] text-balance [font-stretch:125%]">{t('home.title', { year: YEAR })}</h1>
       <p className="mt-4 text-[17px] leading-[1.45] text-[#D6D5DC]">{t('home.lead')}</p>
 
       {/* Aperçu décoratif de trois cartes */}
