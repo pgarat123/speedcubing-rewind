@@ -139,3 +139,14 @@ describe('lien partageable', async () => {
     expect(SHARED_PATH.test('/2015DEGL01/x')).toBe(false);
   });
 });
+
+describe('chapitres de la story', async () => {
+  const { cardChapter } = await import('../src/story/build');
+  it('glisse entre cartes liées, change de chapitre ailleurs', () => {
+    expect(cardChapter('events')).toBe(cardChapter('records'));
+    expect(cardChapter('records')).toBe(cardChapter('jump'));
+    expect(cardChapter('training')).toBe(cardChapter('marathon'));
+    expect(cardChapter('highlight')).not.toBe(cardChapter('training'));
+    expect(cardChapter('intro')).not.toBe(cardChapter('competitions'));
+  });
+});

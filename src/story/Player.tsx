@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'rea
 import { useTranslation } from 'react-i18next';
 import { CardBoundary } from './CardBoundary';
 import { CARD_H, CARD_W, StoryHoldCtx, type ChromeProps } from './CardFrame';
-import type { CardSpec } from './build';
+import { cardChapter, type CardSpec } from './build';
 import { renderCard } from './cards';
 
 /** Temps d'affichage d'une carte avant de passer à la suivante (assez pour tout lire). */
@@ -14,26 +14,44 @@ const HOLD_MS = 220;
 const SWIPE_PX = 40;
 
 /**
- * Passage d'une carte à l'autre en cube, comme les stories : la carte
- * suivante pivote sur l'arête commune pendant que l'autre s'éloigne et
- * s'assombrit. `dir` vaut 1 en avançant, -1 en reculant.
+ * Passage d'une carte à l'autre. Entre deux chapitres, un cube comme les
+ * stories : la carte suivante pivote sur l'arête commune pendant que l'autre
+ * s'éloigne et s'assombrit. Dans un même chapitre, un simple glissé
+ * horizontal, les deux cartes côte à côte. `dir` vaut 1 en avançant, -1 en reculant.
  */
-const CUBE_EASE = [0.32, 0.72, 0, 1] as const;
-const cube = {
-  enter: (dir: number) => ({ x: `${dir * 100}%`, rotateY: dir * 90, transformOrigin: dir > 0 ? '0% 50%' : '100% 50%' }),
-  center: { x: '0%', rotateY: 0 },
-  exit: (dir: number) => ({ x: `${-dir * 100}%`, rotateY: -dir * 90, transformOrigin: dir > 0 ? '100% 50%' : '0% 50%', pointerEvents: 'none' as const }),
+type Turn = { dir: number; kind: 'cube' | 'slide' };
+const FIRST: Turn = { dir: 1, kind: 'cube' };
+const EASE = [0.32, 0.72, 0, 1] as const;
+const DURATION = { cube: 0.6, slide: 0.5 };
+// --shade : opacité du voile sombre sur la face qui tourne (cube seulement),
+// moins coûteux à animer qu'un filtre.
+const face = {
+  enter: ({ dir, kind }: Turn = FIRST) =>
+    kind === 'cube'
+      ? { x: `${dir * 100}%`, rotateY: dir * 90, transformOrigin: dir > 0 ? '0% 50%' : '100% 50%', '--shade': 0.5 }
+      : { x: `${dir * 100}%`, rotateY: 0, '--shade': 0 },
+  center: { x: '0%', rotateY: 0, '--shade': 0 },
+  // La face qui sort garde ses anciennes props : sa durée suit le passage en cours.
+  exit: ({ dir, kind }: Turn = FIRST) =>
+    kind === 'cube'
+      ? { x: `${-dir * 100}%`, rotateY: -dir * 90, transformOrigin: dir > 0 ? '100% 50%' : '0% 50%', '--shade': 0.5, pointerEvents: 'none' as const, transition: { duration: DURATION.cube, ease: EASE } }
+      : { x: `${-dir * 100}%`, rotateY: 0, '--shade': 0, pointerEvents: 'none' as const, transition: { duration: DURATION.slide, ease: EASE } },
 };
-/** Voile sombre sur la face qui tourne : seule l'opacité bouge, moins coûteux qu'un filtre. */
-const shade = { enter: { opacity: 0.5 }, center: { opacity: 0 }, exit: { opacity: 0.5 } };
 
 export default function Player({ cards, onClose }: { cards: CardSpec[]; onClose: () => void }) {
   const { t } = useTranslation();
-  const [[index, dir], setPage] = useState<[number, number]>([0, 1]);
-  const setIndex = useCallback((f: (i: number) => number) => setPage(([i]) => {
-    const n = f(i);
-    return [n, n >= i ? 1 : -1];
-  }), []);
+  const [[index, turn], setPage] = useState<[number, Turn]>([0, FIRST]);
+  const setIndex = useCallback(
+    (f: (i: number) => number) =>
+      setPage((page) => {
+        const [i] = page;
+        const n = f(i);
+        if (n === i) return page;
+        const same = cards[i] && cards[n] && cardChapter(cards[i]!.id) === cardChapter(cards[n]!.id);
+        return [n, { dir: n > i ? 1 : -1, kind: same ? 'slide' : 'cube' }];
+      }),
+    [cards],
+  );
   const [held, setHeld] = useState(false);
   const [hidden, setHidden] = useState(document.hidden);
   // Défilement d'une liste dans une carte : pause, puis reprise 2 s après le dernier mouvement.
@@ -129,15 +147,15 @@ export default function Player({ cards, onClose }: { cards: CardSpec[]; onClose:
         onContextMenu={(e) => e.preventDefault()}
       >
         <div className="absolute top-0 left-0" style={{ width: CARD_W, height: CARD_H, transform: `scale(${scale})`, transformOrigin: 'top left', perspective: 1400 }}>
-          <AnimatePresence initial={false} custom={dir}>
+          <AnimatePresence initial={false} custom={turn}>
             <motion.div
               key={index}
-              custom={dir}
-              variants={cube}
+              custom={turn}
+              variants={face}
               initial="enter"
               animate="center"
               exit="exit"
-              transition={{ duration: 0.6, ease: CUBE_EASE }}
+              transition={{ duration: DURATION[turn.kind], ease: EASE }}
               className="absolute inset-0 overflow-hidden rounded-[20px] backface-hidden max-sm:rounded-none"
               style={{ willChange: 'transform' }}
               aria-live="polite"
@@ -147,7 +165,7 @@ export default function Player({ cards, onClose }: { cards: CardSpec[]; onClose:
                   {renderCard(cards[index]!, chrome)}
                 </CardBoundary>
               </StoryHoldCtx.Provider>
-              <motion.div aria-hidden="true" variants={shade} transition={{ duration: 0.6, ease: CUBE_EASE }} className="pointer-events-none absolute inset-0 bg-black" />
+              <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-black" style={{ opacity: 'var(--shade, 0)' }} />
             </motion.div>
           </AnimatePresence>
         </div>

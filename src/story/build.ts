@@ -296,3 +296,34 @@ function recapTiles(training: TrainingStats | null, season: Season | null, wca: 
   const n = Math.min(9, tiles.length - (tiles.length % 3));
   return tiles.slice(0, Math.max(n, Math.min(3, tiles.length)));
 }
+
+/**
+ * Chapitres de la story : on glisse d'une carte à l'autre dans un même
+ * chapitre (tes épreuves → tes PR), le cube tourne quand on en change.
+ */
+const CHAPTERS: Record<CardSpec['id'], string> = {
+  intro: 'intro',
+  competitions: 'comps',
+  seniority: 'comps',
+  route: 'comps',
+  biggest: 'comps',
+  community: 'people',
+  staff: 'people',
+  events: 'results',
+  records: 'results',
+  jump: 'results',
+  highlight: 'results',
+  training: 'training',
+  invite: 'training',
+  when: 'training',
+  month: 'training',
+  marathon: 'training',
+  progress: 'training',
+  drills: 'training',
+  homeVsComp: 'cross',
+  recap: 'recap',
+};
+
+export function cardChapter(id: CardSpec['id']): string {
+  return CHAPTERS[id];
+}
