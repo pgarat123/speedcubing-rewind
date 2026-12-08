@@ -143,6 +143,18 @@ function stopsOf(comps: readonly WcaCompetition[]): Stop[] {
 }
 
 const STOP_COLORS = ['#FFD23F', '#FF8A1F', '#21C16B', '#FF4D3D', '#0F0F12'];
+/**
+ * Couleurs des étapes selon le fond de la carte : seulement celles qui
+ * ressortent nettement (pas d'orange ni de vert sur le rouge, par exemple).
+ */
+const STOPS_ON: Record<string, string[]> = {
+  '#FF4D3D': ['#F6F4EE', '#FFD23F', '#0F0F12'],
+  '#FF8A1F': ['#F6F4EE', '#0F0F12', '#2457E6'],
+  '#FFD23F': ['#0F0F12', '#FF4D3D', '#2457E6'],
+  '#21C16B': ['#F6F4EE', '#0F0F12', '#FFD23F'],
+  '#2457E6': STOP_COLORS,
+  '#F6F4EE': ['#0F0F12', '#FF4D3D', '#2457E6', '#21C16B', '#FF8A1F'],
+};
 
 export function RouteCard({ card, chrome }: Props<'route'>) {
   const { t, i18n } = useTranslation();
@@ -156,8 +168,7 @@ export function RouteCard({ card, chrome }: Props<'route'>) {
   const farthest = stops.length > (card.home ? 0 : 1) ? stops.reduce((a, b) => (dist(ref, b) > dist(ref, a) ? b : a)) : null;
   const single = comps.length === 1 && !card.home;
   const theme = useCardTheme(THEMES.travel);
-  // Pas de point de la couleur du fond : il disparaîtrait.
-  const stopColors = STOP_COLORS.filter((c) => c !== theme.bg);
+  const stopColors = STOPS_ON[theme.bg] ?? STOP_COLORS;
 
   return (
     <CardFrame theme={THEMES.travel} chrome={chrome}>
