@@ -106,7 +106,7 @@ export function CompetitionsCard({ card, chrome }: Props<'competitions'>) {
         {(n === 1 ? [['only', first] as const] : ([['first', first], ['last', last]] as const)).map(([k, c], i) => (
           <Reveal key={k} step={3 + i}>
             <div className="rounded-2xl bg-graphite px-4 py-3.5">
-              <div className="text-xs font-extrabold tracking-[0.12em] text-comp">{t(`cards.competitions.${k}`).toUpperCase()}</div>
+              <div className="text-xs font-extrabold tracking-[0.12em] text-quiet">{t(`cards.competitions.${k}`).toUpperCase()}</div>
               <div className="mt-1 text-lg leading-tight font-bold">{c.name}</div>
               <div className="mt-0.5 text-sm text-quiet">
                 {cityName(c.city)} · {f.date(c.start_date)}

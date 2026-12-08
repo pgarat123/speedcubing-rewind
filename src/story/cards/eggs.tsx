@@ -2,7 +2,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { useContext, useEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { stepDelay, VibrateCtx } from '../CardFrame';
-import type { Funny } from '../eggs';
+import { subLabel, type Funny } from '../eggs';
 import { useFmt } from '../fmt';
 import { HAPTICS } from '../haptics';
 
@@ -33,7 +33,7 @@ export function FunnyLine({ funny, event, value, kind, step = 3 }: { funny: Funn
       transition={{ delay: stepDelay(step) + 0.4, type: 'spring', stiffness: 320, damping: 16 }}
       className="mt-3 mb-0 self-start rounded-xl bg-ink px-3 py-2 text-[14px] leading-[1.3] font-bold"
     >
-      {t(`eggs.${funny.kind}`, { time: value, event: f.event(event), kind, sub: funny.sub, digits: funny.digits, count: funny.margin })}
+      {t(`eggs.${funny.kind}`, { time: value, event: f.event(event), kind, sub: funny.sub === undefined ? undefined : subLabel(funny.sub), digits: funny.digits, count: funny.margin })}
     </motion.p>
   );
 }

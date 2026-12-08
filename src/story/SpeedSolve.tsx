@@ -1,4 +1,6 @@
+import { motion } from 'motion/react';
 import { useEffect, useMemo, useRef } from 'react';
+import { FACE, INTRO_CAMERA, TILT } from './CubeScene';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft } from '../ui/icons';
 import { applyMove, cubeStickers, faceOf, FACE_TRANSFORM, invertMoves, matrix3d, MOVE_SPEC, parseMoves, SCRAMBLE, STICKER_COLORS, type Move, type Sticker } from './cube';
@@ -12,10 +14,10 @@ import { HAPTICS } from './haptics';
 
 /** Temps du record, en millisecondes. */
 const RECORD_MS = 2510;
-/** Inspection avant le départ du chrono. */
-const INSPECT_MS = 900;
-/** Taille d'une pièce, en px de carte. */
-const U = 62;
+/** Inspection avant le départ du chrono (le fondu d'entrée compris). */
+const INSPECT_MS = 1200;
+/** Taille d'une pièce : le cube a la taille de celui de l'intro (une face de FACE px). */
+const U = FACE / 3;
 /** Un demi-tour prend un peu plus de temps qu'un quart. */
 const weight = (m: Move) => (m.turns === 2 ? 1.6 : 1);
 const ease = (k: number) => (k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2);
@@ -82,7 +84,15 @@ export function SpeedSolve({ onClose, vibrate }: { onClose: () => void; vibrate:
   }, [moves, stickers, vibrate]);
 
   return (
-    <div className="absolute inset-0 z-30 flex flex-col items-center bg-ink" data-export-ignore="true">
+    // Même cube, même place, même inclinaison que l'intro : le fond noir arrive en fondu, le cube ne bouge pas.
+    <motion.div
+      className="absolute inset-0 z-30 bg-ink"
+      data-export-ignore="true"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.45, ease: [0.4, 0, 0.2, 1] }}
+    >
       <button
         type="button"
         aria-label={t('eggs.back')}
@@ -95,8 +105,9 @@ export function SpeedSolve({ onClose, vibrate }: { onClose: () => void; vibrate:
       >
         <ChevronLeft />
       </button>
-      <div aria-hidden="true" className="relative mt-[150px] h-[300px] w-full" style={{ perspective: 1100 }}>
-        <div className="absolute top-1/2 left-1/2" style={{ transformStyle: 'preserve-3d', transform: 'rotateX(-26deg) rotateY(-36deg)' }}>
+      <div aria-hidden="true" className="absolute inset-0" style={{ transform: `translate(${INTRO_CAMERA.x}px, ${INTRO_CAMERA.y}px) scale(${INTRO_CAMERA.s})`, transformOrigin: '50% 50%' }}>
+        <div className="absolute inset-0" style={{ perspective: 900, perspectiveOrigin: '50% 50%' }}>
+        <div className="absolute top-1/2 left-1/2" style={{ transformStyle: 'preserve-3d', transform: `rotateX(${TILT.x}deg) rotateY(${TILT.y}deg)` }}>
           {stickers.map((s, j) => (
             <div
               key={j}
@@ -104,17 +115,25 @@ export function SpeedSolve({ onClose, vibrate }: { onClose: () => void; vibrate:
                 els.current[j] = el;
               }}
               className="absolute backface-hidden"
-              style={{ width: U, height: U, left: -U / 2, top: -U / 2, background: '#050507', padding: 3, transform: placement(s) }}
+              style={{ width: U, height: U, left: -U / 2, top: -U / 2, background: '#050507', padding: 3.5, transform: placement(s) }}
             >
-              <div className="size-full rounded-[9px]" style={{ background: STICKER_COLORS[s.c], boxShadow: 'inset 0 2px 0 rgba(255,255,255,.3), inset 0 -3px 0 rgba(0,0,0,.16)' }} />
+              <div className="size-full rounded-[11px]" style={{ background: STICKER_COLORS[s.c], boxShadow: 'inset 0 2px 0 rgba(255,255,255,.3), inset 0 -3px 0 rgba(0,0,0,.16)' }} />
             </div>
           ))}
         </div>
+        </div>
       </div>
-      <span ref={clock} role="timer" className="mt-16 font-mono text-[72px] leading-none font-bold tracking-[-0.04em] text-paper tabular-nums">
+      <motion.span
+        ref={clock}
+        role="timer"
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.35, duration: 0.5, ease: [0.2, 0.8, 0.2, 1] }}
+        className="absolute inset-x-0 top-[455px] text-center font-mono text-[72px] leading-none font-bold tracking-[-0.04em] text-paper tabular-nums"
+      >
         0.00
-      </span>
-    </div>
+      </motion.span>
+    </motion.div>
   );
 }
 

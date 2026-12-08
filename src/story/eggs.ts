@@ -40,6 +40,11 @@ export function funnyTime(cs: number): Funny | null {
   return null;
 }
 
+/** Palier en secondes tel qu'on le dit : « 10 », et « 1:31 » au-delà d'une minute. */
+export function subLabel(seconds: number): string {
+  return seconds >= 60 ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` : String(seconds);
+}
+
 /** Épreuves chronométrées (le FMC compte des coups, le multi-blind est encodé). */
 export const isTimed = (event: string) => event !== '333fm' && event !== '333mbf';
 

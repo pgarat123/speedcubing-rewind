@@ -33,3 +33,13 @@ describe('paliers', () => {
     expect([4, 5, 10, 12, 15].map(isRoundSeniority)).toEqual([false, true, true, false, true]);
   });
 });
+
+describe('sub au-delà d’une minute', async () => {
+  const { subLabel, funnyTime } = await import('../src/story/eggs');
+  it('dit « sub-1:31 » et pas « sub-91 »', () => {
+    expect(funnyTime(9099)).toEqual({ kind: 'justSub', sub: 91, margin: 1 });
+    expect(subLabel(91)).toBe('1:31');
+    expect(subLabel(60)).toBe('1:00');
+    expect(subLabel(10)).toBe('10');
+  });
+});
