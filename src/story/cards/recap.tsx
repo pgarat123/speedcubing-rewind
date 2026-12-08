@@ -153,18 +153,19 @@ function RecapFace({ tiles }: { tiles: readonly RecapTile[] }) {
   const colors = useTileColors(tiles);
   const g = faceGeometry(GRID);
   return (
-    <div data-recap-grid className="mx-auto mt-[18px] grid shrink-0 grid-cols-3 bg-ink" style={{ width: GRID, height: GRID, padding: g.gap, gap: g.gap, borderRadius: g.radius }}>
+    // Trois lignes égales : une case ne grandit jamais avec son texte, la face reste carrée.
+    <div data-recap-grid className="mx-auto mt-[18px] grid shrink-0 grid-cols-3 grid-rows-3 bg-ink" style={{ width: GRID, height: GRID, padding: g.gap, gap: g.gap, borderRadius: g.radius }}>
       {colors.map((bg, i) => {
         const tile = tiles[i];
         const v = tile ? tileValue(f, t, tile) : null;
         return (
-          <div key={i} className="flex min-w-0 flex-col justify-end gap-1 overflow-hidden p-2.5" style={{ background: bg, color: LIGHT_TEXT.has(bg) ? '#F6F4EE' : '#0F0F12', borderRadius: g.stickerRadius, boxShadow: STICKER_SHADOW }}>
+          <div key={i} className="flex min-h-0 min-w-0 flex-col justify-end gap-1 overflow-hidden p-2.5" style={{ background: bg, color: LIGHT_TEXT.has(bg) ? '#F6F4EE' : '#0F0F12', borderRadius: g.stickerRadius, boxShadow: STICKER_SHADOW }}>
             {tile && v && (
               <>
                 <Hero size={v.mono ? 22 : 24} mono={v.mono} className={v.mono ? '' : '[font-stretch:112%]! tracking-[-0.02em]!'}>
                   {'text' in v ? v.text : <CountUp value={v.value} from={v.from} log={v.log} step={1 + i * 0.6} format={v.format} />}
                 </Hero>
-                <span className="min-h-[2.4em] text-[11.5px] leading-[1.2] font-bold">{tileLabel(t, f, tile)}</span>
+                <span className="line-clamp-3 text-[11px] leading-[1.18] font-bold">{tileLabel(t, f, tile)}</span>
               </>
             )}
           </div>

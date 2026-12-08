@@ -150,3 +150,23 @@ describe('chapitres de la story', async () => {
     expect(cardChapter('intro')).not.toBe(cardChapter('competitions'));
   });
 });
+
+describe('PR le plus ancien', async () => {
+  const { findOldestPr } = await import('../src/lib/wca/oldestPr');
+  const { yearsSince, monthsSince } = await import('../src/story/cards/people');
+  const r = (competition_id: string, event_id: string, best: number, average = -1) => ({ competition_id, event_id, best, average }) as never;
+  const results = [r('A2019', '333', 900, 1100), r('A2019', 'minx', 6000, 7000), r('B2023', '333', 800, 1000), r('C2026', 'minx', 6200, 7100), r('C2026', '333', 850, 1050)];
+  const prs = { '333': { single: { best: 800 }, average: { best: 1000 } }, minx: { single: { best: 6000 }, average: { best: 7000 } }, magic: { single: { best: 100 } } } as never;
+
+  it('prend le PR établi le plus tôt, hors épreuves retirées', () => {
+    const o = findOldestPr(results, prs, 2026)!;
+    expect(o).toMatchObject({ event: 'minx', kind: 'single', value: 6000, competitionId: 'A2019', thisYearBest: 6200 });
+  });
+
+  it('compte les années et les mois pleins', () => {
+    const now = new Date('2026-12-08T12:00:00Z');
+    expect(yearsSince('2019-03-12', now)).toBe(7);
+    expect(yearsSince('2025-12-20', now)).toBe(0);
+    expect(monthsSince('2025-12-20', now)).toBe(11);
+  });
+});

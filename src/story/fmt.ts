@@ -29,6 +29,7 @@ export function useFmt() {
     const pf = { format: (n: number) => dotDecimal(pfRaw, n) };
     const month = new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' });
     const dayMonth = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', timeZone: 'UTC' });
+    const dayMonthYear = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
     const weekday = new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' });
     // Heure locale du navigateur, comme les stats d'entraînement.
     const dayDateLocal = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' });
@@ -72,6 +73,8 @@ export function useFmt() {
       event: (id: string) => (isEventId(id) ? EVENTS[id].short : id),
       month: (m: number) => month.format(Date.UTC(2024, m, 15)),
       date: (iso: string) => dayMonth.format(Date.parse(`${iso}T12:00:00Z`)),
+      /** "12 mars 2019" */
+      fullDate: (iso: string) => dayMonthYear.format(Date.parse(`${iso}T12:00:00Z`)),
       /** "samedi 14 mars", à partir d'un horodatage (heure locale). */
       dayDate: (ts: number) => dayDateLocal.format(ts),
       /** "14:05" / "2:05 PM" (heure locale). */

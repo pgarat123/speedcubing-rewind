@@ -356,7 +356,7 @@
         "km": "km parcourus",
         "events_one": "épreuve",
         "events_other": "épreuves",
-        "best": "mondial en {{event}}, ta meilleure épreuve",
+        "best": "mondial en {{event}}",
         "staff_one": "compétition en coulisses",
         "staff_other": "compétitions en coulisses"
       },
@@ -499,6 +499,18 @@
       "pace": "Une solve toutes les {{s}} s.",
       "mean": "Moyenne en {{event}} : {{mean}}.",
       "foot": "Une session s'arrête après 5 min sans solve."
+    },
+    "oldestPr": {
+      "eyebrow": "TON PR LE PLUS SOLIDE",
+      "years_one": "{{count}} an",
+      "years_other": "{{count}} ans",
+      "label": "que ton PR en {{event}} ({{kind}}) tient bon.",
+      "set": "Établi à {{comp}}, le {{date}}.",
+      "setYear": "Établi en {{year}}.",
+      "close": "Ton meilleur en {{year}} : {{best}}, à {{gap}} près.",
+      "none": "Pas de tentative en {{year}} : à toi de jouer en {{next}}.",
+      "months_one": "{{count}} mois",
+      "months_other": "{{count}} mois"
     }
   },
   "editor": {
@@ -536,5 +548,9 @@
     "error": "Impossible de charger les résultats WCA.",
     "home": "Retour à l'accueil",
     "makeYours": "Faire ma propre story"
+  },
+  "lite": {
+    "title": "Mode léger",
+    "hint": "cube simplifié, sans vibrations"
   }
 }

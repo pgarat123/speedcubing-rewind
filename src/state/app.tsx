@@ -8,6 +8,7 @@ import { loadCatalog } from '../lib/wca/catalog';
 import { loadPercentiles } from '../lib/wca/percentile';
 import { computeCommunity, loadCompetitorLists } from '../lib/wca/community';
 import { loadYearStats } from '../lib/wca/yearStats';
+import { findOldestPr } from '../lib/wca/oldestPr';
 import { createWcaClient, WcaApiError } from '../lib/wca/client';
 import { competitionYear, firstCompetitionId, loadWcaData, type WcaData } from '../lib/wca/load';
 import { completeWcaLogin, logout, storedToken } from '../lib/wca/oauth';
@@ -76,11 +77,27 @@ interface AppState {
   setExcluded: (sessionId: string, keys: string[]) => void;
   /** WCA ID ouvert par un lien partagé (/2015DEGL01), null sinon. */
   shared: string | null;
+  /** Mode léger (téléphone peu puissant) : cube moins détaillé, sans vibrations. */
+  lite: boolean;
+  setLite: (on: boolean) => void;
   /** Quitte la story partagée : retour à l'accueil, sans toucher à la connexion WCA de la personne. */
   exitShared: () => void;
 }
 
 const Ctx = createContext<AppState | null>(null);
+
+const LITE_KEY = 'rewind:lite';
+/** Choix enregistré, sinon activé d'office sur les appareils à très peu de mémoire. */
+function readLite(): boolean {
+  try {
+    const v = localStorage.getItem(LITE_KEY);
+    if (v !== null) return v === '1';
+  } catch {
+    // Stockage indisponible : on se fie à l'appareil.
+  }
+  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+  return memory !== undefined && memory <= 2;
+}
 
 export function useApp(): AppState {
   const v = useContext(Ctx);
@@ -98,6 +115,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [excluded, setExcludedState] = useState<Exclusions>({});
   const setExcluded = useCallback((sessionId: string, keys: string[]) => setExcludedState((e) => ({ ...e, [sessionId]: keys })), []);
   const [shared, setShared] = useState<string | null>(null);
+  const [lite, setLiteState] = useState(readLite);
+  const setLite = useCallback((on: boolean) => {
+    setLiteState(on);
+    try {
+      localStorage.setItem(LITE_KEY, on ? '1' : '0');
+    } catch {
+      // Stockage indisponible (navigation privée) : le choix vaut pour cette visite.
+    }
+  }, []);
   const started = useRef(false);
 
   const go = useCallback((s: Screen) => {
@@ -121,21 +147,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // Compétitions de l'année : cubeurs croisés. Première compétition : sa date, pour les faits d'histoire.
       const yearIds = [...data.competitions.values()].filter((c) => c.start_date.startsWith(String(YEAR))).map((c) => c.id);
       const firstId = firstCompetitionId(data.results);
-      // Déjà connue (catalogue de l'année) : pas d'appel API. Les plus anciennes ne sont que des substituts.
-      const firstKnown = firstId ? data.competitions.get(firstId) : undefined;
-      const [lists, firstCompetition] = await Promise.all([
-        loadCompetitorLists(yearIds, YEAR),
-        firstKnown && firstKnown.name !== firstKnown.id
-          ? { id: firstKnown.id, name: firstKnown.name, date: firstKnown.start_date }
-          : firstId
-          ? client.competition(firstId).then(
+      // Nom et date d'une compétition : déjà connus (catalogue de l'année), sinon un appel API.
+      const competitionOf = (id: string) => {
+        const known = data.competitions.get(id);
+        return known && known.name !== known.id
+          ? Promise.resolve({ id: known.id, name: known.name, date: known.start_date })
+          : client.competition(id).then(
               (c) => ({ id: c.id, name: c.name, date: c.start_date }),
-              () => ({ id: firstId, name: firstId, date: `${competitionYear(firstId) ?? YEAR}-01-01` }),
-            )
-          : null,
+              () => ({ id, name: id, date: `${competitionYear(id) ?? YEAR}-01-01` }),
+            );
+      };
+      const oldest = findOldestPr(data.results, data.person.personal_records ?? {}, YEAR);
+      const [lists, firstCompetition, oldestPr] = await Promise.all([
+        loadCompetitorLists(yearIds, YEAR),
+        firstId ? competitionOf(firstId) : null,
+        oldest ? competitionOf(oldest.competitionId).then((competition) => ({ ...oldest, competition })) : null,
       ]);
       const community = computeCommunity(lists, data.person.person.wca_id);
-      setWca({ status: 'ready', me, data: { ...data, percentiles, staff, yearStats, community, firstCompetition } });
+      setWca({ status: 'ready', me, data: { ...data, percentiles, staff, yearStats, community, firstCompetition, oldestPr } });
     } catch (e) {
       setWca({ status: 'error', message: e instanceof Error ? e.message : String(e), notFound: e instanceof WcaApiError && e.status === 404 });
     }
@@ -277,8 +306,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<AppState>(
-    () => ({ screen, go, wca, loadWcaId, disconnectWca, timer, addFiles, clearFiles, setAssignment, home, setHome, firstName, setFirstName, mainEventChoice, setMainEventChoice, excluded, setExcluded, shared, exitShared }),
-    [screen, go, wca, loadWcaId, disconnectWca, timer, addFiles, clearFiles, setAssignment, home, firstName, mainEventChoice, excluded, setExcluded, shared, exitShared],
+    () => ({ screen, go, wca, loadWcaId, disconnectWca, timer, addFiles, clearFiles, setAssignment, home, setHome, firstName, setFirstName, mainEventChoice, setMainEventChoice, excluded, setExcluded, shared, exitShared, lite, setLite }),
+    [screen, go, wca, loadWcaId, disconnectWca, timer, addFiles, clearFiles, setAssignment, home, firstName, mainEventChoice, excluded, setExcluded, shared, exitShared, lite, setLite],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -3,6 +3,7 @@ import type { PercentileTable } from './percentile';
 import type { StaffedCompetition } from './staff';
 import type { Community } from './community';
 import type { YearStatsFile } from './yearStats';
+import type { OldestPr } from './oldestPr';
 import type { WcaCompetition, WcaPersonResponse, WcaResult } from './types';
 
 export interface WcaData {
@@ -24,6 +25,8 @@ export interface WcaData {
   yearStats?: YearStatsFile | null;
   /** Toute première compétition, datée si possible. */
   firstCompetition?: { id: string; name: string; date: string } | null;
+  /** PR le plus ancien encore debout, avec la compétition où il a été établi. */
+  oldestPr?: (OldestPr & { competition: { id: string; name: string; date: string } }) | null;
 }
 
 /**

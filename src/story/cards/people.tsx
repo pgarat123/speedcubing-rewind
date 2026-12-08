@@ -109,3 +109,59 @@ export function CommunityCard({ card, chrome }: Props<'community'>) {
     </CardFrame>
   );
 }
+
+/** Années pleines entre une date (YYYY-MM-DD) et aujourd'hui. */
+export function yearsSince(iso: string, now = new Date()): number {
+  const d = new Date(`${iso}T12:00:00Z`);
+  let y = now.getUTCFullYear() - d.getUTCFullYear();
+  if (now.getUTCMonth() < d.getUTCMonth() || (now.getUTCMonth() === d.getUTCMonth() && now.getUTCDate() < d.getUTCDate())) y--;
+  return Math.max(0, y);
+}
+
+/** Mois pleins entre une date (YYYY-MM-DD) et aujourd'hui. */
+export function monthsSince(iso: string, now = new Date()): number {
+  const d = new Date(`${iso}T12:00:00Z`);
+  let m = (now.getUTCFullYear() - d.getUTCFullYear()) * 12 + now.getUTCMonth() - d.getUTCMonth();
+  if (now.getUTCDate() < d.getUTCDate()) m--;
+  return Math.max(0, m);
+}
+
+export function OldestPrCard({ card, chrome }: Props<'oldestPr'>) {
+  const { t } = useTranslation();
+  const f = useFmt();
+  const p = card.pr;
+  const theme = useCardTheme(THEMES.graphite);
+  const years = yearsSince(p.competition.date);
+  // Date inconnue (compétition introuvable) : seulement l'année.
+  const exact = !p.competition.date.endsWith('-01-01') || p.competition.name !== p.competition.id;
+  const kind = t(`common.${p.kind}`);
+  const value = f.wca(p.event, p.value, p.kind);
+  const gap = p.thisYearBest !== null ? p.thisYearBest - p.value : null;
+  return (
+    <CardFrame theme={THEMES.graphite} chrome={chrome}>
+      <Eyebrow>
+        <span style={{ color: theme.accent }}>{t('cards.oldestPr.eyebrow')}</span>
+      </Eyebrow>
+      <Reveal step={1} className="mt-1">
+        <Hero size={150} style={{ color: theme.accent }}>
+          {years >= 1 ? t('cards.oldestPr.years', { count: years }) : t('cards.oldestPr.months', { count: Math.max(1, monthsSince(p.competition.date)) })}
+        </Hero>
+        <p className="mt-2 text-[26px] leading-[1.08] font-extrabold [font-stretch:110%]">{t('cards.oldestPr.label', { event: f.event(p.event), kind })}</p>
+      </Reveal>
+      <Reveal step={2}>
+        <p className="mt-5 font-mono text-[44px] leading-none font-bold tracking-[-0.03em]">{value}</p>
+        <p className="mt-2 text-[16px] leading-[1.35] font-semibold">
+          {exact ? t('cards.oldestPr.set', { comp: p.competition.name, date: f.fullDate(p.competition.date) }) : t('cards.oldestPr.setYear', { year: p.competition.date.slice(0, 4) })}
+        </p>
+      </Reveal>
+      <Spacer />
+      <Reveal step={3}>
+        <p className="m-0 rounded-[14px] bg-ink px-4 py-3.5 text-base leading-[1.35] font-semibold">
+          {gap !== null && p.thisYearBest !== null
+            ? t('cards.oldestPr.close', { year: card.year, best: f.wca(p.event, p.thisYearBest, p.kind), gap: f.wca(p.event, gap, p.kind) })
+            : t('cards.oldestPr.none', { year: card.year, next: card.year + 1 })}
+        </p>
+      </Reveal>
+    </CardFrame>
+  );
+}

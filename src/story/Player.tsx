@@ -5,8 +5,9 @@ import { CardBoundary } from './CardBoundary';
 import { CARD_H, CARD_W, StoryHoldCtx, type ChromeProps } from './CardFrame';
 import type { CardSpec } from './build';
 import { renderCard } from './cards';
+import { buzz, HAPTICS } from './haptics';
 import { cell, cubeLayout, IDENTITY, type Mat, type Turn } from './cube';
-import { CENTER_CAMERA, coverCamera, CubeLayoutCtx, CubeScene, faceCamera, INTRO_CAMERA, TILT, type Camera, type CubeMotion } from './CubeScene';
+import { atRes, CENTER_CAMERA, coverCamera, CubeLayoutCtx, CubeResCtx, CubeScene, faceCamera, INTRO_CAMERA, TILT, type Camera, type CubeMotion } from './CubeScene';
 import { CardColorCtx } from './CardFrame';
 
 /** Temps d'affichage d'une carte avant de passer à la suivante (assez pour tout lire). */
@@ -39,10 +40,13 @@ const face = {
 /** Ralenti pour régler la scène en développement : ?slowmo=6. */
 const SLOW = import.meta.env.DEV ? Number(new URLSearchParams(window.location.search).get('slowmo')) || 1 : 1;
 /** Durées de la scène du cube, en secondes. */
-const T = Object.fromEntries(Object.entries({ show: 0.14, out: 0.42, turn: 0.48, in: 0.44, hide: 0.2 }).map(([k, v]) => [k, v * SLOW])) as Record<'show' | 'out' | 'turn' | 'in' | 'hide', number>;
+const T = Object.fromEntries(Object.entries({ show: 0.22, out: 0.84, turn: 0.96, in: 0.88, hide: 0.3 }).map(([k, v]) => [k, v * SLOW])) as Record<'show' | 'out' | 'turn' | 'in' | 'hide', number>;
 
-export default function Player({ cards, onClose }: { cards: CardSpec[]; onClose: () => void }) {
+export default function Player({ cards, onClose, lite = false }: { cards: CardSpec[]; onClose: () => void; lite?: boolean }) {
   const { t } = useTranslation();
+  // Cube dessiné 3 fois plus grand (net au zoom), à taille réelle en mode léger.
+  const res = lite ? 1 : 3;
+  const vibrate = useCallback((p: number | number[]) => !lite && buzz(p), [lite]);
   const reduce = useReducedMotion();
   const layout = useMemo(() => cubeLayout(cards), [cards]);
   const [[index, turn], setPage] = useState<[number, Move]>([0, FIRST]);
@@ -119,7 +123,7 @@ export default function Player({ cards, onClose }: { cards: CardSpec[]; onClose:
         const sr = stage.getBoundingClientRect();
         const gr = grid.getBoundingClientRect();
         const k = sr.width / CARD_W;
-        return faceCamera({ cx: (gr.left + gr.width / 2 - sr.left) / k, cy: (gr.top + gr.height / 2 - sr.top) / k, size: gr.width / k });
+        return faceCamera({ cx: (gr.left + gr.width / 2 - sr.left) / k, cy: (gr.top + gr.height / 2 - sr.top) / k, size: gr.width / k }, res);
       };
 
       // Orientation de départ, et quart de tour vers l'autre face (inverse en reculant).
@@ -130,11 +134,11 @@ export default function Player({ cards, onClose }: { cards: CardSpec[]; onClose:
       m.turn.set(0);
       // Point de départ : plongé dans la case de la carte, posé sur la grille du récap, ou vue de l'intro.
       if (A.face < 0) {
-        setCam(INTRO_CAMERA);
+        setCam(atRes(INTRO_CAMERA, res));
         m.tiltX.set(TILT.x);
         m.tiltY.set(TILT.y);
       } else {
-        setCam(A.slot < 0 ? recapGrid() ?? CENTER_CAMERA : coverCamera(A.slot));
+        setCam(A.slot < 0 ? recapGrid() ?? atRes(CENTER_CAMERA, res) : coverCamera(A.slot, res));
         m.tiltX.set(0);
         m.tiltY.set(0);
       }
@@ -145,11 +149,12 @@ export default function Player({ cards, onClose }: { cards: CardSpec[]; onClose:
       let swapped = false;
       if (B.face < 0) {
         // Retour à l'intro : on recule jusqu'à la vue d'ensemble.
-        await Promise.all([cam(INTRO_CAMERA, T.out), tilt(TILT.x, TILT.y, T.out)]);
+        await Promise.all([cam(atRes(INTRO_CAMERA, res), T.out), tilt(TILT.x, TILT.y, T.out)]);
       } else {
         if (A.face >= 0) {
           // Dézoom, puis le cube tourne d'un quart de tour vers l'autre face.
-          await Promise.all([cam(CENTER_CAMERA, T.out), tilt(TILT.x, TILT.y, T.out), play(m.turn, 1, T.turn, T.out * 0.6)]);
+          window.setTimeout(() => vibrate(HAPTICS.turn), T.out * 600);
+          await Promise.all([cam(atRes(CENTER_CAMERA, res), T.out), tilt(TILT.x, TILT.y, T.out), play(m.turn, 1, T.turn, T.out * 0.6)]);
         }
         if (B.slot < 0) {
           // Le récap : sa carte se monte sous la scène, et la face se pose sur sa grille.
@@ -157,9 +162,11 @@ export default function Player({ cards, onClose }: { cards: CardSpec[]; onClose:
           swapped = true;
           await frame();
           await frame();
-          await Promise.all([cam(recapGrid() ?? CENTER_CAMERA, T.in), tilt(0, 0, T.in)]);
+          await Promise.all([cam(recapGrid() ?? atRes(CENTER_CAMERA, res), T.in), tilt(0, 0, T.in)]);
+          vibrate(HAPTICS.recap);
         } else {
-          await Promise.all([cam(coverCamera(B.slot), T.in), tilt(0, 0, T.in)]);
+          await Promise.all([cam(coverCamera(B.slot, res), T.in), tilt(0, 0, T.in)]);
+          vibrate(HAPTICS.land);
         }
       }
 
@@ -173,7 +180,7 @@ export default function Player({ cards, onClose }: { cards: CardSpec[]; onClose:
     },
     // Les motion values sont stables d'un rendu à l'autre.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [layout],
+    [layout, res, vibrate],
   );
 
   const goTo = useCallback(
@@ -192,6 +199,7 @@ export default function Player({ cards, onClose }: { cards: CardSpec[]; onClose:
         const a = cell(A.slot);
         const b = cell(B.slot);
         setPage([to, b.row === a.row ? { dir: Math.sign(b.col - a.col) || dir, kind: 'x' } : { dir: Math.sign(b.row - a.row), kind: 'y' }]);
+        vibrate(HAPTICS.card);
         return;
       }
       // Moins d'animations demandées : un simple fondu entre les faces.
@@ -201,7 +209,7 @@ export default function Player({ cards, onClose }: { cards: CardSpec[]; onClose:
       }
       void runCube(from, to);
     },
-    [layout, total, reduce, runCube, skip],
+    [layout, total, reduce, runCube, skip, vibrate],
   );
 
   const next = useCallback(() => goTo(indexRef.current + 1), [goTo]);
@@ -288,6 +296,7 @@ export default function Player({ cards, onClose }: { cards: CardSpec[]; onClose:
           className="absolute top-0 left-0 overflow-hidden rounded-[20px] bg-ink max-sm:rounded-none"
           style={{ width: CARD_W, height: CARD_H, transform: `scale(${scale})`, transformOrigin: 'top left' }}
         >
+          <CubeResCtx.Provider value={res}>
           <CubeLayoutCtx.Provider value={layout}>
             <AnimatePresence initial={false} custom={turn}>
               <motion.div
@@ -316,6 +325,7 @@ export default function Player({ cards, onClose }: { cards: CardSpec[]; onClose:
               <CubeScene layout={layout} base={scene.base} turn={scene.turn} m={m} />
             </motion.div>
           )}
+          </CubeResCtx.Provider>
         </div>
       </div>
       {/* Navigation explicite pour le clavier et les lecteurs d'écran (les zones de tap ne sont pas focusables). */}

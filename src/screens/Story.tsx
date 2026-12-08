@@ -12,7 +12,7 @@ import Player from '../story/Player';
 import { GenderCtx } from '../story/fmt';
 
 export default function Story() {
-  const { go, wca, timer, home, firstName, mainEventChoice, excluded, shared, exitShared } = useApp();
+  const { go, wca, timer, home, firstName, mainEventChoice, excluded, shared, exitShared, lite } = useApp();
 
   const cards = useMemo(() => {
     const wcaData = wca.status === 'ready' ? wca.data : null;
@@ -40,7 +40,7 @@ export default function Story() {
   return (
     <MotionConfig reducedMotion="user">
       <GenderCtx.Provider value={wca.status === 'ready' ? wca.data.person.person.gender : undefined}>
-        <Player cards={cards} onClose={() => (shared ? exitShared() : go(timer.status === 'ready' ? 'sessions' : 'home'))} />
+        <Player cards={cards} lite={lite} onClose={() => (shared ? exitShared() : go(timer.status === 'ready' ? 'sessions' : 'home'))} />
       </GenderCtx.Provider>
     </MotionConfig>
   );

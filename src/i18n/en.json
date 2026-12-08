@@ -352,7 +352,7 @@
         "km": "km traveled",
         "events_one": "event",
         "events_other": "events",
-        "best": "worldwide in {{event}}, your best event",
+        "best": "worldwide in {{event}}",
         "staff_one": "competition behind the scenes",
         "staff_other": "competitions behind the scenes"
       },
@@ -489,6 +489,18 @@
       "pace": "One solve every {{s}} s.",
       "mean": "{{event}} mean: {{mean}}.",
       "foot": "A session ends after 5 min without a solve."
+    },
+    "oldestPr": {
+      "eyebrow": "YOUR LONGEST-STANDING PR",
+      "years_one": "{{count}} year",
+      "years_other": "{{count}} years",
+      "label": "your {{event}} {{kind}} PR has stood.",
+      "set": "Set at {{comp}} on {{date}}.",
+      "setYear": "Set in {{year}}.",
+      "close": "Your best in {{year}}: {{best}}, {{gap}} off.",
+      "none": "No attempt in {{year}}: your move in {{next}}.",
+      "months_one": "{{count}} month",
+      "months_other": "{{count}} months"
     }
   },
   "editor": {
@@ -526,5 +538,9 @@
     "error": "Couldn't load the WCA results.",
     "home": "Back to home",
     "makeYours": "Make my own story"
+  },
+  "lite": {
+    "title": "Lite mode",
+    "hint": "simpler cube, no vibration"
   }
 }

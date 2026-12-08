@@ -49,6 +49,7 @@ export type CardSpec =
   | { id: 'staff'; staff: StaffedCompetition[] }
   | { id: 'events'; season: Season; style: Style }
   | { id: 'records'; season: Season; wca: WcaData; mainEvent: EventId }
+  | { id: 'oldestPr'; pr: NonNullable<WcaData['oldestPr']>; year: number }
   | { id: 'jump'; jumps: PercentileJump[] }
   | { id: 'highlight'; season: Season; wca: WcaData; tally: Tally }
   | { id: 'training'; training: TrainingStats }
@@ -90,6 +91,9 @@ export function buildStory(input: StoryInput): CardSpec[] {
     if (staff.length) cards.push({ id: 'staff', staff });
     if (season.events.length && style) cards.push({ id: 'events', season, style });
     cards.push({ id: 'records', season, wca, mainEvent: input.mainEvent });
+    // PR le plus ancien, s'il tient depuis avant l'année racontée.
+    const old = wca.oldestPr;
+    if (old && Number(old.competition.date.slice(0, 4)) < input.year) cards.push({ id: 'oldestPr', pr: old, year: input.year });
     const jumps = wca.percentiles ? percentileJumps(wca.percentiles, season.prs) : [];
     if (jumps.length) cards.push({ id: 'jump', jumps });
     if (season.highlight) cards.push({ id: 'highlight', season, wca, tally: tallyOf(season, wca) });
@@ -311,6 +315,7 @@ const CHAPTERS: Record<CardSpec['id'], string> = {
   staff: 'people',
   events: 'results',
   records: 'results',
+  oldestPr: 'results',
   jump: 'results',
   highlight: 'results',
   training: 'training',
