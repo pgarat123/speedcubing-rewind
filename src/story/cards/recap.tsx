@@ -165,7 +165,8 @@ function RecapFace({ tiles }: { tiles: readonly RecapTile[] }) {
                 <Hero size={v.mono ? 22 : 24} mono={v.mono} className={v.mono ? '' : '[font-stretch:112%]! tracking-[-0.02em]!'}>
                   {'text' in v ? v.text : <CountUp value={v.value} from={v.from} log={v.log} step={1 + i * 0.6} format={v.format} />}
                 </Hero>
-                <span className="line-clamp-3 text-[11px] leading-[1.18] font-bold">{tileLabel(t, f, tile)}</span>
+                {/* Trois lignes réservées : les chiffres sont à la même hauteur dans toutes les cases. */}
+                <span className="line-clamp-3 h-[3.54em] text-[11px] leading-[1.18] font-bold">{tileLabel(t, f, tile)}</span>
               </>
             )}
           </div>

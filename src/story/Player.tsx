@@ -40,7 +40,7 @@ const face = {
 /** Ralenti pour régler la scène en développement : ?slowmo=6. */
 const SLOW = import.meta.env.DEV ? Number(new URLSearchParams(window.location.search).get('slowmo')) || 1 : 1;
 /** Durées de la scène du cube, en secondes. */
-const T = Object.fromEntries(Object.entries({ show: 0.22, out: 0.84, turn: 0.96, in: 0.88, hide: 0.3 }).map(([k, v]) => [k, v * SLOW])) as Record<'show' | 'out' | 'turn' | 'in' | 'hide', number>;
+const T = Object.fromEntries(Object.entries({ show: 0.22, out: 1.26, turn: 1.44, in: 1.32, hide: 0.3 }).map(([k, v]) => [k, v * SLOW])) as Record<'show' | 'out' | 'turn' | 'in' | 'hide', number>;
 
 export default function Player({ cards, onClose, lite = false }: { cards: CardSpec[]; onClose: () => void; lite?: boolean }) {
   const { t } = useTranslation();
