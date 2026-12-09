@@ -46,6 +46,23 @@ describe('saison WCA', () => {
     ]);
   });
 
+  it('compte aussi un PR égalé (FMC), sans en faire le moment fort', () => {
+    const fmc = new Map([
+      ['Garidech2025', comp('Garidech2025', '2025-10-01', 'Garidech', 'FR', 43.7, 1.5)],
+      ['Merignac2026', comp('Merignac2026', '2026-01-31', 'Mérignac', 'FR', 44.8, -0.6)],
+      ['Couffoul2026', comp('Couffoul2026', '2026-05-09', 'Couffoulens', 'FR', 43.1, 2.3)],
+    ]);
+    // Premiers tours : pas de finale, pour isoler le moment fort « PR ».
+    const rs = [res('Garidech2025', '333fm', '1', 39, -1), res('Merignac2026', '333fm', '1', 39, -1), res('Couffoul2026', '333fm', '1', 40, -1)];
+    const prs = findPrs(sortResults(rs, fmc));
+    // 39, puis 39 égalé ; 40 ne compte pas.
+    expect(prs.map((p) => `${p.competitionId}:${p.previous}→${p.value}`)).toEqual(['Garidech2025:null→39', 'Merignac2026:39→39']);
+    const s = computeSeason(rs, fmc, 2026);
+    expect(s.prs).toHaveLength(1);
+    // Seul PR de l'année, mais égalé : pas de moment fort « PR ».
+    expect(s.highlight).toBeNull();
+  });
+
   it('résume l\'année', () => {
     const s = computeSeason(results, comps, 2026);
     expect(s.competitions.map((c) => c.competition.id)).toEqual(['Paris2026', 'Brussels2026']);

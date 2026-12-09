@@ -404,6 +404,8 @@ export function RecordsCard({ card, chrome }: Props<'records'>) {
                 // Gain depuis le PR d'avant l'année, ou depuis le premier résultat si l'épreuve est nouvelle.
                 const from = c.start ?? (c.steps.length > 1 ? c.steps[0]! : null);
                 const delta = from === null ? '' : resultDelta(f, g.event, from, last, c.kind);
+                // PR seulement égalé dans l'année (fréquent en FMC) : pas d'écart à afficher.
+                const tied = from !== null && from === last;
                 return (
                   <div key={c.kind} className="mt-1.5 grid grid-cols-[62px_minmax(0,1fr)_auto] items-start gap-2">
                     <span className="pt-px text-xs font-semibold" style={{ color: theme.quiet }}>{t(`common.${c.kind}`)}</span>
@@ -411,11 +413,11 @@ export function RecordsCard({ card, chrome }: Props<'records'>) {
                       {values.map((v, i) => (
                         <span key={i} className="whitespace-nowrap">
                           {i === values.length - 1 ? <b className="font-bold">{f.wca(g.event, v, c.kind)}</b> : <span style={{ color: theme.quiet }}>{f.wca(g.event, v, c.kind)}</span>}
-                          {i < values.length - 1 && <span style={{ color: theme.quiet }}> →</span>}
+                          {i < values.length - 1 && <span style={{ color: theme.quiet }}>{values[i + 1] === v ? ' =' : ' →'}</span>}
                         </span>
                       ))}
                     </span>
-                    <span className="rounded-md bg-ink px-[7px] py-[3px] font-mono text-[12px] font-bold whitespace-nowrap text-record">{delta || t('cards.records.first')}</span>
+                    <span className="rounded-md bg-ink px-[7px] py-[3px] font-mono text-[12px] font-bold whitespace-nowrap text-record">{tied ? t('cards.records.tied') : delta || t('cards.records.first')}</span>
                   </div>
                 );
               })}

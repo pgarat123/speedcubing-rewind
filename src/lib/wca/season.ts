@@ -155,7 +155,11 @@ export function sortResults(results: readonly WcaResult[], competitions: Readonl
   });
 }
 
-/** Rejoue l'historique trié et liste chaque amélioration de PR (single et moyenne). */
+/**
+ * Rejoue l'historique trié et liste chaque PR (single et moyenne). Un résultat
+ * qui égale le PR compte aussi, comme sur Cubing China (fréquent en FMC, où
+ * les résultats sont des nombres entiers) : son `previous` vaut alors `value`.
+ */
 export function findPrs(sorted: readonly WcaResult[]): PrBroken[] {
   const best = new Map<string, number>();
   const out: PrBroken[] = [];
@@ -165,7 +169,7 @@ export function findPrs(sorted: readonly WcaResult[]): PrBroken[] {
       if (value <= 0) continue;
       const key = `${r.event_id}:${kind}`;
       const prev = best.get(key);
-      if (prev === undefined || value < prev) {
+      if (prev === undefined || value <= prev) {
         out.push({ event: r.event_id, kind, competitionId: r.competition_id, roundTypeId: r.round_type_id, previous: prev ?? null, value });
         best.set(key, value);
       }
@@ -173,6 +177,9 @@ export function findPrs(sorted: readonly WcaResult[]): PrBroken[] {
   }
   return out;
 }
+
+/** PR égalé : même valeur que le PR d'avant. */
+export const isTie = (p: PrBroken): boolean => p.previous !== null && p.value === p.previous;
 
 /** Rang des records régionaux : record du monde, puis continental, puis national. */
 function recordRank(code: string): number {
@@ -215,8 +222,10 @@ export function pickHighlight(yearResults: readonly WcaResult[], prs: readonly P
   if (final) return { type: 'final', event: final.event_id, competitionId: final.competition_id, pos: final.pos, count: finals.length };
 
   // Une moyenne de blind ne fait pas le moment fort (sauf s'il n'y a rien d'autre).
-  const improved = prs.filter((p) => p.previous !== null && !isMinorKind(p.event, p.kind));
-  const pr = [...improved].sort((a, b) => Number(b.event === mainEvent) - Number(a.event === mainEvent) || gain(b) - gain(a))[0] ?? prs.find((p) => !isMinorKind(p.event, p.kind)) ?? prs[0];
+  // Un PR égalé n'est pas une progression : il compte dans le total, pas pour le moment fort.
+  const real = prs.filter((p) => !isTie(p));
+  const improved = real.filter((p) => p.previous !== null && !isMinorKind(p.event, p.kind));
+  const pr = [...improved].sort((a, b) => Number(b.event === mainEvent) - Number(a.event === mainEvent) || gain(b) - gain(a))[0] ?? real.find((p) => !isMinorKind(p.event, p.kind)) ?? real[0];
   return pr ? { type: 'pr', event: pr.event, competitionId: pr.competitionId, pr, count: prs.length } : null;
 }
 

@@ -40,6 +40,14 @@ describe('percentiles', () => {
     expect(jumps[2]!.from).toBeNull();
   });
 
+  it('ignore un PR seulement égalé (pas de bond)', () => {
+    expect(percentileJumps(table, [pr('222', 1000, 1000)])).toEqual([]);
+    // Égalé puis battu : une seule progression, de l'ancien PR au nouveau.
+    const [j] = percentileJumps(table, [pr('222', 1800, 1800), pr('222', 1800, 1000)]);
+    expect(j!.from).not.toBeNull();
+    expect(j!.pr.value).toBe(1000);
+  });
+
   it('réunit plusieurs PR de la même épreuve en une seule progression', () => {
     // 2x2 moyenne : 18.00 → 10.00 puis 10.00 → 3.80, une seule ligne de 18.00 à 3.80.
     const jumps = percentileJumps(table, [pr('222', 1800, 1000), pr('555', 7000, 5000), pr('222', 1000, 380)]);

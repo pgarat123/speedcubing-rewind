@@ -90,6 +90,8 @@ export function percentileJumps(table: PercentileTable, prs: readonly PrBroken[]
   for (const pr of mergePrs(prs)) {
     // Moyenne de blind : on ne se compare pas aux autres là-dessus.
     if (isMinorKind(pr.event, pr.kind)) continue;
+    // PR seulement égalé dans l'année : pas de bond au classement.
+    if (pr.previous !== null && pr.value >= pr.previous) continue;
     const to = topShare(table, pr.event, pr.kind, pr.value);
     if (to === null) continue;
     const from = pr.previous === null ? null : topShare(table, pr.event, pr.kind, pr.previous);
