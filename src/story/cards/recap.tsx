@@ -10,6 +10,7 @@ import { useFmt, type Fmt } from '../fmt';
 import { exportCard, shareLink } from '../exportCard';
 import { cityName } from './wca';
 import { CubeLayoutCtx, faceGeometry, STICKER_SHADOW } from '../CubeScene';
+import { modesFor, topBucket, useRankMode, useRankWords, type RankMode } from '../rankMode';
 
 type Props<K extends CardSpec['id']> = { card: Extract<CardSpec, { id: K }>; chrome: ChromeProps };
 
@@ -93,7 +94,14 @@ const LIGHT_TEXT = new Set(['#0F0F12', '#2457E6', '#26262D']);
 /** Valeur d'une tuile : nombre animé (compteur, ou top % qui descend) ou texte fixe. */
 type TileValue = { mono: boolean } & ({ text: string } | { value: number; format: (v: number) => string; log?: boolean; from?: number });
 
-function tileValue(f: Fmt, t: TFunction, tile: RecapTile): TileValue {
+/** Classement choisi sur « Tes épreuves » : la tuile « meilleure épreuve » le reprend. */
+type TileRank = { mode: RankMode; scope: string };
+
+function tileValue(f: Fmt, t: TFunction, tile: RecapTile, rank?: TileRank): TileValue {
+  if (tile.key === 'best' && rank && rank.mode !== 'pct' && tile.byMode?.[rank.mode]) {
+    const r = tile.byMode[rank.mode]!.value;
+    return { text: t('cards.events.top', { n: f.int(topBucket(r)) }), mono: false };
+  }
   const int = (v: number) => f.int(Math.round(v));
   switch (tile.key) {
     case 'practice':
@@ -105,19 +113,24 @@ function tileValue(f: Fmt, t: TFunction, tile: RecapTile): TileValue {
       return { value: tile.value, format: (v) => t('cards.recap.tiles.streakValue', { count: Math.round(v) }), mono: false };
     case 'longest':
       return { text: f.event(tile.event ?? ''), mono: false };
-    case 'best':
-      return { value: tile.value, from: 1, log: true, format: (v) => `top ${f.top(v)}`, mono: false };
+    case 'best': {
+      const v = tile.byMode?.pct?.value ?? tile.value;
+      return { value: v, from: 1, log: true, format: (x) => `top ${f.top(x)}`, mono: false };
+    }
     default:
       return { value: tile.value, format: int, mono: false };
   }
 }
 
-function tileLabel(t: TFunction, f: Fmt, tile: RecapTile): string {
+function tileLabel(t: TFunction, f: Fmt, tile: RecapTile, rank?: TileRank): string {
+  if (tile.key === 'best' && rank && rank.mode !== 'pct' && tile.byMode?.[rank.mode]) {
+    return t('cards.recap.tiles.bestRank', { event: f.event(tile.byMode[rank.mode]!.event), scope: rank.scope });
+  }
   switch (tile.key) {
     case 'single':
       return t('cards.recap.tiles.single', { event: f.event(tile.event ?? '') });
     case 'best':
-      return t('cards.recap.tiles.best', { event: f.event(tile.event ?? '') });
+      return t('cards.recap.tiles.best', { event: f.event(tile.byMode?.pct?.event ?? tile.event ?? '') });
     case 'average':
       return t('cards.recap.tiles.average', { n: tile.avgSize });
     case 'practice':
@@ -151,12 +164,16 @@ function RecapFace({ tiles }: { tiles: readonly RecapTile[] }) {
   const f = useFmt();
   const colors = useTileColors(tiles);
   const g = faceGeometry(GRID);
+  const bestTile = tiles.find((x) => x.key === 'best');
+  const [mode] = useRankMode(modesFor(bestTile?.continent ?? null));
+  const words = useRankWords(bestTile?.country ?? '', bestTile?.continent ?? null);
+  const rank: TileRank = { mode, scope: words.scope(mode) };
   return (
     // Trois lignes égales : une case ne grandit jamais avec son texte, la face reste carrée.
     <div data-recap-grid className="mx-auto mt-[18px] grid shrink-0 grid-cols-3 grid-rows-3 bg-ink" style={{ width: GRID, height: GRID, padding: g.gap, gap: g.gap, borderRadius: g.radius }}>
       {colors.map((bg, i) => {
         const tile = tiles[i];
-        const v = tile ? tileValue(f, t, tile) : null;
+        const v = tile ? tileValue(f, t, tile, rank) : null;
         return (
           <div key={i} className="flex min-h-0 min-w-0 flex-col justify-end gap-1 overflow-hidden p-2.5" style={{ background: bg, color: LIGHT_TEXT.has(bg) ? '#F6F4EE' : '#0F0F12', borderRadius: g.stickerRadius, boxShadow: STICKER_SHADOW }}>
             {tile && v && (
@@ -165,7 +182,7 @@ function RecapFace({ tiles }: { tiles: readonly RecapTile[] }) {
                   {'text' in v ? v.text : <CountUp value={v.value} from={v.from} log={v.log} step={1 + i * 0.6} format={v.format} />}
                 </Hero>
                 {/* Trois lignes réservées : les chiffres sont à la même hauteur dans toutes les cases. */}
-                <span className="line-clamp-3 h-[3.54em] text-[11px] leading-[1.18] font-bold">{tileLabel(t, f, tile)}</span>
+                <span className="line-clamp-3 h-[3.54em] text-[11px] leading-[1.18] font-bold">{tileLabel(t, f, tile, rank)}</span>
               </>
             )}
           </div>
@@ -281,8 +298,9 @@ function useRecapTexts(card: Extract<CardSpec, { id: 'recap' }>) {
         countries: r.values.countries,
         hours: r.values.hours,
         year: r.values.year,
-        pct: typeof r.values.share === 'number' ? (r.key === 'specialistTop' || r.key === 'elite' ? f.top(r.values.share) : f.pct(r.values.share)) : undefined,
+        pct: typeof r.values.share === 'number' ? (r.key.startsWith('specialist') || r.key === 'elite' ? f.top(r.values.share) : f.pct(r.values.share)) : undefined,
         event: typeof r.values.event === 'string' ? f.event(r.values.event) : undefined,
+        event2: typeof r.values.event2 === 'string' ? f.event(r.values.event2) : undefined,
         range: card.period ? t(`cards.when.range.${card.period}`) : '',
       })
     : null;

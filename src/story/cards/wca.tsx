@@ -1,11 +1,11 @@
 import { motion } from 'motion/react';
-import { useContext } from 'react';
+import { useContext, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { YEAR } from '../../config';
 import { haversineKm, isMultiLocation, type PrBroken } from '../../lib/wca/season';
 import type { WcaCompetition } from '../../lib/wca/types';
 import type { CardSpec, Tally } from '../build';
-import { CardFrame, CountUp, Eyebrow, Hero, Reveal, ScrollList, Spacer, Stagger, THEMES, useCardTheme, type ChromeProps } from '../CardFrame';
+import { CardFrame, CountUp, Eyebrow, Hero, Reveal, ScrollList, Spacer, Stagger, StoryHoldCtx, THEMES, useCardTheme, type ChromeProps } from '../CardFrame';
 import { useFmt, type Fmt } from '../fmt';
 import { mbldDelta } from '../../lib/format';
 import { ofCountryFr } from '../../lib/countryFr';
@@ -13,6 +13,7 @@ import { groupPrs } from '../prGroups';
 import { cubesEndToEnd } from '../distance';
 import { ChevronRight } from '../../ui/icons';
 import { PuzzleArt } from '../PuzzleArt';
+import { bestEventFor, modesFor, rankOf, topBucket, useRankMode, useRankWords } from '../rankMode';
 import { competitionMilestone, firstFunny } from '../eggs';
 import { bigOrdinal, EggStamp, FunnyLine } from './eggs';
 import { CubeLayoutCtx, CubeScene, IDENTITY, INTRO_CAMERA, TILT, useStillCube } from '../CubeScene';
@@ -248,7 +249,18 @@ export function EventsCard({ card, chrome }: Props<'events'>) {
   const st = card.style;
   const theme = useCardTheme(THEMES.paper);
   const avg = (n: number) => f.dec(n);
-  const best = st.bestEvent;
+  const modes = modesFor(card.continent);
+  const [shown, cycle] = useRankMode(modes);
+  const words = useRankWords(card.country, card.continent);
+  const hold = useContext(StoryHoldCtx);
+  // Après un changement de mode, les lignes se remplacent de haut en bas (au premier affichage, l'entrée habituelle).
+  const [switched, setSwitched] = useState(false);
+  const best = bestEventFor(st, shown);
+  // Les épreuves dans l'ordre du mode choisi (rang croissant), celles sans rang à la fin.
+  const events = shown === 'pct' ? st.events : [...st.events].sort((a, b) => (rankOf(a, shown) ?? Infinity) - (rankOf(b, shown) ?? Infinity));
+  const bestRank = best ? rankOf(best, shown) : null;
+  const ord = (r: number) => f.ordinal(r).replace(String(r), f.int(r));
+  const sweep = (i: number) => ({ initial: { opacity: 0, x: 14 }, animate: { opacity: 1, x: 0 }, transition: { delay: i * 0.05, duration: 0.36, ease: [0.2, 0.8, 0.2, 1] as const } });
 
   return (
     <CardFrame theme={THEMES.paper} chrome={chrome}>
@@ -260,29 +272,67 @@ export function EventsCard({ card, chrome }: Props<'events'>) {
       </Reveal>
       <Reveal step={2}>
         <p className="mt-4 text-[19px] leading-[1.3] font-bold">
-          {st.avgOffered
-            ? t('cards.events.lineOffered', { count: st.distinct, avg: avg(st.avgEntered), offered: avg(st.avgOffered) })
-            : t('cards.events.line', { count: st.distinct, avg: avg(st.avgEntered) })}
+          {t('cards.events.line', { count: st.distinct, avg: avg(st.avgEntered) })}
         </p>
         {best?.best?.share != null && (
-          <p className="mt-3 rounded-xl bg-ink px-3.5 py-2.5 text-[15px] leading-[1.35] font-semibold text-paper">
-            {t('cards.events.best', { event: f.event(best.event), pct: sharePct(f, best.best.share) })}
+          <p className="mt-3 overflow-hidden rounded-xl bg-ink px-3.5 py-2.5 text-[15px] leading-[1.35] font-semibold text-paper">
+            {/* Deux lignes réservées : la phrase change de longueur selon le mode, la pastille et la liste ne bougent pas. */}
+            <motion.span key={shown} className="block min-h-[2.7em]" {...(switched ? sweep(0) : { initial: false })}>
+              {bestRank !== null
+                ? t('cards.events.bestTop', { event: f.event(best.event), top: f.int(topBucket(bestRank)), scope: words.scope(shown) })
+                : t('cards.events.best', { event: f.event(best.event), pct: sharePct(f, best.best.share) })}
+            </motion.span>
           </p>
         )}
       </Reveal>
       <Reveal step={3} className="mt-5 flex min-h-0 flex-1 flex-col">
-        <p className="mb-1.5 text-xs font-bold tracking-[0.1em] text-quiet">{t('cards.events.list')}</p>
+        <div className="mb-1.5 flex items-center justify-between gap-3">
+          <p className="m-0 text-xs font-bold tracking-[0.1em] text-quiet">{t('cards.events.list')}</p>
+          {/* Un vrai bouton : ailleurs, un tap fait avancer la story. */}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              // Le temps de lire le nouveau classement : la story attend 6 s après le dernier changement.
+              hold(6000);
+              setSwitched(true);
+              cycle();
+            }}
+            aria-label={t('cards.events.modeAria', { mode: words.chip(shown) })}
+            className="-my-1 flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-full border-[1.5px] px-2.5 text-[11px] font-extrabold tracking-[0.06em] uppercase"
+            style={{ borderColor: theme.fg }}
+          >
+            {words.chip(shown)}
+            <ChevronRight size={12} />
+          </button>
+        </div>
         <ScrollList className="flex-1" fade={theme.bg}>
           <div className="flex flex-col pb-1">
-            {st.events.map((e, i) => (
-              <Stagger key={e.event} i={i} step={3} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-3 border-b border-[rgba(15,15,18,.12)] py-2">
-                <span className="truncate text-[15px] font-bold">{f.event(e.event)}</span>
-                <span className="text-xs font-semibold whitespace-nowrap text-quiet">{t('cards.events.comps', { count: e.comps, done: e.comps, offered: e.offered })}</span>
-                <span className="min-w-[74px] text-right font-mono text-[13px] font-bold whitespace-nowrap">
-                  {e.best?.share != null && <CountUp value={e.best.share} from={1} log step={3} duration={1400} format={(v) => `top ${sharePct(f, v)}`} />}
-                </span>
-              </Stagger>
-            ))}
+            {events.map((e, i) => {
+              const r = rankOf(e, shown);
+              const row = (
+                <>
+                  <span className="truncate text-[15px] font-bold">{f.event(e.event)}</span>
+                  <span className="text-xs font-semibold whitespace-nowrap text-quiet">{t('cards.events.comps', { count: e.comps, done: e.comps, offered: e.offered })}</span>
+                  <span className="min-w-[74px] text-right font-mono text-[13px] font-bold whitespace-nowrap">
+                    {shown === 'pct'
+                      ? e.best?.share != null && (switched ? `top ${sharePct(f, e.best.share)}` : <CountUp value={e.best.share} from={1} log step={3} duration={1400} format={(v) => `top ${sharePct(f, v)}`} />)
+                      : r !== null ? ord(r) : '–'}
+                  </span>
+                </>
+              );
+              const cls = 'grid grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-3 border-b border-[rgba(15,15,18,.12)] py-2';
+              // La ligne n reçoit les données du nouveau mode, n × 45 ms après la première.
+              return switched ? (
+                <motion.div key={`${shown}-${i}`} className={cls} {...sweep(i)}>
+                  {row}
+                </motion.div>
+              ) : (
+                <Stagger key={e.event} i={i} step={3} className={cls}>
+                  {row}
+                </Stagger>
+              );
+            })}
           </div>
         </ScrollList>
       </Reveal>

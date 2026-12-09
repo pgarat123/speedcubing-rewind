@@ -16,7 +16,9 @@
 - public/data/percentiles.json : pour chaque épreuve et type (single, moyenne),
   le temps atteint à chaque part du classement mondial ("shares"). Les parts
   sont espacées de façon géométrique, de 0,01 % à 100 % : très fines au
-  sommet, pour que la progression d'un world class reste visible.
+  sommet, pour que la progression d'un world class reste visible. Avec le
+  nombre de personnes qui ont tenté chaque épreuve ("tried") et le continent
+  de chaque pays ("continents").
 
 À relancer avant chaque déploiement : l'export WCA est mis à jour chaque jour.
 """
@@ -70,18 +72,22 @@ def staff_names(field: str) -> list[str]:
     return [m.strip() for m in STAFF.findall(field) if m.strip()]
 
 
-def read_results(z, rows: list, dates: dict[str, str], iso2: dict[str, str]) -> tuple[dict, dict]:
+def read_results(z, rows: list, dates: dict[str, str], iso2: dict[str, str]) -> tuple[dict, dict, dict]:
     """Une lecture complète de la table des résultats (~120 Mo) pour :
     l'affluence de chaque compétition de l'année, la liste de ses compétiteurs,
-    le nombre de compétiteurs par an et les records du monde du 3x3 (single)."""
+    le nombre de compétiteurs par an, les records du monde du 3x3 (single) et,
+    pour chaque épreuve, le nombre de personnes qui l'ont tentée (réussite ou
+    non : 40 % de ceux qui tentent le 3BLD n'ont jamais réussi)."""
     ids = {r[0] for r in rows}
     people: dict[str, dict[str, tuple]] = defaultdict(dict)
     countries: dict[str, set] = defaultdict(set)
     per_year: dict[str, set] = defaultdict(set)
     wr: list = []
+    tried: dict[str, set] = defaultdict(set)
     for r in read_tsv(z, "WCA_export_results.tsv"):
         cid = r["competition_id"]
         pid = r["person_id"]
+        tried[r["event_id"]].add(pid)
         date = dates.get(cid)
         if date:
             per_year[date[:4]].add(pid)
@@ -98,7 +104,7 @@ def read_results(z, rows: list, dates: dict[str, str], iso2: dict[str, str]) -> 
     for x in wr:
         if not progression or x[1] < progression[-1][1]:
             progression.append(list(x))
-    return people, {"people_by_year": {y: len(v) for y, v in sorted(per_year.items())}, "wr333": progression}
+    return people, {"people_by_year": {y: len(v) for y, v in sorted(per_year.items())}, "wr333": progression}, {e: len(v) for e, v in tried.items()}
 
 
 def year_stats(people: dict, dates: dict[str, str], history: dict, year: int, export_date: str) -> dict:
@@ -168,11 +174,14 @@ def build_percentiles(z) -> dict:
 def main():
     year = int(sys.argv[1]) if len(sys.argv) > 1 else 2026
     z, export_date = open_export()
-    iso2 = {c["id"]: c["iso2"] for c in read_tsv(z, "WCA_export_countries.tsv")}
+    countries = list(read_tsv(z, "WCA_export_countries.tsv"))
+    iso2 = {c["id"]: c["iso2"] for c in countries}
+    # Continent de chaque pays (« _Europe »…), pour le classement continental.
+    continents = {c["iso2"]: c["continent_id"] for c in countries if c.get("iso2")}
     OUT.mkdir(parents=True, exist_ok=True)
 
     comps, dates = build_competitions(z, year, iso2)
-    people, history = read_results(z, comps, dates, iso2)
+    people, history, tried = read_results(z, comps, dates, iso2)
     fields = ["id", "name", "city", "country_iso2", "start_date", "end_date", "lat", "lon", "event_ids", "organizers", "delegates", "competitors", "countries"]
     (OUT / f"competitions-{year}.json").write_text(
         json.dumps({"export_date": export_date, "fields": fields, "rows": comps}, ensure_ascii=False, separators=(",", ":"))
@@ -184,7 +193,10 @@ def main():
     print(f"{stats['competitors']} compétiteurs {year}, {write_competitors(people, year)} listes de compétiteurs, WR 3x3 actuel : {stats['wr333'][-1]}")
 
     pct = build_percentiles(z)
-    (OUT / "percentiles.json").write_text(json.dumps({"export_date": export_date, "shares": [float(f"{x:.6g}") for x in SHARES], "events": pct}, separators=(",", ":")))
+    # tried : personnes qui ont tenté chaque épreuve, pour une part calculée sur elles (et pas seulement sur les classés).
+    (OUT / "percentiles.json").write_text(
+        json.dumps({"export_date": export_date, "shares": [float(f"{x:.6g}") for x in SHARES], "events": pct, "tried": tried, "continents": continents}, separators=(",", ":"))
+    )
     print("percentiles :", {e: v.get("single", {}).get("n") for e, v in pct.items()})
 
 

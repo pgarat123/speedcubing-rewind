@@ -325,7 +325,7 @@ export function cleanName(name: string): string {
 }
 
 /** Permet à une carte de mettre la story en pause un instant (défilement d'une liste). */
-export const StoryHoldCtx = createContext<() => void>(() => undefined);
+export const StoryHoldCtx = createContext<(ms?: number) => void>(() => undefined);
 
 /**
  * Liste qui défile à l'intérieur d'une carte quand elle est trop longue

@@ -186,14 +186,30 @@
         "balanced": "Well balanced.",
         "specialist": "{{event}} specialist."
       },
-      "line_one": "{{count}} event this year, {{avg}} per competition.",
-      "line_other": "{{count}} events this year, {{avg}} per competition.",
-      "lineOffered_one": "{{count}} event this year. You do {{avg}} per competition, out of {{offered}} offered.",
-      "lineOffered_other": "{{count}} events this year. You do {{avg}} per competition, out of {{offered}} offered.",
+      "line_one": "{{count}} event this year, {{avg}} on average per competition.",
+      "line_other": "{{count}} different events this year, {{avg}} on average per competition.",
       "best": "Your best event: {{event}}, top {{pct}} worldwide.",
-      "list": "COMPETITIONS · WORLD RANKING",
+      "list": "COMPETITIONS · RANKING",
       "comps_one": "{{done}}/{{offered}} comps",
-      "comps_other": "{{done}}/{{offered}} comps"
+      "comps_other": "{{done}}/{{offered}} comps",
+      "inCountry": "in {{name}}",
+      "inContinent": "in {{name}}",
+      "inWorld": "worldwide",
+      "mode": {
+        "pct": "Top %",
+        "world": "World"
+      },
+      "modeAria": "Ranking shown: {{mode}}. Tap to change.",
+      "continent": {
+        "europe": "Europe",
+        "asia": "Asia",
+        "africa": "Africa",
+        "northAmerica": "North America",
+        "southAmerica": "South America",
+        "oceania": "Oceania"
+      },
+      "top": "top {{n}}",
+      "bestTop": "Your best event: {{event}}, top {{top}} {{scope}}."
     },
     "records": {
       "eyebrow": "RECORDS BROKEN",
@@ -361,7 +377,8 @@
         "careerEvents_one": "event tried",
         "careerEvents_other": "events tried",
         "careerMedals_one": "career medal",
-        "careerMedals_other": "career medals"
+        "careerMedals_other": "career medals",
+        "bestRank": "{{event}} {{scope}}"
       },
       "share": "Share",
       "image": "Image",
@@ -389,7 +406,8 @@
         "organizer_delegated_other": "{{n}} competitions delegated in {{year}}.",
         "organizer_both_one": "{{n}} competition organized or delegated in {{year}}.",
         "organizer_both_other": "{{n}} competitions organized or delegated in {{year}}.",
-        "elite": "Top {{pct}} worldwide in {{event}}."
+        "elite": "Top {{pct}} worldwide in {{event}}.",
+        "specialistDuo": "{{event}} and {{event2}} above all, top {{pct}} worldwide."
       },
       "also": "Bonus: {{list}}.",
       "link": "Link",

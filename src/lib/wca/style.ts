@@ -18,7 +18,7 @@ export interface EventStyle {
   /** Compétitions de l'année où elle était proposée (quand on le sait). */
   offered: number;
   /** Classement mondial du PR actuel : moyenne si elle existe, sinon single ; toujours le single en blind. */
-  best: { kind: 'single' | 'average'; value: number; share: number | null } | null;
+  best: { kind: 'single' | 'average'; value: number; share: number | null; ranks: { world: number; continent: number; country: number } | null } | null;
 }
 
 export interface Style {
@@ -84,7 +84,9 @@ export function computeStyle(
     const kind = pr?.[preferred] ? preferred : pr?.single ? 'single' : pr?.average ? 'average' : null;
     const value = kind ? pr![kind]!.best : null;
     const share = kind && value && percentiles ? topShare(percentiles, event, kind, value) : null;
-    return { event, comps: v.comps, offered: Math.max(v.offered, v.comps), best: kind && value ? { kind, value, share } : null };
+    const r = kind ? pr![kind]! : null;
+    const ranks = r?.world_rank ? { world: r.world_rank, continent: r.continent_rank, country: r.country_rank } : null;
+    return { event, comps: v.comps, offered: Math.max(v.offered, v.comps), best: kind && value ? { kind, value, share, ranks } : null };
   });
   events.sort((a, b) => (a.best?.share ?? 2) - (b.best?.share ?? 2) || b.comps - a.comps);
 

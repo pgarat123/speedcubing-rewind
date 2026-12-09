@@ -87,10 +87,11 @@ export default function Player({ cards, onClose, lite = false }: { cards: CardSp
   // Défilement d'une liste dans une carte : pause, puis reprise 2 s après le dernier mouvement.
   const [scrolling, setScrolling] = useState(false);
   const scrollTimer = useRef<number | undefined>(undefined);
-  const hold = useCallback(() => {
+  // Pause d'une carte le temps d'interagir : 2 s après un défilement, plus si la carte le demande.
+  const hold = useCallback((ms = 2000) => {
     setScrolling(true);
     window.clearTimeout(scrollTimer.current);
-    scrollTimer.current = window.setTimeout(() => setScrolling(false), 2000);
+    scrollTimer.current = window.setTimeout(() => setScrolling(false), ms);
   }, []);
   const scale = useFitScale();
   const pressAt = useRef(0);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pickProfile } from '../src/story/profile';
+import { pickProfile, standoutEvents } from '../src/story/profile';
 import { biggestCompetition } from '../src/story/build';
 import type { Season } from '../src/lib/wca/season';
 import type { WcaData } from '../src/lib/wca/load';
@@ -36,9 +36,27 @@ describe('pickProfile', () => {
   });
 
   it('met une épreuve du top 0,1 % mondial avant tout', () => {
-    const style = { kind: 'allRounder', distinct: 12, bestEvent: { event: '333fm', best: { kind: 'average', value: 2200, share: 0.0008 } } } as unknown as Style;
+    const style = { kind: 'allRounder', distinct: 12, events: [], bestEvent: { event: '333fm', best: { kind: 'average', value: 2200, share: 0.0008 } } } as unknown as Style;
     const p = pickProfile(null, season({}), wca(5), 2026, style);
     expect(p).toEqual({ key: 'elite', reason: { key: 'elite', values: { event: '333fm', share: 0.0008 } }, also: [{ key: 'podiums', event: undefined }, { key: 'allRounder', event: undefined }] });
+  });
+
+  it('spécialiste quand une ou deux épreuves hors 3x3 sortent du lot', () => {
+    const ev = (event: string, share: number) => ({ event, best: { share } });
+    const mk = (...events: ReturnType<typeof ev>[]) => ({ kind: 'allRounder', distinct: 14, events, bestEvent: events[0] }) as unknown as Style;
+    // Profil type Julien Blin : skewb et 3BLD loin devant son 3x3.
+    const julien = mk(ev('skewb', 0.042), ev('333bf', 0.047), ev('333', 0.11), ev('333mbf', 0.13), ev('222', 0.15));
+    expect(standoutEvents(julien)).toEqual([{ event: 'skewb', share: 0.042 }, { event: '333bf', share: 0.047 }]);
+    const p = pickProfile(null, season({}), wca(0), 2026, julien);
+    expect(p.key).toBe('specialist');
+    expect(p.reason).toEqual({ key: 'specialistDuo', values: { event: 'skewb', event2: '333bf', share: 0.042 } });
+    expect(p.also[0]?.key).toBe('allRounder');
+    // 3x3 presque aussi bon : rien ne se détache.
+    expect(standoutEvents(mk(ev('skewb', 0.04), ev('333', 0.06)))).toBeNull();
+    // Trois épreuves au même niveau : all-rounder, pas spécialiste.
+    expect(standoutEvents(mk(ev('skewb', 0.04), ev('333bf', 0.05), ev('pyram', 0.055), ev('333', 0.2)))).toBeNull();
+    // Pas assez fort.
+    expect(standoutEvents(mk(ev('skewb', 0.15), ev('333', 0.5)))).toBeNull();
   });
 
   it('se rabat sur l\'entraînement puis sur le volume de compétitions', () => {

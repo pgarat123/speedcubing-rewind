@@ -182,20 +182,36 @@
     "events": {
       "eyebrow": "TES ÉPREUVES",
       "style": {
-        "allRounder": "Polyvalent·e.",
+        "allRounder": "All-rounder.",
         "balanced": "Profil équilibré.",
         "specialist": "Spécialiste {{event}}.",
-        "allRounder_m": "Polyvalent.",
-        "allRounder_f": "Polyvalente."
+        "allRounder_m": "All-rounder.",
+        "allRounder_f": "All-rounder."
       },
-      "line_one": "{{count}} épreuve cette année, {{avg}} par compétition.",
-      "line_other": "{{count}} épreuves cette année, {{avg}} par compétition.",
-      "lineOffered_one": "{{count}} épreuve cette année. Tu en fais {{avg}} par compétition, sur {{offered}} proposées.",
-      "lineOffered_other": "{{count}} épreuves cette année. Tu en fais {{avg}} par compétition, sur {{offered}} proposées.",
+      "line_one": "{{count}} épreuve cette année, {{avg}} en moyenne par compétition.",
+      "line_other": "{{count}} épreuves différentes cette année, {{avg}} en moyenne par compétition.",
       "best": "Ta meilleure épreuve : {{event}}, top {{pct}} mondial.",
-      "list": "COMPÉTITIONS · CLASSEMENT MONDIAL",
+      "list": "COMPÉTITIONS · CLASSEMENT",
       "comps_one": "{{done}}/{{offered}} compét.",
-      "comps_other": "{{done}}/{{offered}} compét."
+      "comps_other": "{{done}}/{{offered}} compét.",
+      "inCountry": "{{of}}",
+      "inContinent": "d'{{name}}",
+      "inWorld": "mondial",
+      "mode": {
+        "pct": "Top %",
+        "world": "Monde"
+      },
+      "modeAria": "Classement affiché : {{mode}}. Toucher pour changer.",
+      "continent": {
+        "europe": "Europe",
+        "asia": "Asie",
+        "africa": "Afrique",
+        "northAmerica": "Amérique du Nord",
+        "southAmerica": "Amérique du Sud",
+        "oceania": "Océanie"
+      },
+      "top": "top {{n}}",
+      "bestTop": "Ta meilleure épreuve : {{event}}, top {{top}} {{scope}}."
     },
     "records": {
       "eyebrow": "RECORDS BATTUS",
@@ -315,7 +331,7 @@
         "podiums": "Collection de podiums.",
         "globetrotter": "Globe-trotter.",
         "prMachine": "Machine à PR.",
-        "allRounder": "Polyvalent·e.",
+        "allRounder": "All-rounder.",
         "grinder_night": "Grinder nocturne.",
         "grinder_morning": "Grinder matinal.",
         "grinder_afternoon": "Grinder de l'aprem.",
@@ -330,8 +346,8 @@
         "chill": "Tranquille, sans pression.",
         "specialist": "Spécialiste.",
         "organizer": "Pilier de la communauté.",
-        "allRounder_m": "Polyvalent.",
-        "allRounder_f": "Polyvalente.",
+        "allRounder_m": "All-rounder.",
+        "allRounder_f": "All-rounder.",
         "elite": "Une pointure en {{event}}."
       },
       "tiles": {
@@ -365,7 +381,8 @@
         "careerEvents_one": "épreuve pratiquée",
         "careerEvents_other": "épreuves pratiquées",
         "careerMedals_one": "médaille en carrière",
-        "careerMedals_other": "médailles en carrière"
+        "careerMedals_other": "médailles en carrière",
+        "bestRank": "{{scope}} en {{event}}"
       },
       "share": "Partager",
       "image": "Image",
@@ -393,7 +410,8 @@
         "organizer_delegated_other": "{{n}} compétitions déléguées en {{year}}.",
         "organizer_both_one": "{{n}} compétition organisée ou déléguée en {{year}}.",
         "organizer_both_other": "{{n}} compétitions organisées ou déléguées en {{year}}.",
-        "elite": "Top {{pct}} mondial en {{event}}."
+        "elite": "Top {{pct}} mondial en {{event}}.",
+        "specialistDuo": "Le {{event}} et le {{event2}} avant tout, top {{pct}} mondial."
       },
       "also": "Bonus : {{list}}.",
       "link": "Lien",

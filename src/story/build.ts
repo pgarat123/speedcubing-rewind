@@ -11,6 +11,7 @@ import { computeStyle, type Style } from '../lib/wca/style';
 import type { Community } from '../lib/wca/community';
 import { displayName } from '../lib/wca/community';
 import { compareCompetitions, wrAt, type Comparison, type YearStatsFile } from '../lib/wca/yearStats';
+import { bestEventFor, RANK_MODES, rankOf, type RankMode } from './rankMode';
 
 /**
  * Choisit les cartes de la story selon les données disponibles.
@@ -37,6 +38,10 @@ export interface RecapTile {
   value: number;
   event?: string;
   avgSize?: 5 | 12 | 100;
+  /** Tuile « meilleure épreuve » : l'épreuve et sa valeur (part ou rang) dans chaque mode de classement. */
+  byMode?: Partial<Record<RankMode, { event: string; value: number }>>;
+  country?: string;
+  continent?: string | null;
 }
 
 export type CardSpec =
@@ -48,7 +53,7 @@ export type CardSpec =
   | { id: 'route'; season: Season; home: StoryInput['home'] }
   | { id: 'biggest'; biggest: Biggest }
   | { id: 'staff'; staff: StaffedCompetition[] }
-  | { id: 'events'; season: Season; style: Style }
+  | { id: 'events'; season: Season; style: Style; country: string; continent: string | null }
   | { id: 'records'; season: Season; wca: WcaData; mainEvent: EventId }
   | { id: 'oldestPr'; pr: NonNullable<WcaData['oldestPr']>; year: number }
   | { id: 'jump'; jumps: PercentileJump[] }
@@ -92,7 +97,10 @@ export function buildStory(input: StoryInput): CardSpec[] {
     if (biggest) cards.push({ id: 'biggest', biggest });
     if (wca.community && wca.community.met > 0) cards.push({ id: 'community', community: wca.community });
     if (staff.length) cards.push({ id: 'staff', staff });
-    if (season.events.length && style) cards.push({ id: 'events', season, style });
+    if (season.events.length && style) {
+      const country = wca.person.person.country_iso2;
+      cards.push({ id: 'events', season, style, country, continent: wca.percentiles?.continents?.[country] ?? null });
+    }
     cards.push({ id: 'records', season, wca, mainEvent: input.mainEvent });
     // PR le plus ancien, s'il tient depuis avant l'année racontée.
     const old = wca.oldestPr;
@@ -284,7 +292,17 @@ function recapTiles(training: TrainingStats | null, season: Season | null, wca: 
     wcaTiles.push({ key: 'prs', value: season.prs.length });
     if (wca?.staff?.length) wcaTiles.push({ key: 'staff', value: wca.staff.length });
     // Meilleure épreuve au classement mondial (top X %).
-    if (style?.bestEvent?.best?.share != null) wcaTiles.push({ key: 'best', value: style.bestEvent.best.share, event: style.bestEvent.event });
+    if (style?.bestEvent?.best?.share != null) {
+      // Le récap suit le classement choisi sur « Tes épreuves » : on prépare chaque mode.
+      const byMode: RecapTile['byMode'] = {};
+      for (const m of RANK_MODES) {
+        const b = bestEventFor(style, m);
+        const v = m === 'pct' ? b?.best?.share : b ? rankOf(b, m) : null;
+        if (b && v != null) byMode[m] = { event: b.event, value: v };
+      }
+      const country = wca!.person.person.country_iso2;
+      wcaTiles.push({ key: 'best', value: style.bestEvent.best.share, event: style.bestEvent.event, byMode, country, continent: wca!.percentiles?.continents?.[country] ?? null });
+    }
     if (wins > 0) wcaTiles.push({ key: 'wins', value: wins });
     if (season.travelKm > 0) wcaTiles.push({ key: 'km', value: season.travelKm });
     wcaTiles.push({ key: 'events', value: season.events.length });

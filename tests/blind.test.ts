@@ -48,3 +48,31 @@ describe('blind : le single fait le classement', () => {
     expect(findOldestPr(results, prs, 2026)).toMatchObject({ event: '333bf', kind: 'single', competitionId: 'B2020' });
   });
 });
+
+describe('classement sur ceux qui ont tenté, et au rang', async () => {
+  const { topShare } = await import('../src/lib/wca/percentile');
+  const { bestEventFor } = await import('../src/story/rankMode');
+  it('la part se calcule sur ceux qui ont tenté quand on les connaît', () => {
+    const ranked = topShare(table, '333bf', 'single', 2000)!;
+    const withTried = topShare({ ...table, tried: { '333bf': 200 } }, '333bf', 'single', 2000)!;
+    expect(withTried).toBeCloseTo((ranked * 100) / 200);
+  });
+
+  it('meilleure épreuve : au %, ou au rang parmi celles où l’on est dans la meilleure moitié', () => {
+    const ev = (event: string, share: number, world: number, country: number) => ({ event, comps: 1, offered: 1, best: { kind: 'single' as const, value: 1, share, ranks: { world, continent: world, country } } });
+    const skewb = ev('skewb', 0.042, 3167, 77);
+    const bld = ev('333bf', 0.047, 967, 37);
+    const bld5 = ev('555bf', 0.8, 900, 5);
+    const st = { events: [skewb, bld, bld5], bestEvent: skewb } as never;
+    expect(bestEventFor(st, 'pct')!.event).toBe('skewb');
+    expect(bestEventFor(st, 'world')!.event).toBe('333bf');
+    expect(bestEventFor(st, 'country')!.event).toBe('333bf');
+  });
+});
+
+describe('paliers « top N »', async () => {
+  const { topBucket } = await import('../src/story/rankMode');
+  it('le plus petit palier qui contient le rang', () => {
+    expect([1, 2, 4, 37, 41, 77, 100, 184, 306, 886, 967, 3167, 8728, 31423, 120000].map(topBucket)).toEqual([1, 3, 5, 40, 50, 100, 100, 200, 500, 1000, 1000, 5000, 10000, 50000, 150000]);
+  });
+});

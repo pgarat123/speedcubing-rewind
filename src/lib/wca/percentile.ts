@@ -13,12 +13,30 @@ export interface PercentileTable {
   /** Parts du classement, croissantes, de 0,0001 à 1. */
   shares: number[];
   events: Record<string, Partial<Record<'single' | 'average', { n: number; q: number[] }>>>;
+  /**
+   * Personnes qui ont tenté chaque épreuve, réussite ou non. En blind, 40 %
+   * n'ont jamais réussi : la part se calcule sur elles, pas sur les seuls
+   * classés (sinon le blind est pénalisé face aux épreuves où tout le monde réussit).
+   */
+  tried?: Record<string, number>;
+  /** Continent de chaque pays (ISO2 → « _Europe »…). */
+  continents?: Record<string, string>;
 }
 
-/** Part des classés au moins aussi rapides que `value` (0 à 1), ou null si inconnue. */
+/**
+ * Part de ceux qui ont tenté l'épreuve (à défaut, des classés) au moins aussi
+ * rapides que `value` (0 à 1), ou null si inconnue.
+ */
 export function topShare(table: PercentileTable, event: string, kind: 'single' | 'average', value: number): number | null {
   const t = table.events[event]?.[kind];
   if (!t || value <= 0) return null;
+  const ranked = rankedShare(table, t, value);
+  const tried = table.tried?.[event];
+  return tried && tried > t.n ? (ranked * t.n) / tried : ranked;
+}
+
+/** Part parmi les seuls classés. */
+function rankedShare(table: PercentileTable, t: { n: number; q: number[] }, value: number): number {
   const q = t.q;
   // Nombre de points dont le temps est <= value (recherche dichotomique).
   let lo = 0;
