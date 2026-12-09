@@ -577,7 +577,7 @@
     "close": "Fermer",
     "title": "C'est quoi, Speedcubing Rewind ?",
     "what": "Ton année de speedcubing racontée en une story à partager, comme un Wrapped.",
-    "privacy": "Tout est calculé dans ton navigateur : ton export de timer n'est envoyé nulle part. La connexion WCA ne donne accès qu'à ton profil public, et elle s'efface quand tu fermes l'onglet.",
+    "privacy": "Tout est calculé dans ton navigateur : ton export de timer n'est envoyé nulle part. La connexion WCA ne donne accès qu'à ton profil public, et elle s'efface quand tu fermes l'onglet. La ville que tu tapes est envoyée à Open-Meteo, seulement pour la retrouver. Une mesure d'audience anonyme et sans cookie compte les visites.",
     "data": "Les résultats viennent des données publiques de la WCA, mises à jour chaque nuit.",
     "fan": "Non affilié à la World Cube Association.",
     "feedback": "Donner mon avis",
