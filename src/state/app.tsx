@@ -20,7 +20,7 @@ import { parseInWorker, type ParseProgress, type SessionSummary } from '../worke
 
 export type Screen = 'home' | 'depot' | 'sessions' | 'story' | 'shared';
 
-/** Lien partageable : speedcubing-rewind.vercel.app/2009ZEMD01 ouvre la story WCA de ce WCA ID. */
+/** Lien partageable : cubingrewind.com/2009ZEMD01 ouvre la story WCA de ce WCA ID. */
 export const SHARED_PATH = /^\/(\d{4}[A-Za-z]{4}\d{2})\/?$/;
 
 export function sharedLink(wcaId: string): string {
