@@ -189,3 +189,13 @@ describe('année off (profil WCA sans compétition dans l’année)', async () =
     expect(recap.tiles.map((t) => [t.key, t.value])).toEqual([['careerComps', 158], ['careerEvents', 3], ['careerMedals', 120]]);
   });
 });
+
+describe('noms des recordmen', () => {
+  it('garde le nom local (« Yu Nakajima (中島悠) »)', () => {
+    const s2: YearStatsFile = { ...stats, wr333: [['2007-10-28', 772, 'Yu Nakajima (中島悠)', '2006NAKA01'], ...stats.wr333] };
+    const s = computeSeniority({ ...person('2007DUPO01'), firstCompetition: { id: 'X', name: 'X', date: '2008-03-01' } }, s2, 2026)!;
+    expect(s.facts.find((f) => f.key === 'wr')).toMatchObject({ name: 'Yu Nakajima (中島悠)' });
+    const fresh = computeSeniority(person('2026NEWB01'), stats, 2026)!;
+    expect(fresh.facts.find((f) => f.key === 'wrFell')).toMatchObject({ name: 'Xuanyi Geng (耿暄一)' });
+  });
+});

@@ -190,7 +190,7 @@ export function computeSeniority(wca: WcaData, stats: YearStatsFile | null, year
   const facts: SeniorityFact[] = [];
   if (stats) {
     const last = stats.wr333[stats.wr333.length - 1];
-    // Nom complet, nom local compris (« Xuanyi Geng (耿暄一) ») : tout le monde le connaît.
+    // Noms complets des recordmen, nom local compris (« Xuanyi Geng (耿暄一) », « Yu Nakajima (中島悠) »).
     const holder = last ? { name: displayName(last[2]), fullName: last[2], wcaId: last[3], value: last[1], start: Number(last[3].slice(0, 4)) } : null;
     if (holder && holder.wcaId !== wcaId) {
       const born = BIRTH_YEARS[holder.wcaId];
@@ -199,7 +199,7 @@ export function computeSeniority(wca: WcaData, stats: YearStatsFile | null, year
     }
     if (seasons > 1) {
       const then = wrAt(stats, first?.date ?? `${startYear}-01-01`);
-      if (then && holder && then.value !== holder.value) facts.push({ key: 'wr', value: then.value, name: displayName(then.name), now: holder.value, nowName: holder.name });
+      if (then && holder && then.value !== holder.value) facts.push({ key: 'wr', value: then.value, name: then.name, now: holder.value, nowName: holder.fullName });
       const comps = stats.comps_by_year[String(startYear)];
       const people = stats.people_by_year[String(startYear)];
       if (comps && people) facts.push({ key: 'scene', year: startYear, comps, people, compsNow: stats.comps_by_year[String(year)] ?? 0, peopleNow: stats.competitors });
@@ -207,7 +207,7 @@ export function computeSeniority(wca: WcaData, stats: YearStatsFile | null, year
       const fresh = stats.start_hist[String(year)];
       if (fresh) facts.push({ key: 'newcomer', share: fresh / stats.competitors });
       const fell = stats.wr333.filter((r) => r[0].startsWith(String(year))).pop();
-      if (fell) facts.push({ key: 'wrFell', value: fell[1], name: displayName(fell[2]) });
+      if (fell) facts.push({ key: 'wrFell', value: fell[1], name: fell[2] });
     }
   }
   return { startYear, seasons, first, facts: facts.slice(0, 3) };

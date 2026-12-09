@@ -471,10 +471,10 @@
       "fact": {
         "unborn": "{{name}} n'était pas encore né.",
         "notYet": "{{name}} n'avait pas encore fait une seule compétition.",
-        "wr": "Le record du monde de 3x3 était de {{value}} ({{name}}). Aujourd'hui : {{now}}.",
+        "wr": "Le record du monde de 3x3 était de {{value}}, par {{name}}. Aujourd'hui : {{now}}.",
         "scene": "En {{year}} : {{comps}} compétitions et {{people}} compétiteurs dans le monde. En {{now}} : {{compsNow}} et {{peopleNow}}.",
         "newcomer": "Comme toi, {{pct}} des compétiteurs de {{year}} faisaient leur première saison.",
-        "wrFell": "Belle année pour commencer : le record du monde de 3x3 est tombé à {{value}} ({{name}})."
+        "wrFell": "Belle année pour commencer : le record du monde de 3x3 est tombé à {{value}}, par {{name}}."
       }
     },
     "community": {
