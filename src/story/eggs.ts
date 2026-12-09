@@ -22,6 +22,12 @@ function shownDigits(cs: number): string {
   return m ? `${m}${String(total % 60).padStart(2, '0')}${c}` : `${total}${c}`;
 }
 
+/**
+ * À partir de 10 minutes, la WCA arrondit les résultats à la seconde
+ * (règlement 9f2) : ils tombent toujours « pile », ce n'est pas une blague.
+ */
+const ROUNDED_FROM_CS = 60_000;
+
 /** Un temps (en centièmes) qui mérite une blague, du plus rare au plus courant. */
 export function funnyTime(cs: number): Funny | null {
   if (!Number.isInteger(cs) || cs <= 0) return null;
@@ -35,8 +41,8 @@ export function funnyTime(cs: number): Funny | null {
   if (d.length >= 3 && [...d].every((x, i) => i === 0 || Number(x) === Number(d[i - 1]) + 1)) return { kind: 'sequence', digits: [...d].join(', ') };
   // Sub de justesse : 9.98, 9.99, 59.99.
   if (c >= 98) return { kind: 'justSub', sub: s + 1, margin: 100 - c };
-  // Le compte est rond : 10.00.
-  if (c === 0 && s >= 2) return { kind: 'round' };
+  // Le compte est rond : 10.00 (sous 10 minutes, au-delà c'est l'arrondi WCA).
+  if (c === 0 && s >= 2 && cs < ROUNDED_FROM_CS) return { kind: 'round' };
   return null;
 }
 

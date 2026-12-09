@@ -12,6 +12,10 @@ describe('temps rigolos', () => {
     expect(funnyTime(999)).toEqual({ kind: 'justSub', sub: 10, margin: 1 });
     expect(funnyTime(5998)).toEqual({ kind: 'justSub', sub: 60, margin: 2 });
     expect(funnyTime(1000)?.kind).toBe('round');
+    expect(funnyTime(59900)?.kind).toBe('round');
+    // 10 minutes et plus : la WCA arrondit à la seconde, ce n'est jamais une coïncidence (17:25.00 en 4BLD).
+    expect(funnyTime(60000)).toBeNull();
+    expect(funnyTime(104500)).toBeNull();
     expect(funnyTime(1013)).toBeNull();
     expect(funnyTime(-1)).toBeNull();
   });
