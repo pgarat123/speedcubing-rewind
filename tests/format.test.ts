@@ -9,6 +9,8 @@ describe('format', () => {
     expect(formatMs(7700)).toBe('7.70');
     expect(formatMs(12761.3)).toBe('12.76');
     expect(formatMs(null)).toBe('DNF');
+    // Sous le centième (saisie ratée) : affiché, pas vide.
+    expect(formatMs(1)).toBe('0.00');
   });
 
   it('gère FMC et MBLD', () => {

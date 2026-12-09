@@ -194,7 +194,14 @@ export function OffYearCard({ card, chrome }: Props<'offYear'>) {
       <Spacer />
       <Reveal step={3}>
         <p className="m-0 rounded-[14px] bg-ink px-4 py-3.5 text-base leading-[1.35] font-semibold">
-          {t(card.records > 0 ? 'cards.offYear.careerRecords' : 'cards.offYear.career', { comps: f.int(card.comps), medals: f.int(card.medals), records: f.int(card.records), count: card.comps })}
+          {t('cards.offYear.career', {
+            // Chaque nombre s'accorde (1 médaille, 1 record) ; médailles et records seulement s'il y en a.
+            list: f.list([
+              t('cards.offYear.careerComps', { count: card.comps }),
+              ...(card.medals > 0 ? [t('cards.offYear.careerMedals', { count: card.medals })] : []),
+              ...(card.records > 0 ? [t('cards.offYear.careerRecords', { count: card.records })] : []),
+            ]),
+          })}
         </p>
         <p className="mt-3 mb-0 text-[15px] font-bold">{t('cards.offYear.next', { next: card.year + 1 })}</p>
       </Reveal>

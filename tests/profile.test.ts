@@ -22,7 +22,9 @@ const training = (o: { hours?: number; drills?: number; total?: number; period?:
 describe('pickProfile', () => {
   it('met en avant le trait le plus rare', () => {
     expect(pickProfile(null, season({}), wca(3), 2026).key).toBe('podiums');
-    expect(pickProfile(null, season({ travelKm: 7200 }), wca(0), 2026)).toEqual({ key: 'globetrotter', reason: { key: 'globetrotter', values: { km: 7200, countries: 1 } }, also: [] });
+    // Un seul pays : la phrase parle des km (« 7 200 km parcourus »), pas de « 1 pays ».
+    expect(pickProfile(null, season({ travelKm: 7200 }), wca(0), 2026)).toEqual({ key: 'globetrotter', reason: { key: 'globetrotterKm', values: { km: 7200, countries: 1 } }, also: [] });
+    expect(pickProfile(null, season({ travelKm: 7200, countries: ['FR', 'BE'] }), wca(0), 2026).reason).toEqual({ key: 'globetrotter', values: { km: 7200, countries: 2 } });
     expect(pickProfile(null, season({ prs: Array(20).fill({}) }), wca(0), 2026).key).toBe('prMachine');
     expect(pickProfile(null, season({ events: Array(9).fill({}) }), wca(0), 2026).key).toBe('allRounder');
   });

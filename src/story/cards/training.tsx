@@ -85,7 +85,7 @@ export function TrainingCard({ card, chrome }: Props<'training'>) {
       <Reveal step={4}>
         <p className="m-0 rounded-[14px] bg-graphite px-4 py-3.5 text-base leading-[1.35] font-semibold text-paper">
           {pair
-            ? t('cards.training.compare', { a: f.int(pair[0].solves), ea: pair[0].label, b: f.int(pair[1].solves), eb: pair[1].label })
+            ? t('cards.training.compare', { count: pair[0].solves, a: f.int(pair[0].solves), ea: pair[0].label, b: f.int(pair[1].solves), eb: pair[1].label })
             : t('cards.training.favorite', { label: label(tr.groups[0]!), pct: f.pct(tr.groups[0]!.share) })}
         </p>
         <p className="mt-2.5 mb-0 text-[11px] leading-[1.4] text-quiet">{t('cards.training.foot')}</p>
@@ -195,7 +195,7 @@ export function WhenCard({ card, chrome }: Props<'when'>) {
       <Spacer />
       <Reveal step={4}>
         <p className="m-0 rounded-[14px] bg-graphite px-[18px] py-4 text-[17px] leading-[1.35] font-semibold text-paper">
-          {t('cards.when.favorite', { day: f.weekday(fav), count: f.int(a.perWeekday[fav] ?? 0) })}
+          {t('cards.when.favorite', { day: f.weekday(fav), count: a.perWeekday[fav] ?? 0 })}
         </p>
       </Reveal>
     </CardFrame>

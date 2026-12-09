@@ -20,7 +20,9 @@ export function formatCs(cs: number): string {
 /** Temps en ms vers la notation speedcubing, tronqué au centième comme les timers. */
 export function formatMs(ms: number | null): string {
   if (ms === null) return 'DNF';
-  return formatCs(Math.floor(ms / 10 + 1e-6));
+  // Sous le centième (solve de 1 ms, saisie ratée) : 0.00 plutôt qu'un texte vide.
+  const cs = Math.floor(ms / 10 + 1e-6);
+  return cs > 0 ? formatCs(cs) : '0.00';
 }
 
 /** Résultat WCA selon l'épreuve (FMC en coups, MBLD décodé). */

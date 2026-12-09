@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { WCA_CLIENT_ID, YEAR } from '../config';
+import { firstNameOf } from '../lib/names';
 import { startWcaLogin } from '../lib/wca/oauth';
 import { useApp } from '../state/app';
 import { ArrowRight, Lock } from '../ui/icons';
@@ -56,7 +57,7 @@ export default function Home() {
       <div className="flex flex-col gap-2.5">
         {wca.status !== 'off' ? (
           <button type="button" className={primaryButton} onClick={() => go('depot')}>
-            {wca.status === 'ready' ? t('home.continueAs', { name: wca.data.person.person.name.split(' ')[0] }) : t('home.continueConnected')}
+            {wca.status === 'ready' ? t('home.continueAs', { name: firstNameOf(wca.data.person.person.name) }) : t('home.continueConnected')}
             <ArrowRight />
           </button>
         ) : (

@@ -29,7 +29,13 @@ export function sharedLink(wcaId: string): string {
 
 export type WcaState =
   | { status: 'off' }
-  | { status: 'loading'; progress?: [number, number]; me?: WcaMe['me'] }
+  | {
+      status: 'loading';
+      progress?: [number, number];
+      me?: WcaMe['me'];
+      /** WCA ID tapé à la main (profil public) : pas une connexion à un compte. */
+      byId?: boolean;
+    }
   | { status: 'ready'; me: WcaMe['me'] | null; data: WcaData }
   | { status: 'no_wca_id'; me: WcaMe['me'] }
   | { status: 'error'; message: string; notFound?: boolean };
@@ -42,6 +48,8 @@ export type TimerState =
       fileNames: string[];
       /** Fichiers ignorés (format non reconnu...), les autres sont lus. */
       failed: { name: string; code: TimerParseErrorCode }[];
+      /** Solves de l'année présents dans plusieurs fichiers, comptés une seule fois. */
+      duplicates: number;
       data: TimerExport;
       summaries: SessionSummary[];
       assignments: Record<string, SessionAssignment>;
@@ -132,7 +140,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const loadFor = useCallback(async (wcaId: string, me: WcaMe['me'] | null, token?: string) => {
-    setWca({ status: 'loading', me: me ?? undefined });
+    setWca({ status: 'loading', me: me ?? undefined, byId: !me });
     try {
       const [catalog, percentiles, yearStats] = await Promise.all([loadCatalog(YEAR), loadPercentiles(), loadYearStats(YEAR)]);
       const client = createWcaClient({ token });
@@ -140,7 +148,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         client,
         wcaId,
         YEAR,
-        (done, total) => setWca({ status: 'loading', me: me ?? undefined, progress: [done, total] }),
+        (done, total) => setWca({ status: 'loading', me: me ?? undefined, byId: !me, progress: [done, total] }),
         catalog,
       );
       const staff = catalog ? findStaffed(catalog.values(), data.person.person.name, new Date().toISOString().slice(0, 10)) : [];
@@ -270,7 +278,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           assignments[sessionId] = assignmentsRef.current[sessionId] ?? (event ? { sessionId, kind, event } : { sessionId, kind });
         }
         assignmentsRef.current = assignments;
-        setTimer({ status: 'ready', fileNames: res.files, failed: res.failed, data: res.data, summaries: res.summaries, assignments });
+        setTimer({ status: 'ready', fileNames: res.files, failed: res.failed, duplicates: res.duplicates, data: res.data, summaries: res.summaries, assignments });
       })
       .catch(() => setTimer({ status: 'error', fileNames: names, code: 'read_failed' }));
   }, []);

@@ -103,7 +103,9 @@ function profileCandidates(training: TrainingStats | null, season: Season | null
       out.push({ key: 'allRounder', reason: { key: 'allRounder', values: { count: style?.distinct ?? season.events.length } } });
     }
     if (season.countries.length >= R.countries || season.travelKm >= R.travelKm) {
-      out.push({ key: 'globetrotter', reason: { key: 'globetrotter', values: { km: season.travelKm, countries: season.countries.length } } });
+      // Un seul pays (beaucoup de km chez soi) : on parle des km, pas de « 1 pays ».
+      const reason = season.countries.length >= 2 ? 'globetrotter' : 'globetrotterKm';
+      out.push({ key: 'globetrotter', reason: { key: reason, values: { km: season.travelKm, countries: season.countries.length } } });
     }
     if (season.prs.length >= R.prs) out.push({ key: 'prMachine', reason: { key: 'prMachine', values: { count: season.prs.length, year } } });
     if (!standout && style?.kind === 'specialist' && style.topEvent !== '333') {

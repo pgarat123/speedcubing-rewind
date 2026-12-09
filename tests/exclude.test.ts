@@ -17,4 +17,13 @@ describe('retraits à la main', () => {
     expect(liveSummary(session, 2026)).toEqual({ solves: 3, meanMs: (120 + 12000 + 14000) / 3, bestMs: 120, removed: 0, otherYears: 1 });
     expect(liveSummary(session, 2026, [solveKey(session.solves[0]!)])).toEqual({ solves: 2, meanMs: 13000, bestMs: 12000, removed: 1, otherYears: 1 });
   });
+
+  it('tient une session géante (Math.min(...) dépassait la pile vers 65 000 solves sur Safari)', () => {
+    const t0 = Date.parse('2026-01-01T00:00:00Z');
+    const solves = Array.from({ length: 300_000 }, (_, i): Solve => ({ rawMs: 10_000 + (i % 5000), penalty: i % 50 === 0 ? 'dnf' : 'none', timestamp: t0 + i * 60_000 }));
+    const big = { ...session, solves };
+    const live = liveSummary(big, 2026);
+    expect(live.bestMs).toBe(10_001);
+    expect(live.solves + live.otherYears).toBe(300_000);
+  });
 });

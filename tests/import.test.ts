@@ -135,7 +135,8 @@ describe('CubeTime', () => {
   it('fusionne plusieurs fichiers et signale ceux qui sont illisibles', () => {
     const merged = parseTimerExports([
       { name: 'CubeTime - Daily.csv', text: csv },
-      { name: 'CubeTime - Mega lol.csv', text: csv },
+      // Une autre session : d'autres solves (les mêmes seraient comptés une seule fois).
+      { name: 'CubeTime - Mega lol.csv', text: csv.replaceAll('2026-07', '2026-08') },
       { name: 'notes.txt', text: 'rien à voir' },
     ]);
     expect(merged.data.sessions.map((s) => [s.id, s.name])).toEqual([
@@ -146,6 +147,41 @@ describe('CubeTime', () => {
     expect(merged.ok).toHaveLength(2);
     expect(merged.failed).toEqual([{ name: 'notes.txt', code: 'unknown_format' }]);
     expect(() => parseTimerExports([{ name: 'a.txt', text: 'x' }])).toThrow(TimerParseError);
+  });
+});
+
+describe('le même timer exporté plusieurs fois', () => {
+  // Export csTimer minimal : une session par nom, des solves [ms, date ISO].
+  const cs = (sessions: [string, [number, string][]][]) =>
+    JSON.stringify({
+      ...Object.fromEntries(sessions.map(([, solves], i) => [`session${i + 1}`, solves.map(([ms, iso]) => [[0, ms], "R U R'", '', Date.parse(iso) / 1000])])),
+      properties: { sessionData: JSON.stringify(Object.fromEntries(sessions.map(([name], i) => [String(i + 1), { name, opt: {} }]))) },
+    });
+  const early: [number, string][] = [[12000, '2026-03-01T20:00:00Z'], [13000, '2026-03-01T20:01:00Z'], [11000, '2025-12-01T20:00:00Z']];
+  const later: [number, string][] = [...early, [10500, '2026-12-15T20:00:00Z']];
+
+  it('ne compte pas deux fois un export déposé sous deux noms', () => {
+    const a = cs([['Main', early], ['Vide', []]]);
+    const { data, duplicates } = parseTimerExports([{ name: 'cstimer_20261207.txt', text: a }, { name: 'cstimer_20261208.txt', text: a }]);
+    expect(data.sessions.map((s) => [s.name, s.solves.length])).toEqual([['Main', 3], ['Vide', 0]]);
+    expect(duplicates).toEqual({ 2026: 2, 2025: 1 });
+  });
+
+  it('ajoute à la session existante les solves d\'un export plus récent', () => {
+    const { data, duplicates } = parseTimerExports([
+      { name: 'cstimer_20261207.txt', text: cs([['Main', early]]) },
+      { name: 'cstimer_20261220.txt', text: cs([['Main', later], ['OLL', [[2000, '2026-12-16T20:00:00Z']]]]) },
+    ]);
+    expect(data.sessions.map((s) => [s.id, s.solves.length])).toEqual([['cstimer_20261207.txt#1', 4], ['cstimer_20261220.txt#2', 1]]);
+    expect(data.sessions[0]!.solves.map((s) => s.rawMs)).toEqual([11000, 12000, 13000, 10500]);
+    expect(duplicates[2026]).toBe(2);
+  });
+
+  it('garde les doublons à l\'intérieur d\'un même fichier', () => {
+    const twice = cs([['A', early], ['B', early]]);
+    const { data, duplicates } = parseTimerExports([{ name: 'x.txt', text: twice }]);
+    expect(data.sessions.map((s) => s.solves.length)).toEqual([3, 3]);
+    expect(duplicates).toEqual({});
   });
 });
 

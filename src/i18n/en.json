@@ -35,6 +35,7 @@
     "connected": "Connected to the WCA",
     "connectedAs": "WCA profile: {{name}}",
     "loadingProfile": "Connecting to the WCA…",
+    "loadingId": "Loading the WCA profile…",
     "loadingComps": "Loading your competitions… {{done}}/{{total}}",
     "noWcaId": "Your WCA account has no WCA ID yet, so your story will use your timer only.",
     "wcaError": "We couldn't load your WCA results.",
@@ -90,6 +91,8 @@
     "notFound": "This WCA ID doesn't exist. Check it on worldcubeassociation.org.",
     "otherYears_one": "{{count}} session has no solves in {{year}}: it's loaded but doesn't count.",
     "otherYears_other": "{{count}} sessions have no solves in {{year}}: they're loaded but don't count.",
+    "duplicates_one": "{{count, number}} solve from {{year}} was in several files: it counts once.",
+    "duplicates_other": "{{count, number}} solves from {{year}} were in several files: they count once.",
     "cityError": "Search unavailable right now, try again.",
     "cityChosen": "City saved for the On the road card.",
     "progress": {
@@ -106,8 +109,8 @@
     "events": "EVENTS",
     "drills": "DRILLS",
     "ignored": "IGNORED",
-    "solves_one": "{{count}} solve",
-    "solves_other": "{{count}} solves",
+    "solves_one": "{{count, number}} solve",
+    "solves_other": "{{count, number}} solves",
     "warn": {
       "too_fast_for_event": "{{event}} scramble but a {{mean}} average: filed as a drill.",
       "name_suggests_drill": "The name sounds like a drill: filed as a drill.",
@@ -122,8 +125,8 @@
     "best": "best",
     "editHint": "Tap a session to see its solves and filter them.",
     "editAria": "See and clean up the solves of {{name}}",
-    "removed_one": "{{count}} removed",
-    "removed_other": "{{count}} removed",
+    "removed_one": "{{count, number}} removed",
+    "removed_other": "{{count, number}} removed",
     "otherYears": "NO SOLVES IN {{year}}",
     "otherYearsHint": "Loaded fine, but their solves are from another year, so they don't count in your {{year}} story.",
     "otherYearsCount_one": "+ {{n}} outside {{year}}",
@@ -272,10 +275,11 @@
     "training": {
       "eyebrow": "YOUR TRAINING STATS",
       "split": "SHARE OF TIMED SOLVING",
-      "drillSolves_one": "{{count}} drill solve",
-      "drillSolves_other": "{{count}} drill solves",
+      "drillSolves_one": "{{count, number}} drill solve",
+      "drillSolves_other": "{{count, number}} drill solves",
       "rest": "The rest",
-      "compare": "{{a}} solves of {{ea}} took longer than your {{b}} solves of {{eb}}.",
+      "compare_one": "{{a}} solve of {{ea}} took longer than your {{b}} solves of {{eb}}.",
+      "compare_other": "{{a}} solves of {{ea}} took longer than your {{b}} solves of {{eb}}.",
       "favorite": "{{label}} takes {{pct}} of your timed solving.",
       "foot": "A sitting is a run of solves less than 5 min apart, counted from the first solve to the last, scrambling and inspection included. A longer gap is a break.",
       "sub_one": "of practice over {{n}} sitting, including {{chrono}} with the timer running.",
@@ -303,7 +307,7 @@
       },
       "less": "less",
       "more": "more",
-      "favorite": "Your favorite day: {{day}}, with {{count}} solves.",
+      "favorite": "Your favorite day: {{day}}, with {{count, number}} solves.",
       "aria": "Heatmap of solves by weekday and hour"
     },
     "progress": {
@@ -389,6 +393,7 @@
         "podiums_one": "{{n}} final won this year.",
         "podiums_other": "{{n}} finals won this year.",
         "globetrotter": "{{km}} km and {{countries}} countries to go cubing.",
+        "globetrotterKm": "{{km}} km traveled to go cubing.",
         "prMachine_one": "{{n}} PR broken in {{year}}.",
         "prMachine_other": "{{n}} PRs broken in {{year}}.",
         "allRounder": "{{n}} different events in competition.",
@@ -464,7 +469,7 @@
         "both": "Organizer and delegate"
       },
       "people": "{{n}} competitors welcomed.",
-      "competitors": "{{count}} competitors"
+      "competitors": "{{count, number}} competitors"
     },
     "seniority": {
       "eyebrow": "YOUR SENIORITY",
@@ -531,10 +536,13 @@
       "last_one": "Your last one: {{name}}, on {{date}}, {{count}} year ago.",
       "last_other": "Your last one: {{name}}, on {{date}}, {{count}} years ago.",
       "lastRecent": "Your last one: {{name}}, on {{date}}.",
-      "career_one": "{{comps}} competition and {{medals}} medals so far.",
-      "career_other": "{{comps}} competitions and {{medals}} medals so far.",
-      "careerRecords_one": "{{comps}} competition, {{medals}} medals and {{records}} records so far.",
-      "careerRecords_other": "{{comps}} competitions, {{medals}} medals and {{records}} records so far.",
+      "career": "{{list}} so far.",
+      "careerComps_one": "{{count, number}} competition",
+      "careerComps_other": "{{count, number}} competitions",
+      "careerMedals_one": "{{count, number}} medal",
+      "careerMedals_other": "{{count, number}} medals",
+      "careerRecords_one": "{{count, number}} record",
+      "careerRecords_other": "{{count, number}} records",
       "next": "The cube is waiting for you in {{next}}."
     }
   },
@@ -547,10 +555,10 @@
     "recent": "Most recent",
     "removed": "removed",
     "kept": "kept",
-    "more_one": "Show {{count}} more solve",
-    "more_other": "Show {{count}} more solves",
-    "count_one": "{{count}} solve removed",
-    "count_other": "{{count}} solves removed",
+    "more_one": "Show {{count, number}} more solve",
+    "more_other": "Show {{count, number}} more solves",
+    "count_one": "{{count, number}} solve removed",
+    "count_other": "{{count, number}} solves removed",
     "reset": "Keep all",
     "save": "Done"
   },

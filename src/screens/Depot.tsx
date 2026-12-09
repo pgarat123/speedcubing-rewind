@@ -133,7 +133,7 @@ function WcaChip({ onDisconnect }: { onDisconnect: () => void }) {
     const p = wca.progress;
     return (
       <p role="status" className="mt-[22px] self-start rounded-full bg-graphite px-3 py-[7px] text-[13px] font-bold text-quiet">
-        {p && p[1] > 0 ? t('depot.loadingComps', { done: p[0], total: p[1] }) : t('depot.loadingProfile')}
+        {p && p[1] > 0 ? t('depot.loadingComps', { done: p[0], total: p[1] }) : t(wca.byId ? 'depot.loadingId' : 'depot.loadingProfile')}
       </p>
     );
   }
@@ -255,6 +255,7 @@ function FileStatus() {
         {clear}
       </div>
       {otherYears > 0 && <p className="text-xs leading-[1.4] text-quiet">{t('depot.otherYears', { count: otherYears, year: YEAR })}</p>}
+      {timer.duplicates > 0 && <p className="text-xs leading-[1.4] text-quiet">{t('depot.duplicates', { count: timer.duplicates, year: YEAR })}</p>}
       {timer.failed.length > 0 && (
         <p className="text-xs leading-[1.4] text-[#FFB066]">
           {t('depot.failed', { count: timer.failed.length, names: timer.failed.map((x) => x.name).join(', ') })}

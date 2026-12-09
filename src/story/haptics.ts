@@ -43,6 +43,9 @@ function iosTick(): void {
 
 export function buzz(pattern: number | number[]): void {
   try {
+    // Avant le premier toucher, le navigateur refuse toute vibration et le signale
+    // en erreur dans la console (story ouverte par un lien partagé) : on s'abstient.
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
     if (typeof navigator.vibrate === 'function') {
       navigator.vibrate(pattern);
       return;

@@ -36,8 +36,10 @@ export function liveSummary(session: TimerSession, year: number, excluded: reado
   const set = new Set(excluded);
   let removed = 0;
   let otherYears = 0;
-  const times: number[] = [];
   let solves = 0;
+  let timed = 0;
+  let sum = 0;
+  let best: number | null = null;
   for (const s of session.solves) {
     if (new Date(s.timestamp).getFullYear() !== year) {
       otherYears++;
@@ -49,13 +51,12 @@ export function liveSummary(session: TimerSession, year: number, excluded: reado
     }
     solves++;
     const t = effectiveMs(s);
-    if (t !== null) times.push(t);
+    if (t === null) continue;
+    timed++;
+    sum += t;
+    // Pas de Math.min(...temps) : au-delà de quelques dizaines de milliers de valeurs
+    // (environ 65 000 sur Safari), l'appel dépasse la pile et l'import échoue.
+    if (best === null || t < best) best = t;
   }
-  return {
-    solves,
-    meanMs: times.length ? times.reduce((a, b) => a + b, 0) / times.length : null,
-    bestMs: times.length ? Math.min(...times) : null,
-    removed,
-    otherYears,
-  };
+  return { solves, meanMs: timed ? sum / timed : null, bestMs: best, removed, otherYears };
 }

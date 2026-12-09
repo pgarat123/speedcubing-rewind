@@ -26,7 +26,15 @@ export interface ParseProgress {
 }
 
 export type ParseResponse =
-  | { ok: true; data: TimerExport; summaries: SessionSummary[]; files: string[]; failed: MergedImport['failed'] }
+  | {
+      ok: true;
+      data: TimerExport;
+      summaries: SessionSummary[];
+      files: string[];
+      failed: MergedImport['failed'];
+      /** Solves de l'année présents dans plusieurs fichiers, comptés une seule fois. */
+      duplicates: number;
+    }
   | { ok: false; code: TimerParseErrorCode; failed: MergedImport['failed'] };
 
 /** Lit et analyse un ou plusieurs exports dans un Web Worker. */

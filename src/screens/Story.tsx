@@ -4,6 +4,7 @@ import { YEAR } from '../config';
 import { homeVsComp } from '../lib/stats/cross';
 import { collectSolves, computeTrainingStats } from '../lib/stats/training';
 import { applyExclusions } from '../lib/timer/exclude';
+import { firstNameOf } from '../lib/names';
 import { computeSeason } from '../lib/wca/season';
 import { useApp } from '../state/app';
 import { buildStory, crossEvents } from '../story/build';
@@ -33,7 +34,7 @@ export default function Story() {
         if (cross.comparisons.length) break;
       }
     }
-    const name = wcaData ? (wcaData.person.person.name.split(' ')[0] ?? '') : firstName.trim();
+    const name = wcaData ? firstNameOf(wcaData.person.person.name) : firstName.trim();
     return buildStory({ name, wca: wcaData, season, training, cross, home, mainEvent, year: YEAR, shared: shared !== null });
   }, [wca, timer, home, firstName, mainEventChoice, excluded, shared]);
 
