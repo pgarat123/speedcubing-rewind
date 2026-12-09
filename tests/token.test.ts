@@ -23,6 +23,15 @@ describe('fonction /api/wca/token', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('accepte le /callback du domaine qui reçoit la requête, même absent de la variable', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ access_token: 'tok', expires_in: 7200 })));
+    const own = new Request('https://cubingrewind.com/api/wca/token', { method: 'POST', body: JSON.stringify({ ...valid, redirect_uri: 'https://cubingrewind.com/callback' }) });
+    expect((await POST(own)).status).toBe(200);
+    // Mais pas le /callback d'un autre domaine.
+    const other = new Request('https://cubingrewind.com/api/wca/token', { method: 'POST', body: JSON.stringify({ ...valid, redirect_uri: 'https://evil.example/callback' }) });
+    expect((await POST(other)).status).toBe(400);
+  });
+
   it('refuse une requête incomplète', async () => {
     expect((await POST(req({ code: 'abc' }))).status).toBe(400);
   });

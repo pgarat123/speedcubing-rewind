@@ -4,6 +4,11 @@
  * Ne stocke rien et ne renvoie que le jeton d'accès (pas de refresh token).
  *
  * Variables d'environnement : WCA_CLIENT_ID, WCA_CLIENT_SECRET, WCA_REDIRECT_URIS.
+ *
+ * Adresses de retour acceptées : celles de WCA_REDIRECT_URIS, plus le /callback
+ * du domaine qui reçoit la requête (cubingrewind.com, l'adresse .vercel.app…),
+ * pour qu'un nouveau domaine marche sans toucher à la variable. La WCA vérifie
+ * de toute façon que l'adresse est déclarée dans l'application OAuth.
  */
 
 const WCA_TOKEN_URL = 'https://www.worldcubeassociation.org/oauth/token';
@@ -30,7 +35,8 @@ export async function POST(request: Request): Promise<Response> {
   if (typeof code !== 'string' || typeof code_verifier !== 'string' || typeof redirect_uri !== 'string') {
     return json({ error: 'invalid_request' }, 400);
   }
-  if (!allowed.includes(redirect_uri)) return json({ error: 'redirect_uri_not_allowed' }, 400);
+  const own = `${new URL(request.url).origin}/callback`;
+  if (redirect_uri !== own && !allowed.includes(redirect_uri)) return json({ error: 'redirect_uri_not_allowed' }, 400);
   if (code.length > 512 || code_verifier.length < 43 || code_verifier.length > 128) {
     return json({ error: 'invalid_request' }, 400);
   }
